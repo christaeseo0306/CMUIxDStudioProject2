@@ -19,8 +19,16 @@
   20% { opacity: 1; }
   100% { transform: scale(1.08); opacity: 0; }
 }
+.curio-voice[data-state="loading"] .curio-dots img { animation: curio-loading-dot 1.2s ease-in-out infinite; }
+.curio-voice[data-state="loading"] .curio-dots img:nth-child(2) { animation-delay: .16s; }
+.curio-voice[data-state="loading"] .curio-dots img:nth-child(3) { animation-delay: .32s; }
+@keyframes curio-loading-dot {
+  0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .curio-voice[data-state="listening"] .curio-pulse { animation: none; }
+  .curio-voice[data-state="listening"] .curio-pulse,
+  .curio-voice[data-state="loading"] .curio-dots img { animation: none; }
 }
 .curio-dots { display: flex; gap: 10px; position: absolute; left: 21px; top: 45px; }
 .curio-dots[hidden], .curio-pulse[hidden], .curio-mic[hidden] { display: none; }

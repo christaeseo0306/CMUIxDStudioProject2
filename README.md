@@ -49,4 +49,6 @@ Voice interactions are visual state previews only. No microphone, AI service, st
 
 The listening state animates the two original ring assets as staggered outward pulses. The animation stops on state changes and stays static when reduced motion is preferred.
 
+The loading state animates the three original dot assets with a left-to-right stagger, fading and gently lifting each dot in a 1.2-second loop. It stops when loading ends and stays static when reduced motion is preferred.
+
 Fonts: League Spartan and Lateef are distributed under the SIL Open Font License; license texts are included in `assets/fonts`.
