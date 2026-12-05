@@ -46,6 +46,11 @@ button, input { font-family: inherit; }
 .specimen h3 { font: 600 20px/28px var(--font-body); margin-bottom: 24px; }
 .voice-states, .button-areas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .button-sizes { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+.buttons-specimen { grid-column: 1/-1; }
+.button-variants { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 32px; }
+.button-variant { min-width: 0; }
+.button-variant h4 { margin: 0 0 24px; text-align: center; font: 500 16px/22px var(--font-body); color: var(--text-secondary); }
+.button-variant .curio-button { max-width: 100%; }
 .input-specimen, .bubbles-specimen { grid-column: 1/-1; }
 .responsive-specimen { position: relative; margin: 28px 10px; }
 .responsive-specimen > * { transform-origin: top left; }
@@ -57,8 +62,10 @@ footer { padding: 24px 48px; border-top: 1px solid var(--border-subtle); color: 
 #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--bg-inverse); color: var(--text-on-inverse); padding: 12px 20px; border-radius: var(--radius-full); opacity: 0; pointer-events: none; font-size: 16px; }
 #toast[data-visible] { opacity: 1; }
 @media(min-width: 1900px) { .workspace { max-width: 3300px; grid-template-columns: minmax(0, 1760fr) minmax(0, 1200fr); } .components-gallery { grid-template-columns: 1fr; } .foundations { padding: 96px; } }
-@media(max-width: 1000px) { .workspace { padding: 24px; } .type-row { grid-template-columns: 180px minmax(0,1fr); gap: 24px; } .components-gallery { grid-template-columns: 1fr; } }
+@media(max-width: 1000px) { .workspace { padding: 24px; } .type-row { grid-template-columns: 180px minmax(0,1fr); gap: 24px; } .components-gallery { grid-template-columns: 1fr; } .button-variants { grid-template-columns: 1fr; gap: 40px; } }
 @media(max-width: 600px) {
+  .button-variants { grid-template-columns: 1fr; gap: 40px; }
+  .button-variant h4 { text-align: left; }
   .page-nav { padding: 16px 20px; align-items: start; flex-direction: column; gap: 12px; } .page-nav div { gap: 16px; font-size: 14px; }
   .workspace { padding: 16px; gap: 36px; } .foundations { padding: 24px; gap: 48px; } .brand-header p { font-size: 16px; line-height: 22px; }
   .section-header h2, .gallery-heading h2 { font-size: 32px; line-height: 40px; }

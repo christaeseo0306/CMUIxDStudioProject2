@@ -29,6 +29,10 @@ document.querySelector('#controls').append(
 );
 const field = createInputField({ withNext: true, onSubmit: name => console.log(name) });
 document.querySelector('#controls').append(field.element);
+
+document.querySelector('#controls').append(
+  createButton({ variant: 'secondary', size: 'medium', label: 'Create', onClick: () => {} })
+);
 ```
 
 ## Design source and decisions
@@ -36,6 +40,8 @@ document.querySelector('#controls').append(field.element);
 [Figma design-system section](https://www.figma.com/design/wKPbHi7pDBayw9DTtTrcrm/Sketches?node-id=370-2318), inspected December 5, 2026.
 
 The watercolor texture (`8d312.png`) is the actual button background image, not a CSS gradient. Create buttons preserve Figma's rotated image geometry and size-specific crop. Voice buttons use the same original source image with the circular image fill from the design. SVG dimensions and their built-in shadows are preserved; the showcase uniformly scales whole specimens on narrow viewports.
+
+`createButton` supports `variant: 'primary' | 'secondary'` (default: primary) in small, medium, and large sizes. Secondary buttons follow the updated Figma variants: white fill, black label, the same pill shape and shadow, and no texture image. Figma's secondary Size5, Size6, and Size4 correspond to small (220px), medium (320px), and large (400px); all are 96px tall.
 
 The Figma description says League Spartan for all type, but Display 2, the input fields, and Curious bubbles actually use Lateef Regular. The implementation preserves the applied fonts and labels Display 2 accordingly. The actual Create button label is League Spartan Regular 42/50.4, while the foundations' Button typography token is SemiBold 20/24; both are preserved in their respective samples.
 

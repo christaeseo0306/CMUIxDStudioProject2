@@ -7,11 +7,13 @@ export function imageAsset(name, width, height, className = '') {
 }
 function element(tag, className) { const node = document.createElement(tag); node.className = className; return node; }
 function texture(large = false) { const wrap = element('span', `curio-texture${large ? ' curio-texture-large' : ''}`); wrap.setAttribute('aria-hidden', 'true'); wrap.append(imageAsset('8d312.png', 235, 323)); return wrap; }
-export function createButton({ label = 'Create', size = 'small', onClick, disabled = false } = {}) {
-  const button = element('button', `curio-button curio-button-${size}`); button.type = 'button'; button.disabled = disabled;
-  button.dataset.nodeId = { small: '281:1359', medium: '281:1351', large: '281:1353' }[size];
+export function createButton({ label = 'Create', size = 'small', variant = 'primary', onClick, disabled = false } = {}) {
+  const button = element('button', `curio-button curio-button-${size} curio-button-${variant}`); button.type = 'button'; button.disabled = disabled;
+  const nodes = { primary: { small: '281:1359', medium: '281:1351', large: '281:1353' }, secondary: { small: '388:3449', medium: '388:3446', large: '388:3452' } };
+  button.dataset.nodeId = nodes[variant][size];
   const text = element('span', 'curio-button-label'); text.textContent = label;
-  button.append(texture(size === 'large'), text); if (onClick) button.addEventListener('click', onClick); return button;
+  if (variant === 'primary') button.append(texture(size === 'large'));
+  button.append(text); if (onClick) button.addEventListener('click', onClick); return button;
 }
 export function createVoiceButton({ state = 'idle', onClick } = {}) {
   const wrap = element('div', 'curio-voice'); wrap.dataset.nodeId = '370:2334';

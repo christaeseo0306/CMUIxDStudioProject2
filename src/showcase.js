@@ -30,7 +30,10 @@ const types = [
 for (const [name, description, className, sample] of types) { const row = el('div','type-row'); const meta = el('div','type-meta'); meta.append(el('h3','',name), el('p','',description)); row.append(meta, el('p',className,sample)); $('#type-samples').append(row); }
 for (const state of ['idle','listening','loading']) { const item = createVoiceButton({ state, onClick: () => notify(`${state} voice button preview`) }); $('#voice-states').append(item.element); }
 for (const nextDisabled of [false,true]) $('#button-areas').append(createButtonArea({ nextDisabled, onNext: () => notify('Next button selected'), onVoice: () => notify('Microphone preview · no audio is recorded') }));
-for (const size of ['small','medium','large']) $('#button-sizes').append(createButton({ size, onClick: () => notify(`${size[0].toUpperCase()+size.slice(1)} Create button selected`) }));
+for (const variant of ['primary','secondary']) {
+  const container = variant === 'primary' ? '#button-sizes' : '#secondary-button-sizes';
+  for (const size of ['small','medium','large']) $(container).append(createButton({ size, variant, onClick: () => notify(`${size[0].toUpperCase()+size.slice(1)} ${variant} Create button selected`) }));
+}
 $('#input-plain').append(createInputField().element);
 $('#input-next').append(createInputField({ withNext:true, label:'Character name with Next', onSubmit: name => { $('#input-result').textContent = `You entered “${name}”.`; } }).element);
 $('#bubble-default').append(createCuriousBubble()); $('#bubble-long').append(createCuriousBubble({ variant:'long' }));
