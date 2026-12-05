@@ -2,6 +2,8 @@
 
 A dependency-free web reference and reusable components for the Curio prototype. This stage implements the design system only; application screens will be supplied separately.
 
+[Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required.
+
 ## Preview
 
 Requires Node.js 20.11 or newer. No dependency installation is needed.
@@ -11,6 +13,10 @@ npm run dev
 ```
 
 Open http://127.0.0.1:4173. `npm run check` checks source syntax and asset availability. The project is static and can also be served from any static host, including a repository subpath.
+
+`npm run build` creates a self-contained static site in `dist/`. The Sites hosting manifest in `.openai/hosting.json` identifies the team's shared deployment; GitHub remains the source repository.
+
+The shared site is a published snapshot. Pushing to GitHub alone does not update it; publish a new Sites version after changes are ready.
 
 ## Reuse
 
