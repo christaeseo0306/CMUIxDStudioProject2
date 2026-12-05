@@ -1,12 +1,16 @@
 # Curio design system
 
-A dependency-free web reference and reusable components for the Curio prototype. This stage implements the design system only; application screens will be supplied separately.
+A dependency-free web design system and interactive iPad Character Setup demo for Curio.
 
 [Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required.
+
+[Open the iPad Character Setup demo](https://curio-design-system.zippycup4096.chatgpt.site/demo.html).
 
 ## Demo principles
 
 [Questioning Principles — draft v0.1](docs/questioning-principles.md) defines child authorship, contextual questions, answer confirmation, stage completion, and the question-engine contract for both story-building paths.
+
+[Character Setup Demo](docs/character-setup-demo.md) maps all 16 Figma frames to the interactive flow, documents the prepared assets and drawing behavior, and defines the future TV handoff event.
 
 ## Preview
 
@@ -18,6 +22,8 @@ npm run dev
 
 Open http://127.0.0.1:4173. `npm run check` checks source syntax and asset availability. The project is static and can also be served from any static host, including a repository subpath.
 
+Open `/demo.html` for the iPad demo. The AI settings popup is on the first screen. Demo controls in the lower left allow direct screen access and loading the Figma sample drawing.
+
 `npm run build` creates a self-contained static site in `dist/`. The Sites hosting manifest in `.openai/hosting.json` identifies the team's shared deployment; GitHub remains the source repository.
 
 The shared site is a published snapshot. Pushing to GitHub alone does not update it; publish a new Sites version after changes are ready.
@@ -28,6 +34,8 @@ The shared site is a published snapshot. Pushing to GitHub alone does not update
 - `src/components.css`: styles at the original Figma component sizes.
 - `src/components.js`: DOM component factories: `createButton`, `createVoiceButton`, `createButtonArea`, `createInputField`, and `createCuriousBubble`.
 - `src/showcase.*`: the reference page only; these are not application screen styles.
+- `src/demo.*`: the iPad flow, drawing canvas, naming, settings popup, and swipe handoff.
+- `src/figma-assets.js`: intrinsic dimensions used to preserve original SVG geometry.
 - `assets/figma`: downloaded original SVGs and the original watercolor button image. No temporary Figma URLs are used at runtime.
 - `assets/fonts`: self-hosted League Spartan Regular/Medium/SemiBold and Lateef Regular.
 
@@ -55,7 +63,7 @@ The watercolor texture (`8d312.png`) is the actual button background image, not 
 
 The Figma description says League Spartan for all type, but Display 2, the input fields, and Curious bubbles actually use Lateef Regular. The implementation preserves the applied fonts and labels Display 2 accordingly. The actual Create button label is League Spartan Regular 42/50.4, while the foundations' Button typography token is SemiBold 20/24; both are preserved in their respective samples.
 
-Voice interactions are visual state previews only. No microphone, AI service, story generation, or personal-data collection is enabled. The component page allows color copying, text input, Next validation, and previewing voice states. No application flow or screens are implemented.
+Voice interactions in the design-system page are visual state previews only. The separate iPad demo implements character setup with prepared camera and character assets, local drawing and naming, and a future TV handoff event. No microphone, live AI service, story generation, or contact-information collection is enabled.
 
 The listening state animates the two original ring assets as staggered outward pulses. The animation stops on state changes and stays static when reduced motion is preferred.
 
