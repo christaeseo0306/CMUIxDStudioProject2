@@ -4,6 +4,10 @@ A dependency-free web reference and reusable components for the Curio prototype.
 
 [Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required.
 
+## Demo principles
+
+[Questioning Principles — draft v0.1](docs/questioning-principles.md) defines child authorship, contextual questions, answer confirmation, stage completion, and the question-engine contract for both story-building paths.
+
 ## Preview
 
 Requires Node.js 20.11 or newer. No dependency installation is needed.
