@@ -41,4 +41,6 @@ The Figma description says League Spartan for all type, but Display 2, the input
 
 Voice interactions are visual state previews only. No microphone, AI service, story generation, or personal-data collection is enabled. The component page allows color copying, text input, Next validation, and previewing voice states. No application flow or screens are implemented.
 
+The listening state animates the two original ring assets as staggered outward pulses. The animation stops on state changes and stays static when reduced motion is preferred.
+
 Fonts: League Spartan and Lateef are distributed under the SIL Open Font License; license texts are included in `assets/fonts`.
