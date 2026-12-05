@@ -1,0 +1,37 @@
+.curio-button, .curio-voice-button, .curio-next { border: 0; padding: 0; cursor: pointer; color: var(--text-primary); background: var(--bg-default); position: relative; box-shadow: var(--shadow-button); flex-shrink: 0; }
+.curio-button { height: 96px; border-radius: 4444px; overflow: hidden; font: 400 42px/1.2 var(--font-body); }
+.curio-button-small { width: 220px; } .curio-button-medium { width: 320px; } .curio-button-large { width: 400px; }
+.curio-button-label { position: relative; }
+.curio-texture { position: absolute; width: 322.574px; height: 235px; left: 0; top: -64px; display: grid; place-items: center; pointer-events: none; }
+.curio-texture img { width: 235px; height: 322.574px; object-fit: cover; transform: rotate(-90deg); }
+.curio-texture-large { width: 407.678px; height: 297px; top: -111px; }
+.curio-texture-large img { width: 297px; height: 407.678px; }
+.curio-voice { width: 160px; height: 160px; position: relative; flex-shrink: 0; }
+.curio-voice-button { position: absolute; left: 28px; top: 28px; width: 104px; height: 104px; border-radius: 52px; overflow: hidden; }
+.curio-voice-texture { position: absolute; inset: 0; object-fit: cover; border-radius: 52px; pointer-events: none; }
+.curio-mic { position: absolute; left: 32px; top: 32px; }
+.curio-pulse { position: absolute; pointer-events: none; }
+.curio-pulse-outer { left: 8px; top: 8px; } .curio-pulse-inner { left: 18px; top: 18px; }
+.curio-dots { display: flex; gap: 10px; position: absolute; left: 21px; top: 45px; }
+.curio-dots[hidden], .curio-pulse[hidden], .curio-mic[hidden] { display: none; }
+.curio-next { height: 72px; width: 72px; border-radius: 3333px; display: grid; place-items: center; box-shadow: 0 1.5px 7.5px rgb(0 0 0 / 25%); overflow: hidden; }
+.curio-next-textured { width: 96px; height: 96px; }
+.curio-next-icon { position: relative; }
+.curio-button-area { display: flex; align-items: center; gap: 1px; width: 306px; height: 160px; }
+.curio-button-area-spacer { width: 72px; flex-shrink: 0; }
+.curio-input-field { display: flex; gap: 20px; width: 680px; height: 96px; margin: 0; }
+.curio-input-paper { width: 680px; height: 96px; position: relative; flex-shrink: 0; }
+.curio-input-shape { position: absolute; left: -10px; top: -8px; pointer-events: none; }
+.curio-input { width: calc(100% - 64px); margin: 0 32px; height: 96px; padding: 0 12px; border: 0; background: transparent; position: relative; font: 400 48px/normal var(--font-story); text-align: center; color: #4d541f; }
+.curio-input::placeholder { color: #4d541f; opacity: .8; }
+.curio-input-with-next { width: 596px; } .curio-input-with-next .curio-input-paper { width: 480px; }
+.curio-bubble { position: relative; width: 720px; height: 160px; display: flex; align-items: center; justify-content: center; }
+.curio-bubble-long { width: 900px; }
+.curio-bubble-shape { position: absolute; left: -10px; top: -6px; pointer-events: none; }
+.curio-bubble-text { position: relative; text-align: center; font: 400 56px/.8 var(--font-story); color: #000; }
+.curio-bubble-text p { margin: 0; white-space: nowrap; }
+.curio-bubble-long .curio-bubble-text { max-width: 720px; }
+.curio-next:disabled, .curio-button:disabled { opacity: .35; cursor: default; }
+.curio-voice-button:disabled { cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--border-default); outline-offset: 6px; }
+button:not(:disabled):active { transform: translateY(1px); }

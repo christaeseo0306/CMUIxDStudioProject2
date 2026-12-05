@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Curio design system: colors, typography, and reusable storytelling components from Figma.">
+    <title>Curio · Design system</title>
+    <link rel="stylesheet" href="./src/tokens.css">
+    <link rel="stylesheet" href="./src/components.css">
+    <link rel="stylesheet" href="./src/showcase.css">
+    <script type="module" src="./src/showcase.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to design system</a>
+    <nav class="page-nav" aria-label="Design system sections">
+      <a class="page-title" href="#main">Curio / Design system</a>
+      <div><a href="#color">Color</a><a href="#typography">Typography</a><a href="#components">Components</a><a href="https://www.figma.com/design/wKPbHi7pDBayw9DTtTrcrm/Sketches?node-id=370-2318" target="_blank" rel="noreferrer">Figma reference</a></div>
+    </nav>
+    <main id="main" class="workspace">
+      <article class="foundations" aria-label="Design foundations" data-node-id="237:1346">
+        <header class="brand-header">
+          <div class="logo-fit"><img src="./assets/figma/36f6f.svg" width="505" height="152" alt="Curio" data-node-id="237:1348"></div>
+          <h1 class="sr-only">Curio design system</h1>
+          <p>Design system for an AI storytelling app for children ages 7–9. Playful, hand-made, and calm: lime for action, orange for the AI, black for structure.</p>
+        </header>
+        <section id="color" data-node-id="237:1350">
+          <header class="section-header"><h2>Color</h2><p>Three brand colors from the logo. Use lime for actions, orange only for the AI, and black for text and outlines.</p></header>
+          <div class="brand-colors" id="brand-colors"></div>
+          <div class="color-scales" id="color-scales"></div>
+          <div class="semantic-tokens" id="semantic-tokens" aria-label="Semantic tokens"></div>
+          <p class="helper">Select a color to copy its hex value.</p>
+        </section>
+        <section id="typography" data-node-id="237:1462">
+          <header class="section-header"><h2>Typography</h2><p>League Spartan for headings, buttons, and body. SemiBold is the heaviest weight. On TV, scale sizes by about 1.6×.</p></header>
+          <div id="type-samples"></div>
+          <p class="type-note">Figma detail: Display 2, input fields, and Curious bubbles use Lateef Regular. These samples preserve the applied fonts.</p>
+        </section>
+      </article>
+      <section id="components" class="components-gallery" aria-label="Reusable components">
+        <header class="gallery-heading"><h2>Components</h2><p>The original textures and paper shapes, ready to reuse.</p></header>
+        <section class="specimen" id="voice-specimen" data-node-id="370:2319"><h3>Voice button</h3><div class="voice-states" id="voice-states"></div><p class="helper">Idle · Listening · Loading</p></section>
+        <section class="specimen" data-node-id="370:2341"><h3>Button area</h3><div class="button-areas" id="button-areas"></div><p class="helper">Next enabled / Next disabled</p></section>
+        <section class="specimen" data-node-id="281:1352"><h3>Button</h3><div class="button-sizes" id="button-sizes"></div><p class="helper">Small 220 × 96 · Medium 320 × 96 · Large 400 × 96</p></section>
+        <section class="specimen input-specimen" data-node-id="370:2362"><h3>Input field</h3><div class="responsive-specimen" id="input-plain"></div><div class="responsive-specimen" id="input-next"></div><p class="helper">Try a name. Next becomes available when the field has text.</p><p id="input-result" class="demo-result" aria-live="polite"></p></section>
+        <section class="specimen bubbles-specimen" data-node-id="370:2374"><h3>Curious bubble</h3><div class="responsive-specimen" id="bubble-default"></div><div class="responsive-specimen" id="bubble-long"></div></section>
+        <section class="specimen playground"><h3>Voice state preview</h3><p>Tap the microphone to preview Listening, then tap again for Loading.</p><div id="voice-playground"></div><p class="helper" id="voice-status" aria-live="polite">Idle · Visual preview only. No audio is recorded.</p></section>
+      </section>
+    </main>
+    <footer>Curio · Design foundation only · <a href="https://github.com/christaeseo0306/CMUIxDStudioProject2">Source repository</a></footer>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

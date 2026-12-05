@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="500" height="116" viewBox="0 0 500 116" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Transcript Bubble" filter="url(#filter0_d_0_6)">
+<path d="M10 79.3376L21.9268 24.7134L64.1935 8L416.138 11.465L472.214 20.2293L490 66.4968L476.399 96.4586L439.782 99.3121L437.271 101.35L43.0602 104L10 79.3376Z" fill="white"/>
+</g>
+<defs>
+<filter id="filter0_d_0_6" x="0" y="0" width="500" height="116" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2"/>
+<feGaussianBlur stdDeviation="5"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_6"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_6" result="shape"/>
+</filter>
+</defs>
+</svg>
