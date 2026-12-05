@@ -1,5 +1,7 @@
 import { createButton, createNextButton, createInputField, createCuriousBubble, imageAsset } from './components.js';
 import { figmaAssets } from './figma-assets.js';
+import { CameraController } from './camera.js';
+import { DeviceSession } from './session-client.js';
 
 const $ = selector => document.querySelector(selector);
 const frames = [
@@ -13,19 +15,22 @@ const frames = [
 ];
 const featureNames = [['recognition','Object recognition'],['cutout','Background removal'],['character','Character transformation'],['speech','Speech recognition'],['story','Story engine'],['scene','Scene generation'],['voice','Narration / AI voice']];
 const blankSettings = () => Object.fromEntries(featureNames.map(([id]) => [id,{mode:'demo',provider:'',model:''}]));
-const state = { screen:'demo-home', name:'', strokes:[], redo:[], sample:false, tool:'orange', selected:false, sent:false };
+const state = { screen:'demo-home', name:'', strokes:[], redo:[], sample:false, tool:'orange', selected:false, sent:false, photo:null, cameraMode:'live', handoffId:'', phase:'setup' };
+const camera=new CameraController();
+let cameraRect={x:350,y:240,width:480,height:400};
+let syncTimer,syncGeneration=0,transitionTimer,transitioning=false,characterCacheKey,characterCache;
 let settings = blankSettings();
 try { settings = {...settings,...JSON.parse(localStorage.getItem('curio-ai-settings') || '{}')}; } catch { /* Keep defaults when storage is unavailable. */ }
 try {
   const saved = JSON.parse(sessionStorage.getItem('curio-character-demo') || 'null');
-  if (saved) { state.name = typeof saved.name === 'string' ? saved.name.slice(0,24) : ''; state.sample = saved.sample === true; state.strokes = Array.isArray(saved.strokes) ? saved.strokes : []; }
+  if (saved) { state.name = typeof saved.name === 'string' ? saved.name.slice(0,24) : ''; state.sample = saved.sample === true; state.strokes = Array.isArray(saved.strokes) ? saved.strokes : []; state.photo=typeof saved.photo==='string'&&saved.photo.startsWith('data:image/jpeg;base64,')?saved.photo:null; }
 } catch { /* The demo also works without session storage. */ }
 let screenTimer, sendTimer, currentStroke;
 let cleanupDrawing = () => {};
 const stage = $('#stage');
 const el = (tag,className='',text='') => { const n=document.createElement(tag); n.className=className; if(text) n.textContent=text; return n; };
 const pos = (node,x,y) => { Object.assign(node.style,{position:'absolute',left:`${x}px`,top:`${y}px`}); return node; };
-function save() { try { sessionStorage.setItem('curio-character-demo',JSON.stringify({name:state.name,sample:state.sample,strokes:state.strokes})); } catch { /* Storage is optional. */ } }
+function save() { try { sessionStorage.setItem('curio-character-demo',JSON.stringify({name:state.name,sample:state.sample,strokes:state.strokes,photo:state.photo})); } catch { /* Storage is optional. */ } syncSoon(); }
 function art(file,x,y,width,height,parent=screen,style={}) {
   const meta=figmaAssets[file]; if(!meta) throw Error(`Missing asset metadata: ${file}`);
   const svg=file.endsWith('.svg');
@@ -53,6 +58,10 @@ function cameraBubble(text,x=275,y=36,small=false) {
 }
 function logo(){ art('3bd5b.svg',343.898,293.999); art('b7336.svg',395.201,304.902); }
 function closeCamera() { const b=textButton('',40,40,()=>go('intro'),'close-scene'); b.setAttribute('aria-label','Close camera'); b.append(imageAsset('3373b.svg',28,28)); }
+function cupPhoto(x,y,width,height,parent=screen){
+  if(!state.photo)return art('fd8cb.png',x,y,width,height,parent);
+  const img=el('img','scene-art photo-crop');img.src=state.photo;img.alt='Your captured object';img.width=width;img.height=height;pos(img,x,y);parent.append(img);return img;
+}
 function onboarding(step){
   textButton('Skip',1056,73,()=>go('intro'));
   next();
@@ -63,9 +72,9 @@ function rotatedRaster(file,x,y,w,h,innerW,innerH,rotation,parent=screen,flipY=f
   const inner=el('div'); Object.assign(inner.style,{width:`${innerW}px`,height:`${innerH}px`,position:'relative',transform:`rotate(${rotation}deg)${flipY?' scaleY(-1)':''}`});outer.append(inner);art(file,0,0,innerW,innerH,inner);return outer;
 }
 function hero(){
-  if (state.strokes.length) {
+  if (state.strokes.length||state.photo) {
     const group=layer(0,0,1180,820,screen,'hero-visual');
-    art('fd8cb.png',state.sample?358:364,284,387.672,323.345,group);
+    cupPhoto(state.sample?358:364,284,387.672,323.345,group);
     if(state.sample) addSampleStrokes(group);
     const c=el('canvas','custom-hero');c.width=2020;c.height=1030; group.append(c);paint(c);
     return;
@@ -74,7 +83,7 @@ function hero(){
 }
 function confetti(){
   const left=layer(58,158,254,550,screen,'confetti-crop');const li=imageAsset('eda77.png',919,550);Object.assign(li.style,{width:'361.69%',left:'0'});left.append(li);
-  const right=layer(840,148,270,539,screen,'confetti-crop');const ri=imageAsset('eda77.png',898,539);Object.assign(ri.style,{width:'332.56%',left:'-232.55%'});right.append(ri);
+  const right=layer(840,148,270,539,screen,'confetti-crop confetti-right');const ri=imageAsset('eda77.png',898,539);Object.assign(ri.style,{width:'332.56%',left:'-232.55%'});right.append(ri);
 }
 const sampleVectors = [
   ['5519d.svg',637.193,475.786],['abd30.svg',651.035,496.494],['29b20.svg',666.644,471.857],['237c9.svg',672.393,484.131],
@@ -106,7 +115,7 @@ function drawingTool(tool,y,{file='45d65.png',cropLeft,width=307}={}){
 function drawScreen(){
   const paper=el('div','paper-background');const rotated=el('div','paper-rotated');rotated.append(imageAsset('c7fca.png',figmaAssets['c7fca.png'].width,figmaAssets['c7fca.png'].height));paper.append(rotated);screen.append(paper);
   const holes=el('div','paper-holes');for(let i=0;i<26;i++)holes.append(el('span'));screen.append(holes);
-  art('fd8cb.png',state.sample?358:364,284,387.672,323.345);
+  cupPhoto(state.sample?358:364,284,387.672,323.345);
   let sample=state.sample?addSampleStrokes():null;
   const canvas=el('canvas');canvas.id='drawing-canvas';canvas.width=2020;canvas.height=1030;canvas.setAttribute('aria-label','Draw a face, arms, legs, or decorations on your cup');screen.append(canvas);paint(canvas,null);
   const tray=el('div','tool-tray');screen.append(tray);
@@ -133,11 +142,12 @@ function message(title,text,label='Okay',action=()=>{}){
   $('#message-action').onclick=()=>{$('#demo-message').close();action();};$('#demo-message').showModal();
 }
 function sendCharacter(){
-  if(state.sent)return;state.sent=true;screen.classList.add('sending');announce(`${state.name||'Your character'} is moving up!`);
+  if(state.sent)return;state.sent=true;state.phase='departing';state.handoffId=crypto.randomUUID();syncSoon(true);screen.classList.add('sending');announce(`${state.name||'Your character'} is moving up!`);
   sendTimer=setTimeout(()=>{
     // A future TV view can subscribe to this handoff without changing the gesture.
     window.dispatchEvent(new CustomEvent('curio:character-handoff',{detail:{name:state.name,source:'ipad',sample:state.sample,strokes:structuredClone(state.strokes)}}));
-    message(`${state.name||'Your character'} is ready!`,'Character setup is complete. The TV entrance animation will connect here later.','Back to character',()=>{state.sent=false;screen.classList.remove('sending');});
+    state.phase='arrived';syncSoon(true);
+    message(`${state.name||'Your character'} is ready!`,session.room?'Your character has been sent to the paired TV.':'Connect a TV to see your character arrive on its stage.','Back to character',()=>{state.sent=false;state.phase='setup';screen.classList.remove('sending');syncSoon(true);});
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:720);
 }
 function render(){
@@ -148,7 +158,7 @@ function render(){
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
-      button('TV Screen',633,564,'medium','primary',()=>message('iPad demo','This version focuses on iPad character setup. TV pairing will be connected in a later version.','Use iPad Screen',()=>go('home')));
+      button('TV Screen',633,564,'medium','primary',()=>{location.href=new URL('./tv.html',location.href).href;});
       textButton('AI Setting',842,57,openSettings,'scene-link ai-setting-trigger');break;
     case 'home': logo();homeIndicator();button('Start',430,670,'medium');break;
     case 'onboarding-find':
@@ -175,16 +185,18 @@ function render(){
       const b=button('Find my Character',346,663);b.classList.add('find-character-button');art('9c50a.svg',53,22,undefined,undefined,b);break;
     }
     case 'camera':case 'detected':{
+      if(state.cameraMode==='live'){liveCameraScreen();break;}
       art('2b0ca.png',-60,-46,1240,930);closeCamera();art('84d4b.svg',988,338);
-      const cap=textButton('',1000,350,()=>go('cutout'),'camera-capture');cap.setAttribute('aria-label','Take photo of selected cup');cap.disabled=!state.selected;art('8d312.png',0,0,120,120,cap);art('02646.svg',34,34,undefined,undefined,cap);
+      const cap=textButton('',1000,350,()=>{state.photo=null;state.strokes=[];state.redo=[];state.sample=false;save();go('cutout');},'camera-capture');cap.setAttribute('aria-label','Take photo of selected cup');cap.disabled=!state.selected;art('8d312.png',0,0,120,120,cap);art('02646.svg',34,34,undefined,undefined,cap);
       const help=el('p','camera-help',state.selected?'Take a photo':'Pick one first');screen.append(help);cameraBubble('Find your main character!');
       if(state.screen==='detected'){
         const target=textButton('',444,324,()=>{state.selected=true;target.setAttribute('aria-pressed','true');cap.disabled=false;help.textContent='Take a photo';announce('Cup selected. You can take a photo now.');},'cup-target');target.setAttribute('aria-label','Select the espresso cup');target.setAttribute('aria-pressed',String(state.selected));target.append(imageAsset('99230.svg',291,250.26));
         cameraBubble('How about this cup?',407,210,true);
       }else screenTimer=setTimeout(()=>{if(state.screen==='camera')go('detected');},1200);
+      textButton('Use live camera',28,755,()=>{state.cameraMode='live';state.selected=false;go('camera');},'camera-fallback');
       break;
     }
-    case 'cutout': closeCamera();cameraBubble('Shall we bring it to life?');art('fd8cb.png',379,222,384,320.282);art('25acb.svg',368.05,213.145);button('Keep looking',191,651,'large','secondary',()=>{state.selected=false;go('camera');});button('Yes, this one!',617,651,'large','primary',()=>go(state.sample||state.strokes.length?'drawn':'draw'));break;
+    case 'cutout': closeCamera();cameraBubble(state.photo?'Shall we bring this photo to life?':'Shall we bring it to life?');cupPhoto(379,222,384,320.282);if(!state.photo)art('25acb.svg',368.05,213.145);button('Keep looking',191,651,'large','secondary',()=>{state.selected=false;go('camera');});button('Yes, this one!',617,651,'large','primary',()=>go(state.sample||state.strokes.length?'drawn':'draw'));break;
     case 'draw':case 'drawn': drawScreen();break;
     case 'reveal':{
       hero();confetti();bubble('Say hi to your hero!',230,78);
@@ -208,14 +220,70 @@ function render(){
       screen.addEventListener('pointercancel',()=>{start=null;});break;
     }
   }
-  announce(frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');
+  if(state.screen.startsWith('onboarding-'))enableOnboardingSwipe(screen);
+  announce(frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');syncSoon();
 }
 function go(id,{sample=false}={}){
   if(!frames.some(f=>f[0]===id))return;
-  if(id==='drawn'&&sample){state.sample=true;state.strokes=[];state.redo=[];save();}
+  if(transitioning)return;
+  const previous=state.screen;const outgoing=screen;
+  const adjacent=Math.abs(frames.findIndex(f=>f[0]===id)-frames.findIndex(f=>f[0]===previous))===1;
+  const slide=previous!==id&&adjacent&&(previous.startsWith('onboarding-')||id.startsWith('onboarding-'))&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!['camera','detected'].includes(id))camera.stop();
+  if(id==='drawn'&&sample){state.sample=true;state.strokes=[];state.redo=[];state.photo=null;save();}
   if(id==='name-filled'&&!state.name)state.name='Kylie';
-  state.screen=id;const hash=`#${id}`;if(location.hash!==hash)history.pushState(null,'',hash);render();
+  state.screen=id;state.phase='setup';const hash=`#${id}`;if(location.hash!==hash)history.pushState(null,'',hash);render();
+  if(slide&&outgoing){const direction=frames.findIndex(f=>f[0]===id)>frames.findIndex(f=>f[0]===previous)?'next':'previous';transitioning=true;outgoing.classList.add('onboarding-out',`exit-${direction}`);outgoing.setAttribute('aria-hidden','true');outgoing.inert=true;stage.prepend(outgoing);screen.classList.add(`enter-${direction}`);clearTimeout(transitionTimer);transitionTimer=setTimeout(()=>{outgoing.remove();screen.classList.remove('enter-next','enter-previous');transitioning=false;},400);}
 }
+function enableOnboardingSwipe(target){
+  let start;
+  target.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,input,select'))return;start={x:e.clientX,y:e.clientY};target.setPointerCapture(e.pointerId);});
+  target.addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start.x,dy=Math.abs(e.clientY-start.y);start=null;if(Math.abs(dx)<Math.max(35,target.getBoundingClientRect().width*.1)||Math.abs(dx)<dy*1.25)return;const index=frames.findIndex(f=>f[0]===state.screen);const nextFrame=frames[index+(dx<0?1:-1)];if(nextFrame&&(nextFrame[0].startsWith('onboarding-')||(dx<0&&state.screen==='onboarding-book')))go(nextFrame[0]);});
+  target.addEventListener('pointercancel',()=>{start=null;});
+}
+function liveCameraScreen(){
+  const video=el('video','camera-video');video.setAttribute('playsinline','');video.setAttribute('muted','');screen.append(video);
+  const select=textButton('',0,0,()=>{},'camera-select-area');select.setAttribute('aria-label','Select the object in the live camera');select.style.removeProperty('left');select.style.removeProperty('top');
+  const outline=layer(cameraRect.x,cameraRect.y,cameraRect.width,cameraRect.height,screen,'live-selection');outline.hidden=true;
+  const label=el('p','camera-live-label','Opening your camera…');screen.append(label);
+  closeCamera();art('84d4b.svg',988,338);
+  const cap=textButton('',1000,350,()=>{
+    try{state.photo=camera.capture(video,cameraRect);state.strokes=[];state.redo=[];state.sample=false;save();go('cutout');}
+    catch(error){announce(error.message);label.textContent=error.message;}
+  },'camera-capture');cap.disabled=true;cap.setAttribute('aria-label','Capture your selected object');art('8d312.png',0,0,120,120,cap);art('02646.svg',34,34,undefined,undefined,cap);
+  const help=el('p','camera-help','Pick one first');screen.append(help);cameraBubble('Find your main character!');
+  const fallback=()=>{camera.stop();state.cameraMode='demo';state.selected=false;go('camera');};
+  const fallbackButton=textButton('Use demo image',28,755,fallback,'camera-fallback');
+  select.addEventListener('click',e=>{
+    if(!video.videoWidth)return;const r=screen.getBoundingClientRect();const x=(e.clientX-r.left)*1180/r.width,y=(e.clientY-r.top)*820/r.height;
+    cameraRect={x:Math.max(80,Math.min(660,x-240)),y:Math.max(150,Math.min(400,y-200)),width:480,height:400};
+    Object.assign(outline.style,{left:`${cameraRect.x}px`,top:`${cameraRect.y}px`});outline.hidden=false;state.selected=true;cap.disabled=false;help.textContent='Take a photo';label.textContent='Live camera · selected photo area';
+  });
+  const current=screen;
+  camera.start(video).then(ready=>{if(ready&&screen===current)label.textContent='Live camera · tap your object';}).catch(error=>{
+    if(screen!==current)return;camera.stop();label.textContent='';
+    const notice=layer(230,620,720,150,screen,'camera-notice');
+    const denied=error.name==='NotAllowedError';notice.append(el('p','',denied?'Camera permission was not granted. Allow camera access in your browser and retry.':error.message||'The camera is unavailable on this device.'));
+    const retry=el('button','','Try camera again');retry.type='button';retry.onclick=()=>render();notice.append(retry);fallbackButton.style.top='755px';
+  });
+}
+async function characterImage(){
+  if(!state.photo&&!state.strokes.length&&!(state.sample&&['draw','drawn'].includes(state.screen)))return null;
+  const cacheKey=JSON.stringify([state.photo,state.sample,state.strokes]);if(cacheKey===characterCacheKey)return characterCache;
+  const load=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Character artwork could not load.'));image.src=src;});
+  const canvas=document.createElement('canvas');canvas.width=826;canvas.height=574;const ctx=canvas.getContext('2d');ctx.scale(.7,.7);
+  const photo=await load(state.photo||new URL('../assets/figma/fd8cb.png',import.meta.url).href);ctx.drawImage(photo,state.sample?358:364,284,387.672,323.345);
+  if(state.sample){for(const [file,x,y]of sampleVectors){const image=await load(new URL(`../assets/figma/${file}`,import.meta.url).href);const m=figmaAssets[file];ctx.drawImage(image,x-1.767,y-1.767,m.width,m.height);}}
+  const strokes=document.createElement('canvas');strokes.width=2020;strokes.height=1030;paint(strokes,null);ctx.drawImage(strokes,0,235,1010,515);
+  characterCache=canvas.toDataURL('image/png');
+  if(characterCache.length>750000){ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,1180,820);characterCache=canvas.toDataURL('image/jpeg',.85);}
+  characterCacheKey=cacheKey;return characterCache;
+}
+function syncSoon(immediate=false){
+  clearTimeout(syncTimer);if(!session?.room)return;const generation=++syncGeneration;
+  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character});}catch(error){announce(error.message);}},immediate?0:300);
+}
+function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
 function advance(){const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);}
 function openSettings(){
   const fields=$('#settings-fields');fields.replaceChildren();$('#settings-feedback').textContent='';
@@ -238,8 +306,14 @@ $('#screen-picker').addEventListener('change',e=>go(e.target.value,{sample:e.tar
 $('#previous-screen').addEventListener('click',()=>{const index=frames.findIndex(f=>f[0]===state.screen);if(index>0)go(frames[index-1][0]);});
 $('#next-screen').addEventListener('click',advance);
 $('#sample-drawing').addEventListener('click',()=>go('drawn',{sample:true}));
-$('#restart-demo').addEventListener('click',()=>message('Start over?','This clears the current drawing and character name. Your AI settings will stay saved.','Start over',()=>{Object.assign(state,{name:'',strokes:[],redo:[],sample:false,selected:false,sent:false});save();go('demo-home');$('#demo-controls').open=false;}));
+$('#restart-demo').addEventListener('click',()=>message('Start over?','This clears the current drawing and character name. Your AI settings and TV connection will stay saved.','Start over',()=>{Object.assign(state,{name:'',strokes:[],redo:[],sample:false,selected:false,sent:false,photo:null,handoffId:'',phase:'setup'});save();go('demo-home');$('#demo-controls').open=false;}));
 window.addEventListener('popstate',()=>{const id=location.hash.slice(1);if(frames.some(f=>f[0]===id))go(id);});
 function resize(){const width=window.visualViewport?.width||innerWidth;const height=window.visualViewport?.height||innerHeight;const scale=Math.min(width/1180,height/820);stage.style.transform=`scale(${scale})`;$('#stage-wrap').style.width=`${1180*scale}px`;$('#stage-wrap').style.height=`${820*scale}px`;$('#demo-viewport').style.minHeight=`${height}px`;}
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
+const session=new DeviceSession('ipad',()=>{},(status,error)=>{const b=$('#tv-status');b.dataset.status=status;b.textContent={connected:'TV connected',waiting:'Waiting for TV',reconnecting:'TV reconnecting…',ended:'TV not connected'}[status]||'TV not connected';if(error)$('#pairing-feedback').textContent=error;});
+$('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEventListener('click',pairingDialog);$('#pairing-close').addEventListener('click',()=>$('#tv-pairing').close());
+$('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);$('#tv-pairing').close();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
+$('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
+session.restore().then(restored=>{if(restored)syncSoon(true);});
+window.addEventListener('pagehide',()=>camera.stop());
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn'});

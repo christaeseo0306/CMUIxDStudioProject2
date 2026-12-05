@@ -1,0 +1,15 @@
+#tv-scene { position: absolute; inset: 0; overflow: hidden; }
+.tv-waiting { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; width: 1180px; height: 820px; text-align: center; }
+.tv-waiting h1 { font: 400 64px/1.2 var(--font-story); margin: 0; }
+.tv-waiting p { max-width: 780px; font-size: 30px; margin: 0; }
+.tv-pair-code { display: block; background: var(--lime-100); padding: 20px 40px; border-radius: 24px; font: 600 72px/1.1 var(--font-body); letter-spacing: .12em; }
+.tv-waiting button { background: var(--action-primary); padding: 20px 32px; font-size: 26px; border: 0; border-radius: 999px; }
+.tv-title { position: absolute; top: 80px; width: 1180px; margin: 0; text-align: center; font: 400 64px/1.2 var(--font-story); }
+.tv-custom-character { position: absolute; left: 0; top: 0; width: 1180px; height: 820px; object-fit: contain; }
+.tv-stage-subtitle { position: absolute; width: 1180px; top: 730px; margin: 0; text-align: center; font-size: 28px; }
+#tv-connection { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #555; z-index: 10; }
+#tv-connection span { margin-right: auto; padding: 8px 12px; border-radius: 999px; background: #fffd; }
+#tv-connection button,#tv-connection a { padding: 8px 12px; border: 1px solid #ddd; border-radius: 999px; background: #fffd; color: inherit; font-size: 14px; text-decoration: none; }
+.tv-arriving { animation: tv-character-enter .85s cubic-bezier(.16,.8,.22,1) both; }
+@keyframes tv-character-enter { from { transform: translateY(900px); } to { transform: translateY(0); } }
+@media(prefers-reduced-motion: reduce) { .tv-arriving { animation: none; } }

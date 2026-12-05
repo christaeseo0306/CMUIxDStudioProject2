@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../sync-server/worker/index.js';
+
+class Bucket {
+  values=new Map();version=0;
+  async put(key,value,options={}){const old=this.values.get(key),condition=options.onlyIf||{};if(condition.etagMatches&&old?.etag!==condition.etagMatches)return null;if(condition.etagDoesNotMatch==='*'&&old)return null;const entry={text:String(value),etag:String(++this.version)};this.values.set(key,entry);return {etag:entry.etag};}
+  async get(key){const entry=this.values.get(key);return entry?{etag:entry.etag,json:async()=>JSON.parse(entry.text),text:async()=>entry.text}:null;}
+  async delete(keys){for(const key of Array.isArray(keys)?keys:[keys])this.values.delete(key);}
+}
+function client(){const bucket=new Bucket();return {bucket,call:(path,method='GET',token,body)=>worker.fetch(new Request(`https://sync.test${path}`,{method,headers:{Origin:'https://curio-design-system.zippycup4096.chatgpt.site',...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})}),{SESSIONS:bucket})};}
+async function pair(c){const tv=await(await c.call('/api/rooms','POST')).json();const ipad=await(await c.call(`/api/rooms/${tv.code}/join`,'POST')).json();return {tv,ipad};}
+test('only the paired iPad can publish; TV can read; anonymous users cannot read even with a known code',async()=>{
+  const c=client(),{tv,ipad}=await pair(c);const path=`/api/rooms/${tv.code}/snapshot`;
+  const value={screen:'name',name:'Coco',phase:'setup',handoffId:'',character:null};
+  assert.equal((await c.call(path)).status,401);
+  assert.equal((await c.call(path,'GET','wrong-token')).status,401);
+  assert.equal((await c.call(path,'PUT',tv.readToken,value)).status,403);
+  assert.equal((await c.call(path,'PUT',ipad.writeToken,value)).status,200);
+  const read=await(await c.call(path,'GET',tv.readToken)).json();assert.deepEqual(read.snapshot,value);
+  assert.equal((await c.call(`${path}?after=${read.revision}`,'GET',tv.readToken)).status,204);
+});
+test('pairing is exclusive and ending a session removes its shared data',async()=>{
+  const c=client(),{tv,ipad}=await pair(c);const path=`/api/rooms/${tv.code}`;
+  assert.equal((await c.call(`${path}/join`,'POST')).status,409);
+  assert.equal((await c.call(`${path}/presence`,'POST',ipad.writeToken)).status,403);
+  assert.equal((await c.call(`${path}/presence`,'POST',tv.readToken)).status,200);
+  assert.equal((await(await c.call(path,'GET',ipad.writeToken)).json()).tvOnline,true);
+  assert.equal((await c.call(path,'DELETE',tv.readToken)).status,200);
+  assert.equal(c.bucket.values.size,0);
+  assert.equal((await c.call(path,'GET',ipad.writeToken)).status,404);
+});
+test('expired sessions become inaccessible and are removed on access',async()=>{
+  const c=client(),{tv}=await pair(c);const k=`rooms/${tv.code}/meta`;const entry=c.bucket.values.get(k);const room=JSON.parse(entry.text);room.expires=Date.now()-1;entry.text=JSON.stringify(room);
+  assert.equal((await c.call(`/api/rooms/${tv.code}`,'GET',tv.readToken)).status,404);assert.equal(c.bucket.values.size,0);
+});
+test('invalid stage data, oversized payloads, and foreign browser origins are rejected',async()=>{
+  const c=client(),{tv,ipad}=await pair(c);const path=`/api/rooms/${tv.code}/snapshot`;
+  assert.equal((await c.call(path,'PUT',ipad.writeToken,{screen:'invented'})).status,400);
+  assert.equal((await c.call(path,'PUT',ipad.writeToken,{name:'x'.repeat(900000)})).status,413);
+  const request=new Request('https://sync.test/api/rooms',{method:'POST',headers:{Origin:'https://unrelated.test'}});
+  assert.equal((await worker.fetch(request,{SESSIONS:c.bucket})).status,403);
+});

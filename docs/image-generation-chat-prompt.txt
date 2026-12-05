@@ -1,0 +1,112 @@
+Help me develop Image Generation Principles and an Image Generation Trigger Plan for Curio.
+
+Curio is an interactive storytelling experience for children around age seven. The child uses an iPad for input and control. A TV connected to a laptop is the visual story stage. Actions confirmed on the iPad should update the paired TV.
+
+We plan to use AI APIs for image generation. We are defining product behavior before choosing providers or writing integration code.
+
+USER FLOW
+
+1. Character setup
+- The child photographs a physical object on the iPad.
+- The object is selected and separated from its background.
+- The child draws a face, limbs, and decorations on it.
+- The object is transformed into the Curio art style.
+- The child names the character.
+- The child swipes upward: the character exits the iPad frame, then enters the TV frame from below.
+- This is the intended flow; live AI recognition, background removal, and styling are not implemented yet.
+
+2. Choose a story path
+- “What if…” provides a preset starting situation. The child decides the response and outcome.
+- “Completely Original Story” lets the child establish the story.
+
+3. Story building
+The progress bar represents:
+- Setting Environment
+- Setting Problem
+- Setting Solution
+- Setting Result
+
+These are authoring tasks, not a fixed number of questions. One answer may establish multiple stages.
+
+The conversation loop is:
+Question → child speaks or types → transcript appears → optional grammar cleanup → “You said…” review → Edit / Try again / Next.
+
+Only Next confirms the answer. The application controls progress and screen transitions.
+
+4. Completion
+- Generate a title grounded in the confirmed story.
+- Present a cover, approved story scenes, and an ending.
+- Assemble a short storybook video.
+
+QUESTIONING PRINCIPLES
+
+- The child owns important story decisions.
+- Ask one short contextual question at a time.
+- Accept brief answers when they provide enough information.
+- Skip questions already answered.
+- Do not invent important characters, problems, solutions, or endings.
+- Grammar cleanup must not add story information.
+- Unconfirmed transcripts are not established story facts.
+
+VISUAL PRINCIPLES
+
+The visual direction is handmade watercolor and crayon artwork with paper textures.
+
+Distinguish:
+A. Character transformation: restyling the photographed object.
+B. Story imagery: generating environments and scenes around the established character.
+
+The child's drawing must remain central. Explore keeping an approved character as a separate, unchanged layer rather than repeatedly asking an image model to redraw it. Do not claim generative models can preserve pen strokes exactly.
+
+MAIN QUESTION: WHEN SHOULD WE GENERATE IMAGES?
+
+Help us define generation triggers throughout this flow. Explore this initial proposal, clearly marking it as a draft:
+
+- After drawing is confirmed: create the styled character.
+- After the upward swipe: reveal the established character on TV; do not generate a different character.
+- After environment confirmation: generate an environment grounded in the child's setting.
+- After problem confirmation: depict the established situation or problem.
+- After solution confirmation: depict the character's chosen action.
+- After result confirmation: depict the confirmed outcome.
+- At completion: reuse approved imagery where possible and generate only missing cover or storybook assets.
+
+Do not assume every stage requires a separate API request. Evaluate this against both story paths and answers that establish several stages at once.
+
+PLEASE WORK THROUGH THESE CASES
+
+- A brief but sufficient answer: “In a forest.”
+- One answer supplies the whole story.
+- The problem is confirmed, but the response is still unknown.
+- The child changes an earlier setting or action.
+- A follow-up clarifies the same event.
+- An edit changes grammar but not meaning.
+- The child retries an answer before confirming it.
+- An image request finishes after the child has revised its source information.
+- Image generation fails or takes too long.
+- The story is intentionally imaginative, calm, unresolved, or unhappy.
+
+For each case, decide whether to generate, update, reuse, wait, or ask a question. Explain which facts authorize the image.
+
+IPAD / TV COORDINATION
+
+Define:
+- What the TV shows while the child answers.
+- What changes when the child selects Next.
+- When generation starts.
+- What the iPad and TV show during generation.
+- Whether voice and typing are disabled during generation; our initial prototype flow does disable them.
+- How the finished scene is revealed.
+- How the child is directed back to the iPad.
+- When the next question becomes available.
+- How late or failed results are handled without overwriting newer story decisions.
+
+OUTPUT
+
+Start with:
+1. A concise draft of Image Generation Principles.
+2. A trigger table with:
+   Flow moment | Confirmed information required | Generate / reuse / wait | TV behavior | iPad behavior | Next action.
+3. One worked example showing a child's conversation and the exact moments imagery changes.
+4. A small number of focused questions for us to resolve.
+
+Separate established requirements from your proposed decisions. Keep the discussion centered on our user flow; leave provider selection and implementation code for later.

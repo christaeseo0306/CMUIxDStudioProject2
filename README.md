@@ -6,11 +6,15 @@ A dependency-free web design system and interactive iPad Character Setup demo fo
 
 [Open the iPad Character Setup demo](https://curio-design-system.zippycup4096.chatgpt.site/demo.html).
 
+[Open the paired TV stage](https://curio-design-system.zippycup4096.chatgpt.site/tv.html). See [Demo Day Setup](docs/demo-day-setup.md) for pairing the iPad with the laptop-connected TV and using the live camera.
+
 ## Demo principles
 
-[Questioning Principles — draft v0.1](docs/questioning-principles.md) defines child authorship, contextual questions, answer confirmation, stage completion, and the question-engine contract for both story-building paths.
+[Questioning Principles — draft v0.2](docs/questioning-principles.md) adapts the previous Little Story Lab conversation principles for Curio's two story paths, including child authorship, connected questions, uncertainty, content boundaries, answer confirmation, and the question-engine contract.
 
-[Character Setup Demo](docs/character-setup-demo.md) maps all 16 Figma frames to the interactive flow, documents the prepared assets and drawing behavior, and defines the future TV handoff event.
+[Character Setup Demo](docs/character-setup-demo.md) maps all 16 Figma frames to the interactive flow and documents the drawing, capture, and TV handoff behavior.
+
+[Image Generation Chat Prompt](docs/image-generation-chat-prompt.txt) is a copy-and-paste prompt for developing image principles and TV generation timing in another chat.
 
 ## Preview
 
@@ -35,6 +39,9 @@ The shared site is a published snapshot. Pushing to GitHub alone does not update
 - `src/components.js`: DOM component factories: `createButton`, `createVoiceButton`, `createButtonArea`, `createInputField`, and `createCuriousBubble`.
 - `src/showcase.*`: the reference page only; these are not application screen styles.
 - `src/demo.*`: the iPad flow, drawing canvas, naming, settings popup, and swipe handoff.
+- `src/camera.js`: real rear-camera capture and lifecycle.
+- `src/tv.*` and `src/session-client.js`: the TV stage and token-paired updates across devices.
+- `sync-server/`: separately deployed session relay, with scoped read/write tokens and R2 storage.
 - `src/figma-assets.js`: intrinsic dimensions used to preserve original SVG geometry.
 - `assets/figma`: downloaded original SVGs and the original watercolor button image. No temporary Figma URLs are used at runtime.
 - `assets/fonts`: self-hosted League Spartan Regular/Medium/SemiBold and Lateef Regular.
@@ -63,7 +70,7 @@ The watercolor texture (`8d312.png`) is the actual button background image, not 
 
 The Figma description says League Spartan for all type, but Display 2, the input fields, and Curious bubbles actually use Lateef Regular. The implementation preserves the applied fonts and labels Display 2 accordingly. The actual Create button label is League Spartan Regular 42/50.4, while the foundations' Button typography token is SemiBold 20/24; both are preserved in their respective samples.
 
-Voice interactions in the design-system page are visual state previews only. The separate iPad demo implements character setup with prepared camera and character assets, local drawing and naming, and a future TV handoff event. No microphone, live AI service, story generation, or contact-information collection is enabled.
+Voice interactions in the design-system page are visual state previews only. The separate iPad demo includes a real camera with manual cropping, local drawing and naming, animated onboarding and confetti, and a code-paired TV handoff. AI recognition, background removal, styling, and story generation are not connected yet. No microphone or contact-information collection is enabled.
 
 The listening state animates the two original ring assets as staggered outward pulses. The animation stops on state changes and stays static when reduced motion is preferred.
 
