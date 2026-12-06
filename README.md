@@ -2,6 +2,8 @@
 
 A dependency-free web design system and interactive iPad Character Setup demo for Curio.
 
+[Story Building Demo](docs/story-building-demo.md) implements the Figma Wizard of Oz questions, scripted microphone responses, big-wave setback and retry, and paired TV reveals. [Start story building directly](https://curio-design-system.zippycup4096.chatgpt.site/demo.html#story-choice).
+
 [Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required.
 
 [Open the iPad Character Setup demo](https://curio-design-system.zippycup4096.chatgpt.site/demo.html).

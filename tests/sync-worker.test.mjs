@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../sync-server/worker/index.js';
+import { storySteps, newStory, enterStoryStep, revealStoryScene } from '../src/story-flow.js';
 
 class Bucket {
   values=new Map();version=0;
@@ -40,4 +41,17 @@ test('invalid stage data, oversized payloads, and foreign browser origins are re
   assert.equal((await c.call(path,'PUT',ipad.writeToken,{name:'x'.repeat(900000)})).status,413);
   const request=new Request('https://sync.test/api/rooms',{method:'POST',headers:{Origin:'https://unrelated.test'}});
   assert.equal((await worker.fetch(request,{SESSIONS:c.bucket})).status,403);
+});
+test('every story step reaches the paired TV, while invalid story payloads are rejected',async()=>{
+  const c=client(),{tv,ipad}=await pair(c),path=`/api/rooms/${tv.code}/snapshot`;
+  for(const step of storySteps){
+    let story=enterStoryStep(newStory(),step.id);if(step.kind==='reveal')story=revealStoryScene(story);
+    const value={screen:step.id,name:'Kylie',phase:'setup',handoffId:'',character:null,story};
+    assert.equal((await c.call(path,'PUT',ipad.writeToken,value)).status,200,step.id);
+    assert.deepEqual((await(await c.call(path,'GET',tv.readToken)).json()).snapshot,value);
+  }
+  const value={screen:'story-see',name:'Kylie',phase:'setup',handoffId:'',character:null,story:enterStoryStep(newStory(),'story-see')};
+  for(const change of [{tvScene:9},{answers:{'invented':'hello'}},{mic:'recording'},{step:'story-result'}]){
+    assert.equal((await c.call(path,'PUT',ipad.writeToken,{...value,story:{...value.story,...change}})).status,400);
+  }
 });

@@ -2,6 +2,9 @@ import { createButton, createNextButton, createInputField, createCuriousBubble, 
 import { figmaAssets } from './figma-assets.js';
 import { CameraController } from './camera.js';
 import { DeviceSession } from './session-client.js';
+import { storySteps, getStoryStep } from './story-flow.js';
+import { StoryController } from './story-controller.js';
+import { renderStoryIPad } from './story-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const frames = [
@@ -11,7 +14,8 @@ const frames = [
   ['intro','Find my character','375:2578'], ['camera','Camera','375:2589'], ['detected','Cup detected','375:2603'],
   ['cutout','Confirm cutout','375:2621'], ['draw','Start drawing','388:4315'], ['drawn','Drawing complete','388:4496'],
   ['reveal','Character reveal','388:4797'], ['name','Name your character','388:4862'],
-  ['name-filled','Name entered','388:4906'], ['send','Swipe character up','388:4946']
+  ['name-filled','Name entered','388:4906'], ['send','Swipe character up','388:4946'],
+  ...storySteps.map(step=>[step.id,step.label,step.node])
 ];
 const featureNames = [['recognition','Object recognition'],['cutout','Background removal'],['character','Character transformation'],['speech','Speech recognition'],['story','Story engine'],['scene','Scene generation'],['voice','Narration / AI voice']];
 const blankSettings = () => Object.fromEntries(featureNames.map(([id]) => [id,{mode:'demo',provider:'',model:''}]));
@@ -40,6 +44,7 @@ function art(file,x,y,width,height,parent=screen,style={}) {
 }
 function layer(x,y,width,height,parent=screen,className='scene-layer') { const n=el('div',className); pos(n,x,y); n.style.width=`${width}px`; n.style.height=`${height}px`; parent.append(n); return n; }
 let screen;
+const story=new StoryController({name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:()=>{if(getStoryStep(state.screen)){render();syncSoon(true);}}});
 function button(label,x,y,size='large',variant='primary',action=advance) {
   const b=createButton({label,size,variant,onClick:action}); b.classList.add('scene-button'); pos(b,x,y); screen.append(b); return b;
 }
@@ -147,14 +152,17 @@ function sendCharacter(){
     // A future TV view can subscribe to this handoff without changing the gesture.
     window.dispatchEvent(new CustomEvent('curio:character-handoff',{detail:{name:state.name,source:'ipad',sample:state.sample,strokes:structuredClone(state.strokes)}}));
     state.phase='arrived';syncSoon(true);
-    message(`${state.name||'Your character'} is ready!`,session.room?'Your character has been sent to the paired TV.':'Connect a TV to see your character arrive on its stage.','Back to character',()=>{state.sent=false;state.phase='setup';screen.classList.remove('sending');syncSoon(true);});
+    screenTimer=setTimeout(()=>{if(state.screen==='send')go('story-choice');},1600);
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:720);
 }
 function render(){
   clearTimeout(screenTimer);clearTimeout(sendTimer);cleanupDrawing();cleanupDrawing=()=>{};currentStroke=null;
   screen=el('section','screen');screen.dataset.screen=state.screen;screen.dataset.nodeId=frames.find(f=>f[0]===state.screen)?.[2]||'';screen.setAttribute('aria-label',frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');stage.replaceChildren(screen);state.sent=false;
-  $('#screen-picker').value=state.screen;$('#previous-screen').disabled=state.screen==='demo-home';$('#next-screen').disabled=state.screen==='send';
+  $('#screen-picker').value=state.screen;$('#previous-screen').disabled=state.screen==='demo-home';$('#next-screen').disabled=state.screen==='send'||(getStoryStep(state.screen)&&!canAdvanceStory());
   $('#sample-drawing').hidden=!['draw','drawn'].includes(state.screen);
+  $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
+  $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
+  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>story.listen(),next:()=>story.next(),refresh:render,previousQuestion:()=>story.previousQuestion()});announce(getStoryStep(state.screen).label);syncSoon();return;}
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
@@ -223,9 +231,10 @@ function render(){
   if(state.screen.startsWith('onboarding-'))enableOnboardingSwipe(screen);
   announce(frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');syncSoon();
 }
-function go(id,{sample=false}={}){
+function go(id,{sample=false,resume=false}={}){
   if(!frames.some(f=>f[0]===id))return;
   if(transitioning)return;
+  if(getStoryStep(id))story.enter(id,{resume});else story.leave();
   const previous=state.screen;const outgoing=screen;
   const adjacent=Math.abs(frames.findIndex(f=>f[0]===id)-frames.findIndex(f=>f[0]===previous))===1;
   const slide=previous!==id&&adjacent&&(previous.startsWith('onboarding-')||id.startsWith('onboarding-'))&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -268,7 +277,7 @@ function liveCameraScreen(){
   });
 }
 async function characterImage(){
-  if(!state.photo&&!state.strokes.length&&!(state.sample&&['draw','drawn'].includes(state.screen)))return null;
+  if(!state.photo&&!state.strokes.length&&!state.sample)return null;
   const cacheKey=JSON.stringify([state.photo,state.sample,state.strokes]);if(cacheKey===characterCacheKey)return characterCache;
   const load=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Character artwork could not load.'));image.src=src;});
   const canvas=document.createElement('canvas');canvas.width=826;canvas.height=574;const ctx=canvas.getContext('2d');ctx.scale(.7,.7);
@@ -281,10 +290,11 @@ async function characterImage(){
 }
 function syncSoon(immediate=false){
   clearTimeout(syncTimer);if(!session?.room)return;const generation=++syncGeneration;
-  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character});}catch(error){announce(error.message);}},immediate?0:300);
+  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
-function advance(){const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);}
+function canAdvanceStory(){const step=getStoryStep(state.screen);return step.kind!=='choice'&&step.id!=='story-ending'&&(step.kind!=='question'||(!!story.value.answers[step.id]&&story.value.mic==='idle'))&&(step.kind!=='reveal'||story.value.tvMode==='scene');}
+function advance(){if(getStoryStep(state.screen)){story.next();return;}const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);}
 function openSettings(){
   const fields=$('#settings-fields');fields.replaceChildren();$('#settings-feedback').textContent='';
   for(const [id,name]of featureNames){
@@ -306,7 +316,10 @@ $('#screen-picker').addEventListener('change',e=>go(e.target.value,{sample:e.tar
 $('#previous-screen').addEventListener('click',()=>{const index=frames.findIndex(f=>f[0]===state.screen);if(index>0)go(frames[index-1][0]);});
 $('#next-screen').addEventListener('click',advance);
 $('#sample-drawing').addEventListener('click',()=>go('drawn',{sample:true}));
-$('#restart-demo').addEventListener('click',()=>message('Start over?','This clears the current drawing and character name. Your AI settings and TV connection will stay saved.','Start over',()=>{Object.assign(state,{name:'',strokes:[],redo:[],sample:false,selected:false,sent:false,photo:null,handoffId:'',phase:'setup'});save();go('demo-home');$('#demo-controls').open=false;}));
+$('#start-story').addEventListener('click',()=>{story.restart();go('story-choice');$('#demo-controls').open=false;});
+$('#scripted-answer').addEventListener('click',()=>story.fillAnswer());
+$('#reveal-scene').addEventListener('click',()=>story.reveal());
+$('#restart-demo').addEventListener('click',()=>message('Start over?','This clears the current drawing and character name. Your AI settings and TV connection will stay saved.','Start over',()=>{story.restart();Object.assign(state,{name:'',strokes:[],redo:[],sample:false,selected:false,sent:false,photo:null,handoffId:'',phase:'setup'});save();go('demo-home');$('#demo-controls').open=false;}));
 window.addEventListener('popstate',()=>{const id=location.hash.slice(1);if(frames.some(f=>f[0]===id))go(id);});
 function resize(){const width=window.visualViewport?.width||innerWidth;const height=window.visualViewport?.height||innerHeight;const scale=Math.min(width/1180,height/820);stage.style.transform=`scale(${scale})`;$('#stage-wrap').style.width=`${1180*scale}px`;$('#stage-wrap').style.height=`${820*scale}px`;$('#demo-viewport').style.minHeight=`${height}px`;}
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
@@ -316,4 +329,4 @@ $('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const 
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored)syncSoon(true);});
 window.addEventListener('pagehide',()=>camera.stop());
-const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn'});
+const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

@@ -1,15 +1,23 @@
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
+import { isStory } from './story-flow.js';
+import { renderStoryTV } from './story-ui.js';
 const scene=document.querySelector('#tv-scene'),status=document.querySelector('#tv-connection-status');
 const node=(tag,className,text='')=>{const n=document.createElement(tag);n.className=className;n.textContent=text;return n;};
-let lastHandoff='',renderVersion=0;
+let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='';
+function dimensions(story=false){stageWidth=story?1920:1180;stageHeight=story?1080:820;Object.assign(document.querySelector('#stage').style,{width:`${stageWidth}px`,height:`${stageHeight}px`});resize();}
 const session=new DeviceSession('tv',update,(state,error)=>{if(state==='reconnecting')status.textContent='Connection interrupted · reconnecting…';if(state==='ended'){waiting('Session ended',error||'Create a new session to connect your iPad.',true);status.textContent='Not connected';}});
-function waiting(title,text,retry=false){scene.replaceChildren();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
+function waiting(title,text,retry=false){dimensions();lastStoryKey='';scene.replaceChildren();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
 async function update(data){
   const version=++renderVersion;
   status.textContent=`TV ${session.room.code.slice(0,4)}-${session.room.code.slice(4)} · ${data.paired?'iPad connected':'waiting for iPad'}`;
   if(!data.snapshot){waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
-  const value=data.snapshot;const title={
+  const value=data.snapshot;
+  if(value.screen.startsWith('story-')&&isStory(value.story)){
+    const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.name,value.character]);
+    if(key===lastStoryKey)return;lastStoryKey=key;dimensions(true);scene.replaceChildren(renderStoryTV(value.story,value.name||'Kylie',value.character));return;
+  }
+  lastStoryKey='';dimensions();const title={
     'demo-home':'Your story is about to begin',home:'Ready for a little adventure?',
     'onboarding-find':'Find something in your room','onboarding-draw':'Bring it to life','onboarding-story':'Build its story','onboarding-book':'Watch it become a book!',
     intro:'Every story needs a hero!',camera:'Find your hero on the iPad',detected:'Choose your object on the iPad',cutout:'Shall we bring it to life?',
@@ -31,6 +39,6 @@ async function update(data){
 }
 async function start(){try{status.textContent='Creating TV session…';if(session.room)await session.end();await session.create();waiting('Connect your iPad','On your iPad, tap Connect TV and enter this code.');}catch(error){waiting('TV connection unavailable',error.message,true);status.textContent='Connection unavailable';}}
 document.querySelector('#end-session').addEventListener('click',async()=>{if(!confirm('End this session and remove its shared character data?'))return;try{await session.end();waiting('Session ended','Create a new session to pair an iPad.',true);}catch(error){status.textContent=error.message;}});
-function resize(){const width=visualViewport?.width||innerWidth,height=visualViewport?.height||innerHeight;const scale=Math.min(width/1180,height/820);document.querySelector('#stage').style.transform=`scale(${scale})`;Object.assign(document.querySelector('#stage-wrap').style,{width:`${1180*scale}px`,height:`${820*scale}px`});document.querySelector('#demo-viewport').style.minHeight=`${height}px`;}
+function resize(){const width=visualViewport?.width||innerWidth,height=visualViewport?.height||innerHeight;const scale=Math.min(width/stageWidth,height/stageHeight);document.querySelector('#stage').style.transform=`scale(${scale})`;Object.assign(document.querySelector('#stage-wrap').style,{width:`${stageWidth*scale}px`,height:`${stageHeight*scale}px`});document.querySelector('#demo-viewport').style.minHeight=`${height}px`;}
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});

@@ -1,3 +1,8 @@
+const STORY_STAGES=['story-choice','story-intro','story-see','story-why','story-setting','story-action','story-boat','story-attempt','story-uh-oh','story-wave','story-setback','story-retry','story-reach','story-result','story-ending'];
+const STORY_QUESTIONS=['story-see','story-why','story-action','story-boat','story-retry','story-result'];
+function isStory(value){
+  return value&&STORY_STAGES.includes(value.step)&&['idle','listening','loading'].includes(value.mic)&&['ipad','question','loading','scene'].includes(value.tvMode)&&Number.isInteger(value.tvScene)&&value.tvScene>=-1&&value.tvScene<5&&value.answers&&typeof value.answers==='object'&&!Array.isArray(value.answers)&&Object.entries(value.answers).every(([id,text])=>STORY_QUESTIONS.includes(id)&&typeof text==='string'&&text.length<=300);
+}
 const FRONTEND = 'https://curio-design-system.zippycup4096.chatgpt.site';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TTL = 2 * 60 * 60 * 1000;
@@ -28,9 +33,11 @@ async function authorized(request,room,writer=false) {
   const digest=await hash(supplied);return writer?digest===room.writerHash:digest===room.writerHash||digest===room.readerHash;
 }
 function validateSnapshot(value) {
-  const stages=['demo-home','home','onboarding-find','onboarding-draw','onboarding-story','onboarding-book','intro','camera','detected','cutout','draw','drawn','reveal','name','name-filled','send'];
+  const stages=['demo-home','home','onboarding-find','onboarding-draw','onboarding-story','onboarding-book','intro','camera','detected','cutout','draw','drawn','reveal','name','name-filled','send',...STORY_STAGES];
   if(!value||!stages.includes(value.screen)||typeof value.name!=='string'||value.name.length>24||!['setup','departing','arrived'].includes(value.phase))return false;
   if(value.character!==null&&value.character!==undefined&&(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value.character)||value.character.length>800000))return false;
+  if(value.screen.startsWith('story-')&&(!isStory(value.story)||value.story.step!==value.screen))return false;
+  if(!value.screen.startsWith('story-')&&value.story!==undefined)return false;
   return typeof value.handoffId==='string'&&value.handoffId.length<=64;
 }
 export default {
