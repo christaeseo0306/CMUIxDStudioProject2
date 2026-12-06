@@ -76,11 +76,17 @@ export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
 }
 
-export function renderStoryTV(story,name,character){
+export function renderTVSetupWaiting(){
+  const frame=node('div','story-tv');frame.dataset.nodeId='456:8571';frame.dataset.state='character-setup-waiting';
+  frame.append(art('c6841.png',2053,1540,'story-tv-start-background'),overlay('Look at your iPad!',{tv:true}));
+  return frame;
+}
+export function renderStoryTV(story,name,character,{progressStage,progressMotion=false}={}){
   const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
   const scene=storyScenes[story.tvScene];
   if(scene){
-    frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),createStoryProgress({stage:scene.stage}).element);
+    const progress=createStoryProgress({stage:progressStage??scene.stage,motion:progressMotion});frame.storyProgress=progress;
+    frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),progress.element);
     const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
     const image=art(scene.image,1287.037,723.958,'story-scene-image');image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';
     page.append(holes,image);frame.append(page);

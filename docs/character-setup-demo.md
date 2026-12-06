@@ -39,3 +39,10 @@ The upward gesture animates the whole character beyond the iPad frame. After the
 The paired TV now receives updates through the deployed session service and animates the character entering from below. The local event remains available for later integration. See [Demo Day Setup](demo-day-setup.md) for connection instructions, camera behavior, retention, and verification limits.
 
 Reduced-motion users receive an immediate exit instead of the movement animation. A demo completion dialog provides a way to return to the character and repeat the gesture.
+
+
+## Local WOZ character styling and drawing updates
+
+After completing the drawing, the reveal/name/send screens now use the existing Curio-style illustrated cup (`ca973.png`). The TV receives the same illustration on handoff. Raw photo/strokes remain available when returning to drawing. The replacement is scripted for the demo and does not call an image-generation API.
+
+TV waits on the supplied “Look at your iPad!” card during reveal/naming/send until the character arrives. Crayon selection/deselection uses a subtle spring motion, and hand-drawn crayon strokes have deterministic grain; pencil remains solid. Reduced motion is supported. These updates have been verified locally and are not published, per the user's latest instruction.

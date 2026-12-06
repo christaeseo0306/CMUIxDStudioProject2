@@ -1,3 +1,4 @@
+import { paintDrawing } from './crayon-brush.js';
 import { createButton, createNextButton, createInputField, createCuriousBubble, imageAsset } from './components.js';
 import { figmaAssets } from './figma-assets.js';
 import { CameraController } from './camera.js';
@@ -77,14 +78,8 @@ function rotatedRaster(file,x,y,w,h,innerW,innerH,rotation,parent=screen,flipY=f
   const inner=el('div'); Object.assign(inner.style,{width:`${innerW}px`,height:`${innerH}px`,position:'relative',transform:`rotate(${rotation}deg)${flipY?' scaleY(-1)':''}`});outer.append(inner);art(file,0,0,innerW,innerH,inner);return outer;
 }
 function hero(){
-  if (state.strokes.length||state.photo) {
-    const group=layer(0,0,1180,820,screen,'hero-visual');
-    cupPhoto(state.sample?358:364,284,387.672,323.345,group);
-    if(state.sample) addSampleStrokes(group);
-    const c=el('canvas','custom-hero');c.width=2020;c.height=1030; group.append(c);paint(c);
-    return;
-  }
-  const outer=el('div','hero-object hero-visual');const inner=el('div');const image=imageAsset('ca973.png',450.344,413.56);inner.append(image);outer.append(inner);screen.append(outer);
+  // WOZ transformation: the completed photo/drawing is replaced by the prepared Curio illustration.
+  const outer=el('div','hero-object hero-visual');outer.dataset.artMode='illustrated';const inner=el('div');const image=imageAsset('ca973.png',450.344,413.56);image.alt='Your character in the Curio art style';inner.append(image);outer.append(inner);screen.append(outer);
 }
 function confetti(){
   const left=layer(58,158,254,550,screen,'confetti-crop');const li=imageAsset('eda77.png',919,550);Object.assign(li.style,{width:'361.69%',left:'0'});left.append(li);
@@ -100,22 +95,13 @@ const sampleVectors = [
 ];
 function addSampleStrokes(parent=screen){ const sample=layer(0,0,1180,820,parent,'sample-strokes');for(const [f,x,y]of sampleVectors)art(f,x-1.767,y-1.767,undefined,undefined,sample);return sample; }
 const colors={pencil:'#44413a',purple:'#b951d4',yellow:'#ffca00',orange:'#ff8200',red:'#f32d37'};
-function paint(canvas,extra=currentStroke){
-  const c=canvas.getContext('2d'); c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1010,515);
-  for(const stroke of [...state.strokes,...(extra?[extra]:[])]){
-    if(!stroke.points?.length)continue;
-    c.globalCompositeOperation=stroke.erase?'destination-out':'source-over';c.strokeStyle=stroke.color;c.fillStyle=stroke.color;c.lineWidth=stroke.width;c.lineCap='round';c.lineJoin='round';
-    if(stroke.points.length===1){c.beginPath();c.arc(stroke.points[0].x,stroke.points[0].y,stroke.width/2,0,Math.PI*2);c.fill();continue;}
-    c.beginPath();stroke.points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke();
-  }
-  c.globalCompositeOperation='source-over';
-}
+function paint(canvas,extra=currentStroke){paintDrawing(canvas,state.strokes,extra);}
 function drawingTool(tool,y,{file='45d65.png',cropLeft,width=307}={}){
   const selected=state.tool===tool;const x=selected?968:1071;
   const b=el('button','drawing-tool');b.type='button';b.setAttribute('aria-label',tool==='pencil'?'Pencil':`${tool} crayon`);b.setAttribute('aria-pressed',String(selected));pos(b,x,y);b.style.width=`${width}px`;
   const rotation=el('span','tool-rotation');const crop=el('span',`tool-crop${tool==='pencil'?' pencil-crop':tool==='purple'?' purple-crop':''}`);
   const img=imageAsset(file,figmaAssets[file].width,figmaAssets[file].height);if(cropLeft!==undefined)img.style.left=cropLeft;crop.append(img);rotation.append(crop);b.append(rotation);screen.append(b);
-  b.addEventListener('click',()=>{state.tool=tool;for(const node of screen.querySelectorAll('.drawing-tool')){const active=node===b;node.setAttribute('aria-pressed',String(active));node.style.left=active?'968px':'1071px';}});
+  b.addEventListener('click',()=>{state.tool=tool;for(const node of screen.querySelectorAll('.drawing-tool')){const active=node===b;const wasActive=node.getAttribute('aria-pressed')==='true';if(active!==wasActive)node.dataset.selectionMotion=active?'selected':'unselected';node.setAttribute('aria-pressed',String(active));node.style.left=active?'968px':'1071px';}});
 }
 function drawScreen(){
   const paper=el('div','paper-background');const rotated=el('div','paper-rotated');rotated.append(imageAsset('c7fca.png',figmaAssets['c7fca.png'].width,figmaAssets['c7fca.png'].height));paper.append(rotated);screen.append(paper);
@@ -133,7 +119,7 @@ function drawScreen(){
   const update=()=>{done.disabled=!state.sample&&!state.strokes.length;back.disabled=!state.strokes.length&&!state.sample;forward.disabled=!state.redo.length;const filled=state.sample||state.strokes.length;screen.dataset.nodeId=filled?'388:4496':'388:4315';};
   update();
   const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*1010/r.width,y:(e.clientY-r.top)*515/r.height};};
-  const start=e=>{if(e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);currentStroke={color:colors[state.tool],width:state.tool==='pencil'?3.5:6,points:[point(e)]};state.redo=[];paint(canvas);};
+  const start=e=>{if(e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);currentStroke={color:colors[state.tool],brush:state.tool==='pencil'?'pencil':'crayon',width:state.tool==='pencil'?3.5:8,points:[point(e)]};state.redo=[];paint(canvas);};
   const move=e=>{if(!currentStroke)return;currentStroke.points.push(point(e));paint(canvas);};
   const end=()=>{if(!currentStroke)return;state.strokes.push(currentStroke);currentStroke=null;save();update();};
   canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
@@ -277,13 +263,19 @@ function liveCameraScreen(){
   });
 }
 async function characterImage(){
-  if(!state.photo&&!state.strokes.length&&!state.sample)return null;
-  const cacheKey=JSON.stringify([state.photo,state.sample,state.strokes]);if(cacheKey===characterCacheKey)return characterCache;
+  const illustrated=['reveal','name','name-filled','send'].includes(state.screen)||!!getStoryStep(state.screen);
+  if(!illustrated&&!state.photo&&!state.strokes.length&&!state.sample)return null;
+  const cacheKey=JSON.stringify([illustrated,state.photo,state.sample,state.strokes]);if(cacheKey===characterCacheKey)return characterCache;
   const load=src=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Character artwork could not load.'));image.src=src;});
   const canvas=document.createElement('canvas');canvas.width=826;canvas.height=574;const ctx=canvas.getContext('2d');ctx.scale(.7,.7);
-  const photo=await load(state.photo||new URL('../assets/figma/fd8cb.png',import.meta.url).href);ctx.drawImage(photo,state.sample?358:364,284,387.672,323.345);
-  if(state.sample){for(const [file,x,y]of sampleVectors){const image=await load(new URL(`../assets/figma/${file}`,import.meta.url).href);const m=figmaAssets[file];ctx.drawImage(image,x-1.767,y-1.767,m.width,m.height);}}
-  const strokes=document.createElement('canvas');strokes.width=2020;strokes.height=1030;paint(strokes,null);ctx.drawImage(strokes,0,235,1010,515);
+  if(illustrated){
+    const image=await load(new URL('../assets/figma/ca973.png',import.meta.url).href);
+    ctx.save();ctx.translate(590.184,443.219);ctx.rotate(17.61*Math.PI/180);ctx.drawImage(image,-450.344/2,-413.56/2,450.344*.9988,413.56*.9989);ctx.restore();
+  }else{
+    const photo=await load(state.photo||new URL('../assets/figma/fd8cb.png',import.meta.url).href);ctx.drawImage(photo,state.sample?358:364,284,387.672,323.345);
+    if(state.sample){for(const [file,x,y]of sampleVectors){const image=await load(new URL(`../assets/figma/${file}`,import.meta.url).href);const m=figmaAssets[file];ctx.drawImage(image,x-1.767,y-1.767,m.width,m.height);}}
+    const strokes=document.createElement('canvas');strokes.width=2020;strokes.height=1030;paint(strokes,null);ctx.drawImage(strokes,0,235,1010,515);
+  }
   characterCache=canvas.toDataURL('image/png');
   if(characterCache.length>750000){ctx.globalCompositeOperation='destination-over';ctx.fillStyle='#fffdf8';ctx.fillRect(0,0,1180,820);characterCache=canvas.toDataURL('image/jpeg',.85);}
   characterCacheKey=cacheKey;return characterCache;

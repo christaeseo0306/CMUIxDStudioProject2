@@ -13,7 +13,7 @@ export function createStoryProgress({stage=0,onSelect,motion=false,duration=650,
     const symbol=node('div','story-progress-symbol'),text=node('span','story-progress-label');text.textContent=label;
     control.append(symbol,text);item.append(control);element.append(item);return {item,control,symbol};
   });
-  let current=-1,replayAnimation;
+  let current=-1,replayAnimation,initialized=false;
   function setStage(next,{replay=false}={}){
     if(!Number.isInteger(next)||next<0||next>4)throw Error('Unknown story progress stage');
     current=next;element.dataset.stage=String(next);fill.style.transform=`scaleX(${next/4})`;
@@ -28,7 +28,7 @@ export function createStoryProgress({stage=0,onSelect,motion=false,duration=650,
       if(i===next)for(const [x,y,file]of [[0,10,'cae3c.svg'],[86,2,'e8d62.svg'],[4,84,'e8d62.svg'],[84,82,'cae3c.svg']]){
         const star=imageAsset(file,22,22,'story-progress-star');star.style.left=`${x}px`;star.style.top=`${y}px`;symbol.append(star);
       }
-      if(motion&&status!=='future'){symbol.classList.remove('story-progress-pop');void symbol.offsetWidth;symbol.classList.add('story-progress-pop');}
+      if(motion&&initialized&&status!=='future'){symbol.classList.remove('story-progress-pop');void symbol.offsetWidth;symbol.classList.add('story-progress-pop');}
     });
   }
   function setDuration(value){duration=Math.max(200,Math.min(2000,Number(value)||650));element.style.setProperty('--progress-duration',`${duration}ms`);}
@@ -37,6 +37,6 @@ export function createStoryProgress({stage=0,onSelect,motion=false,duration=650,
     setStage(current,{replay:true});replayAnimation?.cancel();
     if(motion&&!reducedMotion&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)replayAnimation=fill.animate([{transform:'scaleX(0)'},{transform:`scaleX(${current/4})`}],{duration,easing:'cubic-bezier(.22,.75,.25,1)'});
   }
-  setDuration(duration);setReducedMotion(reducedMotion);setStage(stage);
+  setDuration(duration);setReducedMotion(reducedMotion);setStage(stage);initialized=true;
   return {element,setStage,setDuration,setReducedMotion,replay};
 }

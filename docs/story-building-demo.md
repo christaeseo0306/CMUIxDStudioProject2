@@ -49,10 +49,21 @@ Validation covers the story route and relay plus interim revisions, final/interi
 
 ## Design System motion playground
 
-Open https://curio-design-system.zippycup4096.chatgpt.site/#progress. The Story progress section sits under Components and uses the same `createStoryProgress` component as the TV. Click stages, use Previous/Next, Play/Pause stages, Replay motion, or Reset. The transition-duration slider ranges from 250 to 1200 ms; a reduced-motion toggle and the OS preference disable movement. Stage playback pauses on page hiding. Preview motion is opt-in; the TV retains its existing stage behavior while broader screen transitions are explored separately.
+Open https://curio-design-system.zippycup4096.chatgpt.site/#progress. The Story progress section sits under Components and uses the same `createStoryProgress` component as the TV. Click stages, use Previous/Next, Play/Pause stages, Replay motion, or Reset. The transition-duration slider ranges from 250 to 1200 ms; a reduced-motion toggle and the OS preference disable movement. Stage playback pauses on page hiding. The TV uses the same progress motion. A new scene waits 700 ms before its track and markers animate over 650 ms, allowing time to shift attention from the iPad. Repeated snapshots do not replay the reveal; returning to a hidden TV tab replays the current reveal. The image remains until the iPad continues. System reduced motion is respected.
 
 The finalized TV scene layout follows Figma frame 88:2685: pale watercolor backdrop, 1400×760 notebook paper, fifteen punched holes, a 1287.037×723.958 image crop with cream edge gradients, and a 1200×160 description sheet. Existing scene imagery remains a placeholder. The new backdrop and description assets are original Figma downloads.
 
 Browser verification: switched stages forward/back, replayed motion, changed duration, played to My book, toggled reduced motion, and reset. A sample-drawing handoff named Milo was swiped upward into the story choice screen; TV pairing and the character name persisted into questions and the first scene. The finalized TV assets loaded without console errors. This verifies browser behavior, not physical iPad/TV hardware.
 
 Claude transition exploration is specified separately in `docs/claude-transition-exploration.md`; run it in an isolated worktree and review its findings before merging or publishing.
+
+
+## Local character and drawing updates (not published)
+
+At the user's request these changes are local only. The existing public test site remains at its previously published version until a later explicit request to publish.
+
+- Completing drawing opens the illustrated character reveal. The WOZ demo uses the existing `ca973.png` Curio-style cup asset instead of the raw photo and drawn strokes. Naming, the send screen, and the TV handoff use that same prepared illustration. This is a scripted art-style substitution, not a live AI transformation. Raw drawing data is retained for returning to the drawing screen.
+- From character reveal through naming and the pre-arrival send phase, the TV shows the Figma 456:8571 background and “Look at your iPad!” paper card with no character underneath. The character enters only when the swipe handoff arrives.
+- Crayons slide out and return with a small spring overshoot and subtle tip bounce. Rapid selection reversals follow the same CSS transition; reduced motion makes selection immediate.
+- Freehand crayon marks use a deterministic pigment/grain pattern with dry gaps and dense wax. Pencil remains a fine solid stroke. The same drawing renderer handles the drawing screen, redraws, and raw drawing snapshots. The WOZ illustration replaces the drawing at reveal, so the art-style hero is a prepared example rather than a rendering of arbitrary edits.
+- Browser checks covered switching crayons both ways, drawing purple/yellow textured marks, undo/redo, the naming-stage TV waiting card, the illustrated hero and swipe handoff, and delayed progress from What if to Explore. The TV showed stage 0 with reveal pending before transitioning to stage 2 with a 650 ms track duration. No console errors were observed. Automated checks: 21 tests passed plus syntax/asset checks and static build.

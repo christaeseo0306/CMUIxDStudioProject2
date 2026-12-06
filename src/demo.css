@@ -131,3 +131,10 @@ dialog .save-settings { background: var(--action-primary); border-color: transpa
 @media(max-width: 650px) { .setting-row { grid-template-columns: 1fr 1fr; } .setting-title { grid-column: 1/-1; } .setting-row label:last-child { grid-column: 1/-1; } dialog { padding: 20px; } }
 @media(prefers-reduced-motion: reduce) { .screen.sending .hero-visual { animation: none; opacity: 0; } }
 @media(prefers-reduced-motion: reduce) { .screen.enter-next,.screen.enter-previous,.screen.exit-next,.screen.exit-previous,.confetti-crop { animation: none; } }
+
+.drawing-tool { transition: left .36s cubic-bezier(.25,1.4,.5,1); }
+.drawing-tool[data-selection-motion="selected"] .tool-rotation { animation: crayon-select .36s ease-out; }
+.drawing-tool[data-selection-motion="unselected"] .tool-rotation { animation: crayon-deselect .32s ease-out; }
+@keyframes crayon-select { 0% { transform: scale(1); } 55% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes crayon-deselect { 0% { transform: scale(1); } 55% { transform: scale(.985); } 100% { transform: scale(1); } }
+@media(prefers-reduced-motion: reduce) { .drawing-tool { transition: none; } .drawing-tool[data-selection-motion] .tool-rotation { animation: none; } }
