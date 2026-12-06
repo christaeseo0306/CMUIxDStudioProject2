@@ -4,7 +4,7 @@ A dependency-free web design system and interactive iPad Character Setup demo fo
 
 [Story Building Demo](docs/story-building-demo.md) implements the Figma Wizard of Oz questions, live speech transcription, optional typing, big-wave setback and retry, and paired TV reveals. [Start story building directly](https://curio-design-system.zippycup4096.chatgpt.site/demo.html#story-choice).
 
-[Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required.
+[Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required. [Try Story progress motion](https://curio-design-system.zippycup4096.chatgpt.site/#progress) with clickable stages, playback, replay, timing, and reduced-motion controls.
 
 [Open the iPad Character Setup demo](https://curio-design-system.zippycup4096.chatgpt.site/demo.html).
 
@@ -36,6 +36,7 @@ The shared site is a published snapshot. Pushing to GitHub alone does not update
 
 ## Reuse
 
+- `src/story-progress.js` and `src/story-progress.css`: shared TV progress component; `src/progress-playground.js` adds Design System motion controls.
 - `src/tokens.css`: original color scales, semantic aliases, typography, radii, spacing, and shadows.
 - `src/components.css`: styles at the original Figma component sizes.
 - `src/components.js`: DOM component factories: `createButton`, `createVoiceButton`, `createButtonArea`, `createInputField`, and `createCuriousBubble`.

@@ -24,7 +24,7 @@ On the TV laptop open `/tv.html`. Enter its code under **Connect TV** on the iPa
 | Path selection, introduction, what does Kylie see, why is her friend there | Character backdrop with “Look at your iPad!” |
 | Confirm why answer | Reveal What if scene and two-line caption |
 | What does Kylie do, how does she travel | Keep prior scene beneath “Answer questions on your iPad!” |
-| Confirm sponge boat answer | Reveal Try scene and sponge caption |
+| Confirm sponge boat answer | Reveal Explore scene and sponge caption |
 | Uh-oh, big wave | Keep prior scene while the facilitator advances the scripted narration |
 | Advance big wave narration | Reveal faded setback scene with “But Kylie’s first try didn’t work.” |
 | What would Kylie do differently | Keep setback under the iPad guidance overlay |
@@ -32,7 +32,7 @@ On the TV laptop open `/tv.html`. Enter its code under **Connect TV** on the iPa
 | What happens after saving her | Keep retry scene under the guidance overlay |
 | Confirm safe return | Reveal final caption and mark The end as the current stage |
 
-The retry deliberately returns progress to **Try**, then the ending moves to **The end**. My book remains a future stage because no book screen is included in this Figma section.
+The finalized progress labels are **What if / What happened / Explore / The end / My book**. The boat and retry scenes use Explore, the setback uses What happened, and the ending moves to The end. My book remains a future stage because no book screen is included in this Figma section.
 
 ## Images and later API integration
 
@@ -45,3 +45,14 @@ On iPad, open the published HTTPS page in Safari and enable Siri if speech recog
 The shared voice component now has larger, higher-contrast expanding rings and a persistent listening outline around the microphone. Both the Design System preview and the prototype use it. Reduced-motion preferences keep a clear static listening indicator.
 
 Validation covers the story route and relay plus interim revisions, final/interim merging, microphone errors, late-event cancellation, browser stop timeout, switching to typing, and actual words differing from the sample script. A local-only synthetic browser fixture verifies the visible “she” → “she was playing” update; it is excluded from the published build. Physical iPad Safari and the venue's TV/network still need a hardware rehearsal.
+
+
+## Design System motion playground
+
+Open https://curio-design-system.zippycup4096.chatgpt.site/#progress. The Story progress section sits under Components and uses the same `createStoryProgress` component as the TV. Click stages, use Previous/Next, Play/Pause stages, Replay motion, or Reset. The transition-duration slider ranges from 250 to 1200 ms; a reduced-motion toggle and the OS preference disable movement. Stage playback pauses on page hiding. Preview motion is opt-in; the TV retains its existing stage behavior while broader screen transitions are explored separately.
+
+The finalized TV scene layout follows Figma frame 88:2685: pale watercolor backdrop, 1400×760 notebook paper, fifteen punched holes, a 1287.037×723.958 image crop with cream edge gradients, and a 1200×160 description sheet. Existing scene imagery remains a placeholder. The new backdrop and description assets are original Figma downloads.
+
+Browser verification: switched stages forward/back, replayed motion, changed duration, played to My book, toggled reduced motion, and reset. A sample-drawing handoff named Milo was swiped upward into the story choice screen; TV pairing and the character name persisted into questions and the first scene. The finalized TV assets loaded without console errors. This verifies browser behavior, not physical iPad/TV hardware.
+
+Claude transition exploration is specified separately in `docs/claude-transition-exploration.md`; run it in an isolated worktree and review its findings before merging or publishing.
