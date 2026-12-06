@@ -147,7 +147,7 @@ function message(title,text,label='Okay',action=()=>{}){
   $('#message-action').onclick=()=>{$('#demo-message').close();action();};$('#demo-message').showModal();
 }
 function sendCharacter(){
-  if(state.sent)return;state.sent=true;state.phase='departing';state.handoffId=crypto.randomUUID();syncSoon(true);screen.classList.add('sending');announce(`${state.name||'Your character'} is moving up!`);
+  if(state.sent)return;story.restart();state.sent=true;state.phase='departing';state.handoffId=crypto.randomUUID();syncSoon(true);screen.classList.add('sending');announce(`${state.name||'Your character'} is moving up!`);
   sendTimer=setTimeout(()=>{
     // A future TV view can subscribe to this handoff without changing the gesture.
     window.dispatchEvent(new CustomEvent('curio:character-handoff',{detail:{name:state.name,source:'ipad',sample:state.sample,strokes:structuredClone(state.strokes)}}));
