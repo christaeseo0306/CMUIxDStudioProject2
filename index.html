@@ -6,7 +6,7 @@
     <meta name="description" content="Curio design system: colors, typography, and reusable storytelling components from Figma.">
     <title>Curio · Design system</title>
     <link rel="stylesheet" href="./src/tokens.css">
-    <link rel="stylesheet" href="./src/components.css">
+    <link rel="stylesheet" href="./src/components.css"><link rel="stylesheet" href="./src/story-progress.css">
     <link rel="stylesheet" href="./src/showcase.css">
     <script type="module" src="./src/showcase.js"></script>
   </head>
@@ -14,7 +14,7 @@
     <a class="skip-link" href="#main">Skip to design system</a>
     <nav class="page-nav" aria-label="Design system sections">
       <a class="page-title" href="#main">Curio / Design system</a>
-      <div><a href="./demo.html">Try iPad demo</a><a href="#color">Color</a><a href="#typography">Typography</a><a href="#components">Components</a><a href="https://www.figma.com/design/wKPbHi7pDBayw9DTtTrcrm/Sketches?node-id=370-2318" target="_blank" rel="noreferrer">Figma reference</a></div>
+      <div><a href="./demo.html">Full prototype</a><a href="./demo.html#story-choice">Story only</a><a href="#progress">Story progress</a><a href="#color">Color</a><a href="#typography">Typography</a><a href="#components">Components</a><a href="https://www.figma.com/design/wKPbHi7pDBayw9DTtTrcrm/Sketches?node-id=370-2318" target="_blank" rel="noreferrer">Figma reference</a></div>
     </nav>
     <main id="main" class="workspace">
       <article class="foundations" aria-label="Design foundations" data-node-id="237:1346">
@@ -38,6 +38,15 @@
       </article>
       <section id="components" class="components-gallery" aria-label="Reusable components">
         <header class="gallery-heading"><h2>Components</h2><p>The original textures and paper shapes, ready to reuse.</p></header>
+        <section class="specimen progress-specimen" id="progress" aria-labelledby="progress-title">
+          <h3 id="progress-title">Story progress</h3><p>Try the TV story path: a growing watercolor track, checkmark reveals, a gentle pop, and sparkling current stages.</p>
+          <div class="progress-preview"><div class="progress-preview-fit"></div></div>
+          <p id="progress-status" class="progress-current" role="status" aria-live="polite">What if · 1 of 5</p>
+          <div class="progress-actions"><button type="button" id="progress-previous">Previous stage</button><button type="button" id="progress-play" aria-pressed="false">Play stages</button><button type="button" id="progress-next">Next stage</button><button type="button" id="progress-replay">Replay motion</button><button type="button" id="progress-reset">Reset</button></div>
+          <div class="progress-options"><label for="progress-duration">Transition duration <output id="progress-duration-value" for="progress-duration">650 ms</output><input id="progress-duration" type="range" min="250" max="1200" step="50" value="650"></label><label class="progress-reduce"><input id="progress-reduced" type="checkbox">Reduced motion</label></div>
+          <p class="helper">Tap any stage to jump, or play the full sequence. System reduced-motion preferences are respected.</p>
+          <p class="helper">Full flow: <a href="./demo.html">character setup</a> → name → swipe up → story building. <a href="./tv.html">Open the paired TV screen</a>.</p>
+        </section>
         <section class="specimen" id="voice-specimen" data-node-id="370:2319"><h3>Voice button</h3><div class="voice-states" id="voice-states"></div><p class="helper">Idle · Listening · Loading</p></section>
         <section class="specimen" data-node-id="370:2341"><h3>Button area</h3><div class="button-areas" id="button-areas"></div><p class="helper">Next enabled / Next disabled</p></section>
         <section class="specimen buttons-specimen" id="buttons" data-node-id="281:1352"><h3>Button</h3><div class="button-variants"><div class="button-variant"><h4>Primary</h4><div class="button-sizes" id="button-sizes"></div></div><div class="button-variant"><h4>Secondary</h4><div class="button-sizes" id="secondary-button-sizes"></div></div></div><p class="helper">Small 220 × 96 · Medium 320 × 96 · Large 400 × 96</p></section>

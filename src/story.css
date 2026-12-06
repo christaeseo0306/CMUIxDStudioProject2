@@ -1,3 +1,4 @@
+@import url('./story-progress.css');
 .story-ipad { color: #1d1d1b; }
 .story-choice-bubble { position: absolute; left: 140px; top: 110px; width: 900px; height: 160px; }
 .story-choice-bubble .curio-bubble-text { width: 720px; }
@@ -22,41 +23,30 @@
 .story-overlay-paper { position: absolute; top: -6px; left: -10px; pointer-events: none; }
 .story-overlay-sheet > p { position: relative; margin: 0; color: #4d541fcc; font: 600 56px/64px var(--font-body); text-align: center; white-space: pre-line; }
 .story-loading-dots { position: absolute; left: 322px; bottom: 15px; transform: scale(.65); }
-.story-tv { position: absolute; inset: 0; width: 1920px; height: 1080px; background: #fffdf8; overflow: hidden; border-radius: var(--radius-lg); }
+.story-tv { position: absolute; inset: 0; width: 1920px; height: 1080px; background: #fffdf8; overflow: hidden; }
 .story-tv-start-background { position: absolute; left: -65px; top: -460px; transform: rotate(180deg); }
 .story-tv-sample-character { position: absolute; left: 710px; top: 354px; transform: rotate(17.61deg); }
 .story-tv-character { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; }
 .story-tv-overlay .story-overlay-sheet { width: 1200px; height: 501px; }
 .story-tv-overlay .story-overlay-sheet p { font-size: 56px; }
-.story-scene-page { position: absolute; left: 178px; top: 183px; width: 1515px; height: 784px; background: #fff5e4; }
-.story-scene-image { position: absolute; left: 102px; top: 57px; width: 1360px; height: 680px; object-fit: cover; }
-.story-scene-holes { position: absolute; left: 28px; top: 31px; display: flex; flex-direction: column; gap: 24px; }
-.story-scene-holes i { width: 25px; height: 24px; border-radius: 99px; background: white; box-shadow: inset 0 2px 6px #00000040; }
-.story-scene-fade { position: absolute; pointer-events: none; background: linear-gradient(90deg,#fffdf8 22.27%,#fffdf800 83.51%); }
-.story-fade-left { left: 252px; top: 240px; width: 120px; height: 680px; }
-.story-fade-right { left: 1548px; top: 240px; width: 120px; height: 680px; transform: rotate(180deg); }
-.story-fade-top { left: 256px; top: 214px; width: 1412px; height: 120px; background: linear-gradient(#fffdf8 22.27%,#fffdf800 83.51%); }
-.story-fade-bottom { left: 256px; top: 828px; width: 1412px; height: 120px; background: linear-gradient(0deg,#fffdf8 22.27%,#fffdf800 83.51%); }
-.story-scene-caption { position: absolute; top: 948px; left: 360px; width: 1200px; height: 96px; padding: 13px 48px; display: grid; place-items: center; }
-.story-caption-long { top: 862px; height: 182px; }
+.story-scene-page { position: absolute; left: 260px; top: 220px; width: 1400px; height: 760px; background: #fff5e4; }
+.story-scene-image { position: absolute; left: 85.6515px; top: 22.92px; width: 1287.037px; height: 723.958px; object-fit: cover; }
+.story-scene-holes { position: absolute; left: 27.377px; top: 44.79px; display: flex; flex-direction: column; gap: 23.102px; }
+.story-scene-holes i { width: 23.666px; height: 23.102px; border-radius: 95.297px; background: white; box-shadow: inset 0 1.925px 5.776px #00000040; }
+.story-scene-fade { position: absolute; pointer-events: none; background: linear-gradient(90deg,#fff5e4 22.27%,#fff5e400 83.51%); }
+.story-fade-left { left: 319.374px; top: 242.92px; width: 119.792px; height: 723.958px; }
+.story-fade-right { left: 1523.544px; top: 242.92px; width: 119.792px; height: 723.958px; transform: rotate(180deg); }
+.story-fade-top { left: 345.42px; top: 238.75px; width: 1287.5px; height: 119.792px; background: linear-gradient(#fff5e4 22.27%,#fff5e400 83.51%); }
+.story-fade-bottom { left: 335.0015px; top: 847.08px; width: 1297.917px; height: 119.792px; background: linear-gradient(0deg,#fff5e4 22.27%,#fff5e400 83.51%); }
+.story-scene-caption { position: absolute; top: 880px; left: 360px; width: 1200px; height: 160px; padding: 13px 48px; display: grid; place-items: center; }
 .story-caption-paper { position: absolute; left: -10px; top: -6px; }
-.story-scene-caption p { position: relative; margin: 0; font: 400 48px/normal var(--font-story); text-align: center; color: #4d541fcc; white-space: pre-line; }
-.story-path-progress { position: absolute; left: 560px; top: 50px; width: 800px; height: 150px; margin: 0; padding: 0; list-style: none; }
-.story-progress-track,.story-progress-fill { position: absolute; left: 70px; top: 44px; height: 20px; width: 660px; border-radius: 10px; overflow: hidden; background: #e5e0d4; }
-.story-progress-fill img { width: 660px; height: 20px; object-fit: cover; }
-.story-progress-step { position: absolute; top: 0; width: 108px; height: 150px; }
-.story-progress-circle { position: absolute; left: 12px; top: 14px; }
-.story-progress-icon { position: absolute; left: 39px; top: 39px; }
-.story-progress-inactive { position: absolute; left: 0; top: 0; }
-.story-progress-step:last-child .story-progress-inactive { left: -8px; top: -8px; }
-.story-progress-step span { position: absolute; left: 50%; top: 108px; transform: translateX(-50%); white-space: nowrap; color: #9e9e99; font: 400 26px/normal var(--font-story); }
-.story-progress-step[data-status="active"] span,.story-progress-step[data-status="complete"] span { color: #121212; }
-.story-progress-star { position: absolute; animation: story-sparkle 1.8s ease-in-out infinite alternate; }
-@keyframes story-sparkle { to { opacity: .5; transform: scale(.8); } }
-@media(prefers-reduced-motion: reduce) { .story-progress-star { animation: none; } }
+.story-scene-caption p { position: relative; margin: 0; font: 400 48px/1 var(--font-story); text-align: center; color: #4d541fcc; white-space: pre-line; }
+.story-tv .story-path-progress { position: absolute; left: 560px; top: 50px; }
 
 .story-answer-input { padding: 4px 12px; border: 0; border-bottom: 2px solid var(--lime-700); border-radius: 4px; background: transparent; resize: none; outline-offset: 3px; }
 .story-answer-input[hidden],.story-answer[hidden] { display: none; }
 .story-answer-input::placeholder { color: var(--text-secondary); opacity: .65; }
 .story-speech-status { position: absolute; top: 128px; left: 140px; width: 900px; margin: 0; color: var(--text-secondary); text-align: center; font: 400 22px/25px var(--font-body); }
 .story-type-instead { position: absolute; left: -167px; top: 43px; width: 200px; height: 74px; background: none; border: 0; color: #4d541f; text-decoration: underline; text-underline-offset: 4px; font: 400 25px/30px var(--font-body); }
+
+.story-tv-scene-background { position: absolute; left: 0; bottom: 0; width: 1920px; height: 1081px; object-fit: cover; opacity: .18; }

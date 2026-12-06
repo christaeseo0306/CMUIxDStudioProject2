@@ -1,0 +1,22 @@
+.story-path-progress { position: relative; width: 800px; height: 150px; margin: 0; padding: 0; list-style: none; --progress-duration: 650ms; }
+.story-progress-track,.story-progress-fill { position: absolute; left: 70px; top: 44px; height: 20px; width: 660px; border-radius: 10px; overflow: hidden; background: #e5e0d4; }
+.story-progress-fill { transform-origin: left center; }
+.story-progress-fill img { width: 660px; height: 20px; object-fit: cover; }
+.story-progress-step { position: absolute; top: 0; width: 108px; height: 150px; }
+.story-progress-control { position: relative; display: block; width: 108px; height: 150px; padding: 0; border: 0; background: none; color: inherit; box-shadow: none; }
+button.story-progress-control { cursor: pointer; border-radius: 16px; }
+button.story-progress-control:active { transform: none; }
+.story-progress-symbol { position: absolute; inset: 0; width: 108px; height: 108px; transform-origin: 54px 54px; }
+.story-progress-circle { position: absolute; left: 12px; top: 14px; }
+.story-progress-icon { position: absolute; left: 39px; top: 39px; }
+.story-progress-inactive { position: absolute; left: 0; top: 0; }
+.story-progress-step:last-child .story-progress-inactive { left: -8px; top: -8px; }
+.story-progress-label { position: absolute; left: 50%; top: 108px; transform: translateX(-50%); white-space: nowrap; color: #9e9e99; font: 400 26px/normal var(--font-story); }
+.story-progress-step[data-status="active"] .story-progress-label,.story-progress-step[data-status="complete"] .story-progress-label { color: #121212; }
+.story-progress-star { position: absolute; animation: story-sparkle 1.8s ease-in-out infinite alternate; }
+.story-path-progress[data-motion="true"] .story-progress-fill { transition: transform var(--progress-duration) cubic-bezier(.22,.75,.25,1); }
+.story-path-progress[data-motion="true"] .story-progress-pop { animation: story-progress-pop var(--progress-duration) cubic-bezier(.2,.8,.25,1) both; }
+@keyframes story-progress-pop { 0% { transform: scale(.8); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes story-sparkle { to { opacity: .5; transform: scale(.8); } }
+.story-path-progress[data-reduced-motion="true"] * { animation: none !important; transition: none !important; }
+@media(prefers-reduced-motion: reduce) { .story-path-progress * { animation: none !important; transition: none !important; } }

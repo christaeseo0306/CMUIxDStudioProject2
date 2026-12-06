@@ -1,3 +1,4 @@
+import { mountProgressPlayground } from './progress-playground.js';
 import { createButton, createVoiceButton, createButtonArea, createInputField, createCuriousBubble, imageAsset } from './components.js';
 const $ = selector => document.querySelector(selector);
 const el = (tag, className, text) => { const e = document.createElement(tag); e.className = className; if (text) e.textContent = text; return e; };
@@ -45,3 +46,5 @@ $('#voice-playground').append(voice.element);
 const observer = new ResizeObserver(entries => { for (const { target, contentRect } of entries) { const child = target.firstElementChild; if (!child) continue; const scale = Math.min(1, contentRect.width / child.offsetWidth); child.style.transform = `scale(${scale})`; target.style.height = `${child.offsetHeight*scale}px`; } });
 document.querySelectorAll('.responsive-specimen').forEach(node => observer.observe(node));
 const logo = $('.logo-fit'); new ResizeObserver(entries => { for (const { contentRect } of entries) logo.firstElementChild.style.transform = `scale(${Math.min(1,contentRect.width/505)})`; }).observe(logo);
+
+mountProgressPlayground(document.querySelector('#progress'));

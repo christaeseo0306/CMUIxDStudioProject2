@@ -18,9 +18,9 @@ export const storySteps = [
 ];
 export const storyScenes = [
   {node:'85:1731',stage:0,image:'52892.png',caption:'Kylie spotted her friend in the flooded kitchen sink.\nHer friend had been playing nearby!',questions:['story-see','story-why']},
-  {node:'85:1788',stage:1,image:'52892.png',caption:'Kylie hopped onto a sponge and used it as a boat to reach her friend.',questions:['story-action','story-boat']},
-  {node:'85:1886',stage:2,image:'52892.png',faded:true,caption:'But Kylie’s first try didn’t work.',questions:[]},
-  {node:'85:2019',stage:1,image:'52892.png',caption:'Kylie stretched out her hand as far as she could to reach her friend.',questions:['story-retry']},
+  {node:'85:1788',stage:2,image:'52892.png',caption:'Kylie hopped onto a sponge and used it as a boat to reach her friend.',questions:['story-action','story-boat']},
+  {node:'85:1886',stage:1,image:'52892.png',faded:true,caption:'But Kylie’s first try didn’t work.',questions:[]},
+  {node:'85:2019',stage:2,image:'52892.png',caption:'Kylie stretched out her hand as far as she could to reach her friend.',questions:['story-retry']},
   {node:'85:2072',stage:3,image:'52892.png',caption:'After the rescue, Kylie and her friend went home safely.',questions:['story-result']}
 ];
 export const storyText = (text,name='Kylie') => text.replaceAll('Kylie',name.trim()||'Kylie');

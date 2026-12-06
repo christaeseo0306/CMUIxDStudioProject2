@@ -1,3 +1,4 @@
+import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
 import { getStoryStep, storyScenes, storyText, nextStoryStep } from './story-flow.js';
 
@@ -75,33 +76,16 @@ export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
 }
 
-function progress(stage){
-  const path=node('ol','story-path-progress');path.setAttribute('aria-label','Story progress');
-  const track=node('div','story-progress-track'),fill=node('div','story-progress-fill');fill.style.width=`${stage*165}px`;fill.append(art('8d312.png',660,20,''));path.append(track,fill);
-  const inactive=['','77288.svg','dc389.svg','9ad17.svg','2adf7.svg'];
-  const icons=['f061a.svg','b84a9.svg','d87d0.svg'];
-  ['What if','Try','What happened','The end','My book'].forEach((label,i)=>{
-    const item=node('li','story-progress-step');item.style.left=`${16+i*165}px`;item.dataset.status=i<stage?'complete':i===stage?'active':'future';
-    if(i===stage)item.setAttribute('aria-current','step');
-    if(i>stage)item.append(art(inactive[i],i===4?124:108,i===4?124:108,'story-progress-inactive'));
-    else{
-      if(i===3&&i===stage)item.append(art('9ad17.svg',108,108,'story-progress-inactive'));
-      else item.append(art(i<stage?'19728.png':'91cff.png',84,84,'story-progress-circle'),art(i<stage?'3d49a.svg':icons[i]||'d87d0.svg',30,30,'story-progress-icon'));
-      if(i===stage)for(const [x,y,file]of [[0,10,'cae3c.svg'],[86,2,'e8d62.svg'],[4,84,'e8d62.svg'],[84,82,'cae3c.svg']]){const star=art(file,22,22,'story-progress-star');star.style.left=`${x}px`;star.style.top=`${y}px`;item.append(star);}
-    }
-    item.append(node('span','',label));path.append(item);
-  });return path;
-}
 export function renderStoryTV(story,name,character){
   const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
   const scene=storyScenes[story.tvScene];
   if(scene){
-    frame.dataset.nodeId=scene.node;frame.append(progress(scene.stage));
-    const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<14;i++)holes.append(node('i'));
-    const image=art(scene.image,1360,680,'story-scene-image');image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';
+    frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),createStoryProgress({stage:scene.stage}).element);
+    const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
+    const image=art(scene.image,1287.037,723.958,'story-scene-image');image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';
     page.append(holes,image);frame.append(page);
     for(const side of ['left','right','top','bottom'])frame.append(node('div',`story-scene-fade story-fade-${side}`));
-    const long=story.tvScene===0;const caption=node('div','story-scene-caption'+(long?' story-caption-long':''));caption.append(art(long?'04c6b.svg':'99403.svg',1220,long?202:116,'story-caption-paper'),node('p','',storyText(scene.caption,name)));frame.append(caption);
+    const caption=node('div','story-scene-caption');caption.append(art('1e332.svg',1220,180,'story-caption-paper'),node('p','',storyText(scene.caption,name)));frame.append(caption);
   }else{
     const bg=art('c6841.png',2053,1540,'story-tv-start-background');frame.append(bg);
     if(character){const hero=node('img','story-tv-character');hero.src=character;hero.alt=name||'Your character';frame.append(hero);}
