@@ -1,4 +1,4 @@
-// Wizard of Oz script from Figma section 85:1684. No model or microphone calls.
+// Wizard of Oz story script from Figma section 85:1684; voice input is live.
 export const storySteps = [
   {id:'story-choice',label:'Story · Choose a path',node:'85:1690',kind:'choice'},
   {id:'story-intro',label:'Story · Adventure introduction',node:'85:1686',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!\nLet’s say...'},
@@ -40,7 +40,7 @@ export function enterStoryStep(story,id){
 }
 export function nextStoryStep(story){
   const step=getStoryStep(story.step);
-  if(!step||story.mic!=='idle'||step.kind==='choice'||(step.kind==='question'&&!story.answers[step.id])||(step.kind==='reveal'&&story.tvMode!=='scene'))return story.step;
+  if(!step||story.mic!=='idle'||step.kind==='choice'||(step.kind==='question'&&!story.answers[step.id]?.trim())||(step.kind==='reveal'&&story.tvMode!=='scene'))return story.step;
   return storySteps[storySteps.indexOf(step)+1]?.id??story.step;
 }
 export function revealStoryScene(story){

@@ -39,7 +39,7 @@ test('leaving a question cancels a late scripted answer; reload resumes the reve
   t.mock.timers.enable({apis:['setTimeout']});
   const saved=new Map(),storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
   let changes=0;const options={storage,name:()=> 'Kylie',onChange:()=>changes++,onNavigate:()=>{}};
-  const controller=new StoryController(options);controller.enter('story-see');controller.listen();
+  const controller=new StoryController(options);controller.enter('story-see');controller.fillAnswer();
   controller.enter('story-why');t.mock.timers.tick(3000);
   assert.equal(controller.value.answers['story-see'],undefined);assert.equal(changes,1);
   controller.enter('story-setting');t.mock.timers.tick(2000);assert.equal(controller.value.tvScene,0);

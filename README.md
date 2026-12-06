@@ -2,7 +2,7 @@
 
 A dependency-free web design system and interactive iPad Character Setup demo for Curio.
 
-[Story Building Demo](docs/story-building-demo.md) implements the Figma Wizard of Oz questions, scripted microphone responses, big-wave setback and retry, and paired TV reveals. [Start story building directly](https://curio-design-system.zippycup4096.chatgpt.site/demo.html#story-choice).
+[Story Building Demo](docs/story-building-demo.md) implements the Figma Wizard of Oz questions, live speech transcription, optional typing, big-wave setback and retry, and paired TV reveals. [Start story building directly](https://curio-design-system.zippycup4096.chatgpt.site/demo.html#story-choice).
 
 [Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required.
 
@@ -72,9 +72,9 @@ The watercolor texture (`8d312.png`) is the actual button background image, not 
 
 The Figma description says League Spartan for all type, but Display 2, the input fields, and Curious bubbles actually use Lateef Regular. The implementation preserves the applied fonts and labels Display 2 accordingly. The actual Create button label is League Spartan Regular 42/50.4, while the foundations' Button typography token is SemiBold 20/24; both are preserved in their respective samples.
 
-Voice interactions in the design-system page are visual state previews only. The separate iPad demo includes a real camera with manual cropping, local drawing and naming, animated onboarding and confetti, and a code-paired TV handoff. AI recognition, background removal, styling, and story generation are not connected yet. No microphone or contact-information collection is enabled.
+Voice interactions in the design-system page are visual state previews only. The separate iPad demo includes a real camera with manual cropping, local drawing and naming, animated onboarding and confetti, and a code-paired TV handoff. AI recognition, background removal, styling, and story generation are not connected yet. The story voice button uses the browser’s English speech recognition service and shows interim words while speaking. Type instead provides keyboard input. Curio does not save audio files; browser speech services may process audio externally.
 
-The listening state animates the two original ring assets as staggered outward pulses. The animation stops on state changes and stays static when reduced motion is preferred.
+The listening state uses larger, higher-contrast ring pulses, a clear listening outline, and waveform bars beside the mic. The animation stops on state changes and stays static when reduced motion is preferred.
 
 The loading state animates the three original dot assets with a left-to-right stagger, fading and gently lifting each dot in a 1.2-second loop. It stops when loading ends and stays static when reduced motion is preferred.
 

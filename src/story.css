@@ -12,7 +12,7 @@
 .story-prompt p { position: relative; width: 560px; margin: 0 15px 0 0; font: 400 56px/.9 var(--font-story); text-align: center; opacity: .8; white-space: pre-line; }
 .story-prompt-intro p { width: 668px; margin: 0; }
 .story-advanced { position: absolute; top: 67px; left: 310px; width: 560px; margin: 0; font: 400 56px/.9 var(--font-story); text-align: center; opacity: .8; }
-.story-answer { position: absolute; top: 546px; left: 115px; width: 950px; margin: 0; font: 400 48px/1.05 var(--font-story); text-align: center; color: #4d541fcc; }
+.story-answer { position: absolute; top: 532px; left: 115px; width: 950px; height: 88px; overflow: auto; margin: 0; font: 400 48px/1.05 var(--font-story); text-align: center; color: #4d541fcc; }
 .story-answer-controls { position: absolute; left: 437px; top: 620px; width: 306px; height: 160px; display: flex; gap: 1px; align-items: center; }
 .story-control-spacer { width: 72px; height: 72px; flex: none; }
 .story-answer-controls > * { flex-shrink: 0; }
@@ -54,3 +54,9 @@
 .story-progress-star { position: absolute; animation: story-sparkle 1.8s ease-in-out infinite alternate; }
 @keyframes story-sparkle { to { opacity: .5; transform: scale(.8); } }
 @media(prefers-reduced-motion: reduce) { .story-progress-star { animation: none; } }
+
+.story-answer-input { padding: 4px 12px; border: 0; border-bottom: 2px solid var(--lime-700); border-radius: 4px; background: transparent; resize: none; outline-offset: 3px; }
+.story-answer-input[hidden],.story-answer[hidden] { display: none; }
+.story-answer-input::placeholder { color: var(--text-secondary); opacity: .65; }
+.story-speech-status { position: absolute; top: 128px; left: 140px; width: 900px; margin: 0; color: var(--text-secondary); text-align: center; font: 400 22px/25px var(--font-body); }
+.story-type-instead { position: absolute; left: 460px; top: 780px; width: 260px; height: 34px; background: none; border: 0; color: #4d541f; text-decoration: underline; text-underline-offset: 4px; font: 400 25px/30px var(--font-body); }

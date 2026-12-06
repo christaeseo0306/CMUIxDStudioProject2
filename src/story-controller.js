@@ -1,31 +1,56 @@
 import { newStory, isStory, getStoryStep, storySteps, storyText, enterStoryStep, nextStoryStep, revealStoryScene } from './story-flow.js';
+import { LiveSpeechRecognition } from './speech-recognition.js';
 
 export class StoryController {
-  constructor({onChange,onNavigate,name,storage=globalThis.sessionStorage}){
+  constructor({onChange,onNavigate,name,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
     this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.storage=storage;this.value=newStory();
     try{const saved=JSON.parse(storage.getItem('curio-story-demo'));if(isStory(saved))this.value={...saved,mic:'idle'};}catch{}
+    this.draft=null;this.speechMessage='';
+    this.speech=speechFactory({onTranscript:result=>this.transcript(result.text),onEnd:text=>this.finishSpeech(text),onError:(message,text)=>this.finishSpeech(text,message)});
   }
-  cancel(){clearTimeout(this.timer);this.generation=(this.generation||0)+1;}
+  cancel(){clearTimeout(this.timer);this.generation=(this.generation||0)+1;this.speech.cancel();}
   save(){try{this.storage.setItem('curio-story-demo',JSON.stringify(this.value));}catch{}}
-  changed(){this.save();this.onChange();}
+  changed(kind){if(kind!=='transcript')this.save();this.onChange(kind);}
   schedule(fn,delay){const generation=this.generation;this.timer=setTimeout(()=>{if(generation===this.generation)fn();},delay);}
   enter(id,{resume=false}={}){
     this.cancel();
+    this.draft=null;this.speechMessage='';
     if(!(resume&&id===this.value.step))this.value=enterStoryStep(this.value,id);
     this.save();
     if(getStoryStep(id)?.kind==='reveal'&&this.value.tvMode!=='scene')this.schedule(()=>this.reveal(),2000);
   }
-  leave(){this.cancel();this.value.mic='idle';this.save();}
-  restart(){this.cancel();this.value=newStory();this.save();}
+  leave(){this.cancel();this.draft=null;this.speechMessage='';this.value.mic='idle';this.save();}
+  restart(){this.cancel();this.draft=null;this.speechMessage='';this.value=newStory();this.save();}
   next(){const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
   listen(){
     if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading')return;
-    if(this.value.mic==='listening'){this.fillAnswer();return;}
-    this.cancel();this.value.mic='listening';this.changed();this.schedule(()=>this.fillAnswer(),1800);
+    if(this.value.mic==='listening'){this.value.mic='loading';this.speechMessage='Finishing…';this.changed();this.speech.stop();return;}
+    this.cancel();this.prefix=(this.value.answers[this.value.step]||'').trim();this.draft=this.prefix;this.speechMessage='Listening… tap the mic when you’re done.';this.value.mic='listening';this.changed();this.speech.start();
+  }
+  transcript(text){
+    if(!['listening','loading'].includes(this.value.mic))return;
+    this.draft=[this.prefix,text].filter(Boolean).join(' ');
+    this.changed('transcript');
+    if(this.draft.length>300){this.value.mic='loading';this.speechMessage='Finishing…';this.changed();this.speech.stop();}
+  }
+  finishSpeech(text='',error=''){
+    if(!['listening','loading'].includes(this.value.mic))return;
+    const answer=[this.prefix,text||''].filter(Boolean).join(' ').trim();
+    this.draft=null;this.value.answers[this.value.step]=answer.slice(0,300);this.value.mic='idle';
+    this.speechMessage=answer.length>300?'Answer limit reached (300 characters). Review or edit your answer.':error||(!answer?'I didn’t hear any words. Tap the microphone and try again.':'Review your words, then tap Next.');
+    this.changed();
+  }
+  editAnswer(text){
+    if(this.value.mic!=='idle')return;
+    this.value.answers[this.value.step]=text.slice(0,300);this.speechMessage='';this.save();this.changed('transcript');
+  }
+  typeInstead(){
+    const text=this.draft??this.value.answers[this.value.step]??'';
+    this.cancel();this.draft=null;this.value.mic='idle';this.value.answers[this.value.step]=text.slice(0,300);this.speechMessage='';this.changed('transcript');this.save();
   }
   fillAnswer(){
     const step=getStoryStep(this.value.step);if(step?.kind!=='question')return;
-    this.cancel();this.value.mic='loading';this.changed();
+    this.cancel();this.draft=null;this.speechMessage='';this.value.mic='loading';this.changed();
     this.schedule(()=>{this.value.answers[step.id]=storyText(step.answer,this.name());this.value.mic='idle';this.changed();},450);
   }
   reveal(){this.cancel();this.value=revealStoryScene(this.value);this.changed();}

@@ -10,12 +10,12 @@ On the TV laptop open `/tv.html`. Enter its code under **Connect TV** on the iPa
 
 1. Choose **Give me an idea!**. The other path shows Figma's unavailable message; tap the paper to dismiss it.
 2. Continue from the adventure introduction.
-3. Tap the microphone. Listening pulses for 1.8 seconds, then loading dots appear for 0.45 seconds and the scripted Figma answer is shown. Tapping the listening microphone again finishes early. No audio is recorded or sent, and no AI API is invoked.
-4. Tap the arrow to confirm each answer. Blank answers cannot advance.
+3. Tap the microphone and allow microphone/speech access. Read the prepared audience script aloud in English. The answer shows interim words as the browser returns them, including partial phrases such as “she”. Tap the microphone again to finish; a natural browser stop also keeps the latest words. Tap the mic again to append more speech. Use **Type instead** to enter or correct an answer without the microphone; switching to typing preserves the current words. Answers are limited to 300 characters.
+4. Review the transcript or typed text, then tap the arrow to confirm. Blank answers and active recognition cannot advance. Speech input accepts the audience’s actual words independently of the Figma sample answers.
 5. At each image reveal, the iPad directs attention to the TV. After two seconds, the TV shows the next caption and scene. It stays visible until the iPad's **Continue on iPad** arrow is tapped.
 6. Follow the big-wave setback, retry by reaching out, and safe return home. The ending stays on the TV.
 
-**Demo controls** contains a screen selector, Previous/Next, **Start story building**, **Use Figma scripted answer**, and **Reveal TV scene now**. These allow the facilitator to rehearse, skip listening, or reveal early. Going back cancels pending timers and restores the preceding TV scene. Reloading the current story URL retains answers and a completed reveal.
+**Demo controls** contains a screen selector, Previous/Next, **Start story building**, **Use Figma scripted answer**, and **Reveal TV scene now**. These allow the facilitator to rehearse, insert a sample answer explicitly, or reveal early. The public microphone never inserts a sample answer automatically. Going back cancels pending timers and restores the preceding TV scene. Reloading the current story URL retains answers and a completed reveal.
 
 ## Screen and reaction mapping
 
@@ -38,6 +38,10 @@ The retry deliberately returns progress to **Try**, then the ending moves to **T
 
 All five scenes currently reference the same `52892.png`, exactly as the supplied Figma uses its temporary illustration. No new story images were generated. Replace each `storyScenes[].image` in `src/story-flow.js` with its final local asset when available. Prompts, answers, captions, frame IDs, and progress stages are in the same script. The first question's grammar and the “happened” typo were corrected without changing the story facts.
 
-`StoryController` owns input and reveal timing; `story-ui.js` renders the two devices; `DeviceSession` transports the state. A future speech or generation integration should replace the simulated completion callbacks while retaining explicit confirmation and reveal boundaries.
+`speech-recognition.js` uses the native `SpeechRecognition` / `webkitSpeechRecognition` interface with continuous recognition and interim results enabled. It rebuilds the result list so revised hypotheses replace earlier words rather than duplicating them. `StoryController` commits the transcript when recognition finishes and handles typing, cancellation, navigation, errors, and reveal timing. `story-ui.js` patches live words without rebuilding the screen or restarting the listening animation. `DeviceSession` transports completed answers as part of the existing paired story snapshot. Partial transcripts remain in the iPad UI until committed; Curio creates no audio recording files. The browser’s speech service may process microphone audio externally. TV captions/images and question order continue to follow the Wizard of Oz script; they are not generated from arbitrary answers yet.
 
-Validation covers the entire scripted route, answer/reveal gates, retry progress, back navigation, stale timer cancellation, reload, all story snapshots through the relay, and rejection of malformed story data. Physical iPad Safari and the venue's TV/network still need a hardware rehearsal.
+On iPad, open the published HTTPS page in Safari and enable Siri if speech recognition is unavailable. [WebKit’s speech recognition documentation](https://webkit.org/blog/11648/new-webkit-features-in-safari-14-1/) describes its Siri dependency. Browser recognition timing varies; interim words are displayed immediately when results arrive, but the engine controls when they are returned. Microphone testing on the actual iPad remains necessary.
+
+The shared voice component now has larger, higher-contrast expanding rings, a persistent listening outline, and four animated waveform bars beside the mic. Both the Design System preview and the prototype use it. Reduced-motion preferences keep a clear static listening indicator.
+
+Validation covers the story route and relay plus interim revisions, final/interim merging, microphone errors, late-event cancellation, browser stop timeout, switching to typing, and actual words differing from the sample script. A local-only synthetic browser fixture verifies the visible “she” → “she was playing” update; it is excluded from the published build. Physical iPad Safari and the venue's TV/network still need a hardware rehearsal.

@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { LiveSpeechRecognition } from '../src/speech-recognition.js';
+import { StoryController } from '../src/story-controller.js';
+import { nextStoryStep } from '../src/story-flow.js';
+
+class Recognition {
+  static instances=[];
+  constructor(){Recognition.instances.push(this);}
+  start(){this.started=true;}
+  stop(){this.stopped=true;}
+  abort(){this.aborted=true;}
+  result(...parts){this.onresult?.({results:parts.map(([transcript,isFinal=false])=>Object.assign([{transcript}],{isFinal}))});}
+  end(){this.onend?.();}
+  error(error){this.onerror?.({error});}
+}
+const latest=()=>Recognition.instances.at(-1);
+function controller(){
+  const saved=new Map(),storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
+  const changes=[],navigation=[];
+  const value=new StoryController({storage,name:()=> 'Kylie',onChange:kind=>changes.push(kind),onNavigate:id=>navigation.push(id),speechFactory:callbacks=>new LiveSpeechRecognition({...callbacks,Recognition})});
+  value.enter('story-see');return {value,saved,changes,navigation};
+}
+test('interim words appear immediately, are replaced by revisions, and combine with final segments without duplication',()=>{
+  const updates=[],speech=new LiveSpeechRecognition({Recognition,onTranscript:value=>updates.push(value)});speech.start();const engine=latest();
+  assert.equal(engine.lang,'en-US');assert.equal(engine.interimResults,true);assert.equal(engine.continuous,true);
+  engine.result(['she']);assert.equal(updates.at(-1).text,'she');
+  engine.result(['she was']);assert.equal(updates.at(-1).text,'she was');
+  engine.result(['She was playing.',true],['Beside the']);assert.equal(updates.at(-1).text,'She was playing. Beside the');
+  engine.result(['She was playing.',true],['Beside the sink.',true]);assert.equal(updates.at(-1).text,'She was playing. Beside the sink.');
+  speech.cancel();
+});
+test('removed interim hypotheses are removed from the live text',()=>{
+  let text;const speech=new LiveSpeechRecognition({Recognition,onTranscript:r=>text=r.text});speech.start();
+  latest().result(['Hello.',true],['maybe']);latest().result(['Hello.',true]);assert.equal(text,'Hello.');speech.cancel();
+});
+test('stop keeps listening for the final result and ignores queued callbacks after cancellation',()=>{
+  const finished=[],speech=new LiveSpeechRecognition({Recognition,onEnd:text=>finished.push(text)});speech.start();const engine=latest();
+  engine.result(['she']);speech.stop();assert.equal(engine.stopped,true);assert.deepEqual(finished,[]);
+  engine.result(['She was playing.',true]);const late=engine.onresult;engine.end();assert.deepEqual(finished,['She was playing.']);
+  late({results:[Object.assign([{transcript:'wrong'}],{isFinal:true})]});assert.deepEqual(finished,['She was playing.']);
+});
+test('a browser that omits end still stops after three seconds with its latest interim words',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});let text;const speech=new LiveSpeechRecognition({Recognition,onEnd:value=>text=value});speech.start();latest().result(['she']);speech.stop();t.mock.timers.tick(3000);assert.equal(text,'she');assert.equal(latest().aborted,true);
+});
+test('unsupported browsers, blocked microphones, and startup failures show actionable errors',()=>{
+  const errors=[];new LiveSpeechRecognition({Recognition:null,onError:message=>errors.push(message)}).start();assert.match(errors.at(-1),/type your answer/);
+  const speech=new LiveSpeechRecognition({Recognition,onError:message=>errors.push(message)});speech.start();latest().error('not-allowed');assert.match(errors.at(-1),/access was blocked/);assert.equal(latest().aborted,true);
+  class Broken extends Recognition {start(){throw Error('failed');}}
+  new LiveSpeechRecognition({Recognition:Broken,onError:message=>errors.push(message)}).start();assert.match(errors.at(-1),/could not start/);
+});
+test('actual speech stays independent of the demo answer and persists only when speech finishes',()=>{
+  const {value,saved,navigation}=controller();value.listen();latest().result(['she']);
+  assert.equal(value.draft,'she');assert.equal(value.value.answers['story-see'],undefined);assert.equal(JSON.parse(saved.get('curio-story-demo')).answers['story-see'],undefined);
+  value.next();assert.deepEqual(navigation,[]);latest().result(['she is waving at me',true]);latest().end();
+  assert.equal(value.value.answers['story-see'],'she is waving at me');assert.equal(nextStoryStep(value.value),'story-why');assert.equal(value.value.step,'story-see');
+});
+test('Type instead retains partial words, stops the microphone, and supports an edited answer',()=>{
+  const {value}=controller();value.listen();const engine=latest();engine.result(['she']);const late=engine.onresult;
+  value.typeInstead();assert.equal(engine.aborted,true);assert.equal(value.value.answers['story-see'],'she');assert.equal(value.value.mic,'idle');
+  value.editAnswer('she was on the moon');late({results:[[{transcript:'wrong'}]]});assert.equal(value.value.answers['story-see'],'she was on the moon');
+  value.editAnswer('   ');assert.equal(nextStoryStep(value.value),'story-see');
+});
+test('a second microphone session appends new words, and navigation discards late speech',()=>{
+  const {value}=controller();value.listen();latest().result(['she',true]);latest().end();value.listen();latest().result(['was playing']);assert.equal(value.draft,'she was playing');
+  const late=latest().onresult;value.enter('story-why');late({results:[[{transcript:'wrong'}]]});assert.equal(value.value.answers['story-why'],undefined);assert.equal(value.draft,null);
+});

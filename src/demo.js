@@ -4,7 +4,7 @@ import { CameraController } from './camera.js';
 import { DeviceSession } from './session-client.js';
 import { storySteps, getStoryStep } from './story-flow.js';
 import { StoryController } from './story-controller.js';
-import { renderStoryIPad } from './story-ui.js';
+import { renderStoryIPad, updateStorySpeech } from './story-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const frames = [
@@ -44,7 +44,7 @@ function art(file,x,y,width,height,parent=screen,style={}) {
 }
 function layer(x,y,width,height,parent=screen,className='scene-layer') { const n=el('div',className); pos(n,x,y); n.style.width=`${width}px`; n.style.height=`${height}px`; parent.append(n); return n; }
 let screen;
-const story=new StoryController({name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:()=>{if(getStoryStep(state.screen)){render();syncSoon(true);}}});
+const story=new StoryController({name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
 function button(label,x,y,size='large',variant='primary',action=advance) {
   const b=createButton({label,size,variant,onClick:action}); b.classList.add('scene-button'); pos(b,x,y); screen.append(b); return b;
 }
@@ -162,7 +162,7 @@ function render(){
   $('#sample-drawing').hidden=!['draw','drawn'].includes(state.screen);
   $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
   $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
-  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>story.listen(),next:()=>story.next(),refresh:render,previousQuestion:()=>story.previousQuestion()});announce(getStoryStep(state.screen).label);syncSoon();return;}
+  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>story.listen(),next:()=>story.next(),refresh:render,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>story.typeInstead(),speechState:()=>({draft:story.draft,message:story.speechMessage})});announce(getStoryStep(state.screen).label);syncSoon();return;}
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
@@ -293,12 +293,13 @@ function syncSoon(immediate=false){
   syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
-function canAdvanceStory(){const step=getStoryStep(state.screen);return step.kind!=='choice'&&step.id!=='story-ending'&&(step.kind!=='question'||(!!story.value.answers[step.id]&&story.value.mic==='idle'))&&(step.kind!=='reveal'||story.value.tvMode==='scene');}
+function canAdvanceStory(){const step=getStoryStep(state.screen);return step.kind!=='choice'&&step.id!=='story-ending'&&(step.kind!=='question'||(!!story.value.answers[step.id]?.trim()&&story.value.mic==='idle'))&&(step.kind!=='reveal'||story.value.tvMode==='scene');}
 function advance(){if(getStoryStep(state.screen)){story.next();return;}const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);}
 function openSettings(){
   const fields=$('#settings-fields');fields.replaceChildren();$('#settings-feedback').textContent='';
   for(const [id,name]of featureNames){
     const config=settings[id]||blankSettings()[id];const row=el('div','setting-row');const title=el('div','setting-title',name);title.append(el('span','',config.mode==='live'?'Live selected · not connected':'Demo fallback ready'));row.append(title);
+    if(id==='speech'){title.querySelector('span').textContent='Live · browser speech recognition';row.append(el('p','', 'English · live words appear while speaking. The browser manages microphone access.'));fields.append(row);continue;}
     const modeLabel=el('label','','Mode');const mode=el('select');mode.name=`${id}-mode`;for(const [value,label]of [['demo','Demo fallback'],['live','Live API (later)']]){const o=el('option','',label);o.value=value;mode.append(o);}mode.value=config.mode;modeLabel.append(mode);row.append(modeLabel);
     for(const key of ['provider','model']){const label=el('label','',key==='provider'?'Provider':'Model');const input=el('input');input.name=`${id}-${key}`;input.value=config[key]||'';input.placeholder=key==='provider'?'Provider name':'Model ID';input.maxLength=100;label.append(input);row.append(label);}
     mode.addEventListener('change',()=>{title.querySelector('span').textContent=mode.value==='live'?'Live selected · not connected':'Demo fallback ready';});fields.append(row);
@@ -306,11 +307,11 @@ function openSettings(){
   $('#ai-settings').showModal();
 }
 $('#settings-form').addEventListener('submit',e=>{
-  e.preventDefault();const data=new FormData(e.currentTarget);settings=Object.fromEntries(featureNames.map(([id])=>[id,{mode:data.get(`${id}-mode`),provider:data.get(`${id}-provider`).trim(),model:data.get(`${id}-model`).trim()}]));
+  e.preventDefault();const data=new FormData(e.currentTarget);settings=Object.fromEntries(featureNames.map(([id])=>[id,id==='speech'?{mode:'browser',provider:'Browser speech recognition',model:'en-US'}:{mode:data.get(`${id}-mode`),provider:data.get(`${id}-provider`).trim(),model:data.get(`${id}-model`).trim()}]));
   try{localStorage.setItem('curio-ai-settings',JSON.stringify(settings));$('#ai-settings').close();announce('AI settings saved on this device.');}catch{$('#settings-feedback').textContent='Settings applied for this visit. This browser could not save them for later.';}
 });
 $('.dialog-close').addEventListener('click',()=>$('#ai-settings').close());
-$('#demo-all').addEventListener('click',()=>{for(const select of document.querySelectorAll('#settings-fields select')){select.value='demo';select.dispatchEvent(new Event('change'));}$('#settings-feedback').textContent='All features set to Demo fallback. Select Save settings to keep this choice.';});
+$('#demo-all').addEventListener('click',()=>{for(const select of document.querySelectorAll('#settings-fields select')){select.value='demo';select.dispatchEvent(new Event('change'));}$('#settings-feedback').textContent='AI features set to Demo fallback. Speech recognition stays live. Select Save settings to keep this choice.';});
 for(const [id,name]of frames){const option=el('option','',name);option.value=id;$('#screen-picker').append(option);}
 $('#screen-picker').addEventListener('change',e=>go(e.target.value,{sample:e.target.value==='drawn'}));
 $('#previous-screen').addEventListener('click',()=>{const index=frames.findIndex(f=>f[0]===state.screen);if(index>0)go(frames[index-1][0]);});
@@ -328,5 +329,6 @@ $('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEven
 $('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);$('#tv-pairing').close();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored)syncSoon(true);});
-window.addEventListener('pagehide',()=>camera.stop());
+window.addEventListener('pagehide',()=>{camera.stop();story.leave();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();});
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

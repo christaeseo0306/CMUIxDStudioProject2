@@ -30,14 +30,21 @@ export function renderStoryIPad(target,story,name,actions){
   if(question?.prompt)target.append(paper(storyText(question.prompt,name),{top,intro:step.kind==='intro',white:step.kind==='intro'}));
   if(question?.kind==='question'){
     const answer=story.answers[question.id];
-    if(answer){target.dataset.nodeId=question.answerNode||question.node;target.append(node('p','story-answer',`“${answer}”`));}
+    if(answer)target.dataset.nodeId=question.answerNode||question.node;
+    const transcript=node('p','story-answer');transcript.setAttribute('aria-label','Live transcript');transcript.setAttribute('aria-live','off');
+    const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=2;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
+    const status=node('p','story-speech-status');status.setAttribute('role','status');
+    target.append(transcript,input,status);target.dataset.questionId=question.id;
     const area=node('div','story-answer-controls');
     const spacer=node('span','story-control-spacer');spacer.setAttribute('aria-hidden','true');
     const voice=createVoiceButton({state:reveal?'loading':story.mic,onClick:actions.voice});
-    voice.button.setAttribute('aria-label',story.mic==='listening'?'Show scripted answer':'Listen to scripted answer');
+    target.storyVoice=voice;
+    voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Start listening');
     voice.button.disabled=reveal||story.mic==='loading';
     const next=createNextButton({disabled:reveal||!answer||story.mic!=='idle',onClick:actions.next});next.setAttribute('aria-label','Confirm answer and continue');
     area.append(spacer,voice.element,next);target.append(area);
+    if(!reveal){const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};target.append(type);}
+    updateStorySpeech(target,story,actions.speechState());
   }else if(!reveal){
     const next=createNextButton({onClick:actions.next});next.classList.add('story-card-next');next.setAttribute('aria-label','Continue story');target.append(next);
   }
@@ -51,6 +58,21 @@ export function renderStoryIPad(target,story,name,actions){
     if(ready&&step.id==='story-ending')cover.querySelector('p').textContent='Your story is ready!\nLook at your TV!';
     target.append(cover);
   }
+}
+
+export function updateStorySpeech(target,story,{draft=null,message=''}={}){
+  const transcript=target.querySelector('.story-answer:not(textarea)'),input=target.querySelector('.story-answer-input');if(!input)return;
+  const text=draft??story.answers[target.dataset.questionId]??'';
+  if(input.value!==text)input.value=text;
+  transcript.textContent=text?`“${text}”`:'';
+  for(const field of [input,transcript])field.style.fontSize=text.length>180?'26px':text.length>90?'36px':'48px';
+  input.readOnly=story.mic!=='idle'||getStoryStep(story.step)?.kind==='reveal';
+  target.querySelector('.story-speech-status').textContent=message||(getStoryStep(story.step)?.kind==='question'&&!text?'Tap the microphone and start speaking.':'');
+  const voice=target.storyVoice;const reveal=getStoryStep(story.step)?.kind==='reveal';
+  voice.setState(reveal?'loading':story.mic);voice.button.disabled=reveal||story.mic==='loading';
+  voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Start listening');
+  target.querySelector('.story-answer-controls .curio-next').disabled=reveal||!text.trim()||story.mic!=='idle';
+  const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
 }
 
 function progress(stage){

@@ -12,12 +12,12 @@
 .curio-mic { position: absolute; left: 32px; top: 32px; }
 .curio-pulse { position: absolute; pointer-events: none; }
 .curio-pulse-outer { left: 8px; top: 8px; } .curio-pulse-inner { left: 18px; top: 18px; }
-.curio-voice[data-state="listening"] .curio-pulse { animation: curio-listening-pulse 1.8s ease-out infinite; transform-origin: center; }
-.curio-voice[data-state="listening"] .curio-pulse-inner { animation-delay: -.9s; }
+.curio-voice[data-state="listening"] .curio-pulse { animation: curio-listening-pulse 1.25s ease-out infinite; transform-origin: center; }
+.curio-voice[data-state="listening"] .curio-pulse-inner { animation-delay: -.625s; }
 @keyframes curio-listening-pulse {
-  0% { transform: scale(.78); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: scale(1.08); opacity: 0; }
+  0% { transform: scale(.84); opacity: 1; }
+  40% { opacity: .9; }
+  100% { transform: scale(1.42); opacity: 0; }
 }
 .curio-voice[data-state="loading"] .curio-dots img { animation: curio-loading-dot 1.2s ease-in-out infinite; }
 .curio-voice[data-state="loading"] .curio-dots img:nth-child(2) { animation-delay: .16s; }
@@ -53,3 +53,15 @@
 .curio-voice-button:disabled { cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--border-default); outline-offset: 6px; }
 button:not(:disabled):active { transform: translateY(1px); }
+
+.curio-voice[data-state="listening"] .curio-pulse { border: 3px solid var(--lime-700); border-radius: 50%; box-shadow: 0 0 0 5px #d6e83a33; }
+.curio-voice[data-state="listening"] .curio-voice-button { box-shadow: 0 0 0 5px var(--lime-300),0 0 24px #a3b21a66,var(--shadow-button); }
+.curio-waveform { position: absolute; inset: 0; pointer-events: none; }
+.curio-waveform i { position: absolute; top: 36px; width: 5px; height: 32px; border-radius: 4px; background: var(--neutral-900); animation: curio-waveform .72s ease-in-out infinite alternate; transform-origin: center; }
+.curio-waveform i:nth-child(1) { left: 10px; animation-delay: -.4s; }
+.curio-waveform i:nth-child(2) { left: 19px; animation-delay: -.1s; }
+.curio-waveform i:nth-child(3) { right: 19px; animation-delay: -.3s; }
+.curio-waveform i:nth-child(4) { right: 10px; animation-delay: -.6s; }
+.curio-waveform[hidden] { display: none; }
+@keyframes curio-waveform { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+@media(prefers-reduced-motion: reduce) { .curio-waveform i { animation: none; } .curio-waveform i:nth-child(odd) { transform: scaleY(.5); } }
