@@ -74,7 +74,7 @@ The Figma description says League Spartan for all type, but Display 2, the input
 
 Voice interactions in the design-system page are visual state previews only. The separate iPad demo includes a real camera with manual cropping, local drawing and naming, animated onboarding and confetti, and a code-paired TV handoff. AI recognition, background removal, styling, and story generation are not connected yet. The story voice button uses the browser’s English speech recognition service and shows interim words while speaking. Type instead provides keyboard input. Curio does not save audio files; browser speech services may process audio externally.
 
-The listening state uses larger, higher-contrast ring pulses, a clear listening outline, and waveform bars beside the mic. The animation stops on state changes and stays static when reduced motion is preferred.
+The listening state uses larger, higher-contrast ring pulses and a clear listening outline. The animation stops on state changes and stays static when reduced motion is preferred.
 
 The loading state animates the three original dot assets with a left-to-right stagger, fading and gently lifting each dot in a 1.2-second loop. It stops when loading ends and stays static when reduced motion is preferred.
 

@@ -59,4 +59,4 @@
 .story-answer-input[hidden],.story-answer[hidden] { display: none; }
 .story-answer-input::placeholder { color: var(--text-secondary); opacity: .65; }
 .story-speech-status { position: absolute; top: 128px; left: 140px; width: 900px; margin: 0; color: var(--text-secondary); text-align: center; font: 400 22px/25px var(--font-body); }
-.story-type-instead { position: absolute; left: 460px; top: 780px; width: 260px; height: 34px; background: none; border: 0; color: #4d541f; text-decoration: underline; text-underline-offset: 4px; font: 400 25px/30px var(--font-body); }
+.story-type-instead { position: absolute; left: -167px; top: 43px; width: 200px; height: 74px; background: none; border: 0; color: #4d541f; text-decoration: underline; text-underline-offset: 4px; font: 400 25px/30px var(--font-body); }

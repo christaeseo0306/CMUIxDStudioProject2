@@ -43,7 +43,7 @@ export function renderStoryIPad(target,story,name,actions){
     voice.button.disabled=reveal||story.mic==='loading';
     const next=createNextButton({disabled:reveal||!answer||story.mic!=='idle',onClick:actions.next});next.setAttribute('aria-label','Confirm answer and continue');
     area.append(spacer,voice.element,next);target.append(area);
-    if(!reveal){const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};target.append(type);}
+    if(!reveal){const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};area.prepend(type);}
     updateStorySpeech(target,story,actions.speechState());
   }else if(!reveal){
     const next=createNextButton({onClick:actions.next});next.classList.add('story-card-next');next.setAttribute('aria-label','Continue story');target.append(next);

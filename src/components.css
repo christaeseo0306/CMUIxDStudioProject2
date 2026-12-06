@@ -56,12 +56,3 @@ button:not(:disabled):active { transform: translateY(1px); }
 
 .curio-voice[data-state="listening"] .curio-pulse { border: 3px solid var(--lime-700); border-radius: 50%; box-shadow: 0 0 0 5px #d6e83a33; }
 .curio-voice[data-state="listening"] .curio-voice-button { box-shadow: 0 0 0 5px var(--lime-300),0 0 24px #a3b21a66,var(--shadow-button); }
-.curio-waveform { position: absolute; inset: 0; pointer-events: none; }
-.curio-waveform i { position: absolute; top: 36px; width: 5px; height: 32px; border-radius: 4px; background: var(--neutral-900); animation: curio-waveform .72s ease-in-out infinite alternate; transform-origin: center; }
-.curio-waveform i:nth-child(1) { left: 10px; animation-delay: -.4s; }
-.curio-waveform i:nth-child(2) { left: 19px; animation-delay: -.1s; }
-.curio-waveform i:nth-child(3) { right: 19px; animation-delay: -.3s; }
-.curio-waveform i:nth-child(4) { right: 10px; animation-delay: -.6s; }
-.curio-waveform[hidden] { display: none; }
-@keyframes curio-waveform { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-@media(prefers-reduced-motion: reduce) { .curio-waveform i { animation: none; } .curio-waveform i:nth-child(odd) { transform: scaleY(.5); } }

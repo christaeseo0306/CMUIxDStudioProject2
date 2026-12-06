@@ -21,16 +21,14 @@ export function createVoiceButton({ state = 'idle', onClick } = {}) {
   const inner = imageAsset('b31de.svg', 124, 124, 'curio-pulse curio-pulse-inner');
   const button = element('button', 'curio-voice-button'); button.type = 'button';
   const mic = imageAsset('86d33.svg', 40, 40, 'curio-mic');
-  const waveform=element('span','curio-waveform');waveform.setAttribute('aria-hidden','true');
-  for(let i=0;i<4;i++)waveform.append(element('i',''));
   const dots = element('span', 'curio-dots'); dots.setAttribute('aria-hidden', 'true');
   ['b2e23.svg', '3550d.svg', '59bb6.svg'].forEach(name => dots.append(imageAsset(name, 14, 14)));
-  button.append(imageAsset('8d312.png', 104, 104, 'curio-voice-texture'), mic, waveform, dots); wrap.append(outer, inner, button);
+  button.append(imageAsset('8d312.png', 104, 104, 'curio-voice-texture'), mic, dots); wrap.append(outer, inner, button);
   const setState = next => {
     if (!['idle', 'listening', 'loading'].includes(next)) throw new Error('Unknown voice state');
     wrap.dataset.state = next; button.setAttribute('aria-label', { idle: 'Start listening preview', listening: 'Stop listening preview', loading: 'Loading preview' }[next]);
     button.setAttribute('aria-pressed', String(next === 'listening')); button.disabled = next === 'loading';
-    mic.hidden = next === 'loading';waveform.hidden=next!=='listening'; dots.hidden = next !== 'loading'; outer.hidden = inner.hidden = next !== 'listening';
+    mic.hidden = next === 'loading'; dots.hidden = next !== 'loading'; outer.hidden = inner.hidden = next !== 'listening';
   };
   setState(state); if (onClick) button.addEventListener('click', onClick); return { element: wrap, button, setState };
 }
