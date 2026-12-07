@@ -2,6 +2,7 @@ import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
 import { getStoryStep, storyScenes, storySceneImage, storyText, nextStoryStep } from './story-flow.js';
+import { renderBookIPad } from './book-ui.js';
 
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 function art(file,w,h,cls){return imageAsset(file,w,h,cls);}
@@ -17,6 +18,7 @@ function overlay(text,{tv=false,onClose}={}){
 export function renderStoryIPad(target,story,name,actions){
   const step=getStoryStep(story.step);target.classList.add('story-ipad');target.dataset.nodeId=step.node;
   const border=art('c6841.png',1180,885,'story-ipad-crayon-border');border.alt='';border.setAttribute('aria-hidden','true');target.append(border);
+  if(story.book){renderBookIPad(target,story,name,actions.book);return;}
   if(step.kind==='choice'){
     const bubble=createCuriousBubble({variant:'long',lines:[storyText('Kylie is ready, how do you want to start your story?',name)]});bubble.classList.add('story-choice-bubble');target.append(bubble);
     const cards=node('div','story-paths');
@@ -56,7 +58,7 @@ export function renderStoryIPad(target,story,name,actions){
     const cover=overlay(message);
     cover.setAttribute('aria-busy',String(!ready||actions.canContinueReveal?.()===false));
     if(!ready){const loading=createVoiceButton({state:'loading'});loading.element.classList.add('story-loading-dots');cover.querySelector('.story-overlay-sheet').append(loading.element);}
-    if(ready&&nextStoryStep(story)!==story.step){const next=createNextButton({disabled:actions.canContinueReveal?.()===false,onClick:actions.next});next.classList.add('story-reveal-next');next.setAttribute('aria-label','Continue on iPad');cover.append(next);}
+    if(ready&&(nextStoryStep(story)!==story.step||step.id==='story-ending')){const next=createNextButton({disabled:actions.canContinueReveal?.()===false,onClick:actions.next});next.classList.add('story-reveal-next');next.setAttribute('aria-label',step.id==='story-ending'?'Open finished storybook':'Continue on iPad');cover.append(next);}
     target.append(cover);
   }
 }

@@ -91,3 +91,9 @@ Each story reveal has a unique ID. The paired TV reports drawing, caption, and c
 Validated 32 tests, JavaScript/assets checks, frontend/backend builds, and paired browser previews showing a partial diagonal mask with hidden caption and disabled Next, followed by the complete image, caption, and enabled Next. The five existing scene images are still the Figma placeholders pending final artwork.
 
 Publication record: saved voiceovers were published in frontend version 10 (`6840eb90539156b829b9cc77425d423035a23f5f`). The crayon reveal and completion gating are published in frontend version 11 (`725482f9d440faf5b854b703881b68b683588be0`, deployment `appgdep_6b15fd00b49c8191a3c56aa19593a0c4`) and device-sync version 3 (`40f8b269b385f50f740b308a1a767eba1c27f437`, deployment `appgdep_6b15fa6534c08191a59f239c2f98eda3`). Published paired-browser testing confirmed Next disabled during drawing, enabled after completion, caption voice playback, continuation to the next question, navigation cleanup with no remaining crayon overlay, and no console errors.
+
+## Finished book
+
+After the final TV scene completes, select **Open finished storybook** on the iPad. The TV shows the Figma cover, five story pages, and The End. Use the iPad’s **Open my book**, **Next page**, back button, or horizontal swipes. **Read again** returns to the cover. The iPad controls are temporary and use the existing design system.
+
+For a quick rehearsal, open **Demo controls → Preview finished book** on the iPad. The existing paired TV follows each page. The book keeps its page and creation date after refreshing; final story illustrations can replace the temporary artwork later.

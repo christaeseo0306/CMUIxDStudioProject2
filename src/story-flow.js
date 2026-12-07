@@ -1,3 +1,4 @@
+import { isBook } from './book-flow.js';
 // Revised Wizard of Oz storyline from Figma section 94:1396.
 export const STORY_REVISION = 'rain-sponge-spoon-v2';
 export const STORY_ARTWORK_REVISION = 1;
@@ -33,6 +34,7 @@ export const getStoryStep = id => storySteps.find(step=>step.id===id);
 export const newStory = () => ({revision:STORY_REVISION,artworkRevision:STORY_ARTWORK_REVISION,sampleArtwork:true,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
 export function isStory(value){
   if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>=storyScenes.length)return false;
+  if(value.book!==undefined&&value.book!==null&&(!isBook(value.book)||value.step!=='story-ending'||value.tvMode!=='scene'))return false;
   if(value.artworkRevision!==undefined&&(!Number.isInteger(value.artworkRevision)||value.artworkRevision<1))return false;
   if(value.sampleArtwork!==undefined&&typeof value.sampleArtwork!=='boolean')return false;
   if(value.revision!==undefined&&(typeof value.revision!=='string'||value.revision.length>80))return false;
@@ -45,7 +47,7 @@ export function enterStoryStep(story,id){
   const index=storySteps.indexOf(step);
   // Reconstruct the previous reveal when jumping or navigating back; never show a future scene.
   const previous=storySteps.slice(0,index).filter(s=>s.kind==='reveal').at(-1);
-  return {...story,step:id,mic:'idle',revealId:'',tvScene:previous?.scene??-1,tvMode:step.kind==='reveal'?'loading':previous?'question':'ipad'};
+  return {...story,book:null,step:id,mic:'idle',revealId:'',tvScene:previous?.scene??-1,tvMode:step.kind==='reveal'?'loading':previous?'question':'ipad'};
 }
 export function nextStoryStep(story){
   const step=getStoryStep(story.step);

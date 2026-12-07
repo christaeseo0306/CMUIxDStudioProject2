@@ -1,5 +1,6 @@
 import { STORY_REVISION, STORY_ARTWORK_REVISION, newStory, isStory, getStoryStep, storySteps, storyText, enterStoryStep, nextStoryStep, revealStoryScene } from './story-flow.js';
 import { LiveSpeechRecognition } from './speech-recognition.js';
+import { createBook, turnBook, reopenBook } from './book-flow.js';
 
 export class StoryController {
   constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
@@ -37,7 +38,13 @@ export class StoryController {
     if(getStoryStep(this.value.step)?.kind!=='reveal'||this.value.tvMode!=='scene')return;
     this.value.revealId=crypto.randomUUID();this.changed();
   }
-  next(){if(!this.canProceed())return;const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
+  startBook({preview=false}={}){
+    if(this.value.step!=='story-ending'||(!preview&&(this.value.book||!this.canProceed())))return;
+    this.cancel();this.value=revealStoryScene(this.value);this.value.book=createBook();this.changed();
+  }
+  turnBook(direction){if(!this.value.book)return;const book=turnBook(this.value.book,direction);if(book===this.value.book)return;this.value.book=book;this.changed();}
+  reopenBook(){if(!this.value.book)return;this.value.book=reopenBook(this.value.book);this.changed();}
+  next(){if(!this.canProceed())return;if(this.value.step==='story-ending'){this.startBook();return;}const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
   listen(){
     if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading')return;
     if(this.value.mic==='listening'){this.value.mic='loading';this.speechMessage='Finishing…';this.changed();this.speech.stop();return;}

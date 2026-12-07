@@ -1,3 +1,4 @@
+import { createBook,turnBook,BOOK_END } from '../src/book-flow.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../sync-server/worker/index.js';
@@ -72,4 +73,16 @@ test('only the TV can report the current reveal, and late phases cannot undo com
   const next=revealStoryScene(enterStoryStep(story,'story-attempt'));await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,{...value,screen:next.step,story:next});
   assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,update)).status,409);
   assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,{reveal:{id:next.revealId,phase:'invalid'}})).status,400);
+});
+
+test('the paired iPad sends every completed book page through the existing protected relay',async()=>{
+  const c=client(),{tv,ipad}=await pair(c),path=`/api/rooms/${tv.code}/snapshot`;
+  const story={...revealStoryScene(enterStoryStep(newStory(),'story-ending')),book:createBook()};
+  for(let page=0;page<=BOOK_END;page++){
+    if(page)story.book=turnBook(story.book,1);
+    const value={screen:'story-ending',name:'Kylie',phase:'setup',handoffId:'',character:null,story};
+    assert.equal((await c.call(path,'PUT',ipad.writeToken,value)).status,200);
+    const received=(await(await c.call(path,'GET',tv.readToken)).json()).snapshot;
+    assert.equal(received.story.book.page,page);assert.equal(received.story.book.turnId,story.book.turnId);
+  }
 });

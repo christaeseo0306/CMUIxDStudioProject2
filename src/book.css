@@ -1,0 +1,39 @@
+.book-tv { perspective: 2200px; }
+.book-tv .story-path-progress { position: absolute; left: 560px; top: 50px; }
+.book-page-stack,.book-spine-texture,.book-cover-spine,.book-open-spine,.book-left-leaf { position: absolute; }
+.book-cover-spine { width: 74.902px; height: 755.263px; border-radius: 4px 0 0 4px; background: #fceed4; }
+.book-open-spine { width: 89.883px; height: 906.316px; border-radius: 4.8px 0 0 4.8px; background: #fceed4; }
+.book-left-leaf { width: 1147.2px; height: 906px; background: #fceed4; border-radius: 28.8px 0 0 28.8px; }
+.book-sheet { position: absolute; overflow: hidden; transform-origin: left center; backface-visibility: hidden; }
+.book-cover-sheet { left: 334.902px; top: 243.002px; width: 1293.622px; height: 753.702px; border-radius: 0 24px 24px 0; background: #fceed4; }
+.book-open-sheet { left: 218.6px; top: 87px; width: 1544.4px; height: 906px; border-radius: 0 28.8px 28.8px 0; background: #fceed4; box-shadow: 0 12px 70.8px #00000040; }
+.book-page-art { position: absolute; width: 220.51%; height: 187.95%; max-width: none; pointer-events: none; }
+.book-gutter-shade { position: absolute; inset: 0; background: linear-gradient(90deg,#0003,transparent 3.278%); pointer-events: none; }
+.book-cover-title { position: absolute; left: 273.098px; top: 80.998px; width: 747px; height: 180px; }
+.book-cover-title h1 { position: absolute; left: 374px; top: 39px; transform: translateX(-50%); margin: 0; color: #4d541fcc; font: 400 86px/normal var(--font-story); white-space: nowrap; }
+.book-title-paper,.book-caption-paper { position: absolute; }
+.book-page-caption { position: absolute; width: 790px; height: 225px; padding: 13px 48px; display: grid; place-items: center; }
+.book-page-caption p { position: relative; margin: 0; color: #4d541fcc; text-align: center; font: 400 48px/1 var(--font-story); }
+.book-end-sheet { background: #fef4e4; }
+.book-end-decoration { position: absolute; opacity: .6; object-fit: cover; }
+.book-end-title,.book-created-date { position: absolute; transform: translateX(-50%); margin: 0; color: #4d541fcc; text-align: center; }
+.book-end-title { font: 400 86px/normal var(--font-story); white-space: nowrap; }
+.book-created-date { width: 480px; font: 400 36px/normal var(--font-story); }
+.book-turning-leaf { z-index: 3; pointer-events: none; }
+.book-turn-forward .book-turning-leaf { animation: book-fold-away 720ms cubic-bezier(.35,.05,.25,1) both; }
+.book-turn-back > .book-sheet:not(.book-turning-leaf) { z-index: 4; animation: book-unfold 720ms cubic-bezier(.35,.05,.25,1) both; }
+.book-turn-back .book-turning-leaf { animation: book-old-fade 720ms both; }
+@keyframes book-fold-away { 0% { transform: rotateY(0); filter: brightness(1); } 55% { opacity: 1; filter: brightness(.84); } 100% { transform: rotateY(-115deg); opacity: 0; filter: brightness(.75); } }
+@keyframes book-unfold { from { transform: rotateY(-105deg); filter: brightness(.8); } to { transform: rotateY(0); filter: brightness(1); } }
+@keyframes book-old-fade { 0%,65% { opacity: 1; } 100% { opacity: 0; } }
+.book-ipad-bubble { position: absolute; left: 140px; top: 60px; }
+.book-ipad-title { position: absolute; top: 231px; width: 100%; margin: 0; text-align: center; font: 400 56px/1 var(--font-story); }
+.book-ipad-position { position: absolute; top: 283px; width: 100%; margin: 0; text-align: center; color: #4d541f; font: 400 24px/30px var(--font-body); }
+.book-ipad-preview { position: absolute; left: 290px; top: 330px; width: 600px; height: 337.5px; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 28px #00000012; pointer-events: none; }
+.book-ipad-miniature { position: relative; width: 1920px; height: 1080px; transform: scale(.3125); transform-origin: top left; }
+.book-ipad-controls { position: absolute; left: 370px; top: 700px; display: flex; align-items: center; gap: 48px; }
+.book-previous .curio-next-icon { transform: rotate(180deg); }
+.book-ipad-hint { position: absolute; top: 665px; width: 100%; margin: 0; text-align: center; color: #6b6862; font: 400 22px/28px var(--font-body); }
+@media(prefers-reduced-motion: reduce) { .book-tv * { animation: none !important; } }
+
+.book-ipad { touch-action: pan-y; }
