@@ -3,10 +3,11 @@ import { imageAsset } from './components.js';
 import { isStory, storyScenes, storyProgressStage } from './story-flow.js';
 import { renderStoryTV, renderTVSetupWaiting, renderTVCharacterReveal, renderTVHandoffWaiting } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
+import { createOnboardingVideo } from './onboarding-video.js';
 const scene=document.querySelector('#tv-scene'),status=document.querySelector('#tv-connection-status');
 const node=(tag,className,text='')=>{const n=document.createElement(tag);n.className=className;n.textContent=text;return n;};
 let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='',progressTimer,activeProgress,lastRevealScene=-1,lastRevealStage=0,lastImageRevealId='';
-function replaceScene(next){scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
+function replaceScene(next){scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
 function cancelProgress(){clearTimeout(progressTimer);activeProgress=null;}
 function revealProgress(progress,stage){
   clearTimeout(progressTimer);
@@ -30,8 +31,11 @@ async function update(data){
     const next=node('div','tv-onboarding-waiting');next.dataset.state='onboarding-waiting';
     const logo=node('div','tv-onboarding-logo');logo.setAttribute('role','img');logo.setAttribute('aria-label','Curio');
     logo.append(imageAsset('3bd5b.svg',490.81,137.5),imageAsset('b7336.svg',396.473,86.6872));
-    next.append(logo,node('h1','','Waiting for you to create your own story…'));
-    replaceScene(next);return;
+    const message=node('h1','','Waiting for you to create your own story…');
+    const video=node('video','tv-onboarding-video');video.src=new URL('../assets/animations/curio-logo.mp4',import.meta.url).href;
+    video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-label','Curio logo animation');
+    next.append(logo,message,video);replaceScene(next);
+    next.onboardingVideo=createOnboardingVideo(video,{showVideo:playing=>{video.hidden=!playing;logo.hidden=playing;message.hidden=playing;next.dataset.videoPlaying=String(playing);}});return;
   }
   if(['reveal','name','name-filled'].includes(value.screen)||(value.screen==='send'&&value.phase!=='arrived')){
     cancelProgress();lastStoryKey='';lastRevealScene=-1;lastRevealStage=0;dimensions(true);
@@ -79,4 +83,4 @@ function resize(){const width=visualViewport?.width||innerWidth,height=visualVie
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});
 
-window.addEventListener('pagehide',()=>{cancelProgress();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});
+window.addEventListener('pagehide',()=>{cancelProgress();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});
