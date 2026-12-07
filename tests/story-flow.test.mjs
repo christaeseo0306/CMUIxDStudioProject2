@@ -26,14 +26,14 @@ test('the full Figma story waits for each answer and each TV reveal, including t
     story=enterStoryStep(story,next);
   }
   assert.deepEqual(visited,storySteps.slice(1).map(step=>step.id));
-  assert.equal(story.tvScene,4);assert.equal(Object.keys(story.answers).length,6);
+  assert.equal(story.tvScene,3);assert.equal(Object.keys(story.answers).length,6);
   assert.ok(Object.values(story.answers).every(text=>!text.includes('Kylie')));
 });
 test('back navigation removes future TV scenes and keeps confirmed answers',()=>{
   let story=enterStoryStep(newStory(),'story-ending');story=revealStoryScene(story);
   story.answers['story-see']='A friend';story=enterStoryStep(story,'story-why');
   assert.equal(story.tvScene,-1);assert.equal(story.tvMode,'ipad');assert.equal(story.answers['story-see'],'A friend');
-  story=enterStoryStep(story,'story-retry');assert.equal(story.tvScene,2);assert.equal(story.tvMode,'question');
+  story=enterStoryStep(story,'story-retry');assert.equal(story.tvScene,1);assert.equal(story.tvMode,'question');
 });
 test('leaving a question cancels a late scripted answer; reload resumes the revealed scene',t=>{
   t.mock.timers.enable({apis:['setTimeout']});
@@ -55,4 +55,12 @@ test('a reveal has a unique stable ID and the next question waits for the TV com
   const controller=new StoryController({name:()=> 'Kylie',storage:{getItem:()=>null,setItem:()=>{}},onChange:()=>{},onNavigate:id=>navigation.push(id),canProceed:()=>ready});
   controller.enter('story-setting');controller.reveal();controller.next();assert.deepEqual(navigation,[]);
   ready=true;controller.next();assert.deepEqual(navigation,['story-action']);controller.leave();
+});
+
+test('a previous storyline is discarded while the current revision resumes',()=>{
+  const old={...newStory(),revision:'rescue-v1',step:'story-why',answers:{'story-see':'She saw her friend'}};
+  const options={name:()=> 'Kylie',onChange:()=>{},onNavigate:()=>{},storage:{getItem:()=>JSON.stringify(old),setItem:()=>{}}};
+  const fresh=new StoryController(options);assert.equal(fresh.value.step,'story-choice');assert.deepEqual(fresh.value.answers,{});
+  delete old.revision;assert.equal(new StoryController(options).value.step,'story-choice');
+  old.revision=newStory().revision;assert.equal(new StoryController(options).value.step,'story-why');
 });

@@ -25,10 +25,9 @@ export function renderStoryIPad(target,story,name,actions){
   }
   const reveal=step.kind==='reveal';
   // Reuse the actual last question beneath the loading overlay, rather than the copied placeholder in Figma.
-  const setback=step.id==='story-setback';
-  const question=setback?getStoryStep('story-wave'):reveal?actions.previousQuestion():step;
-  const top=step.kind==='intro'?222:(step.advanced&&step.kind==='narration')||setback?266:['story-see','story-why'].includes(question?.id)?222:187;
-  if(step.advanced||setback)target.append(node('p','story-advanced','Advance Question'));
+  const question=reveal?actions.previousQuestion():step;
+  const top=step.kind==='intro'?222:(step.advanced&&step.kind==='narration')?266:['story-see','story-why'].includes(question?.id)?222:187;
+  if(step.advanced)target.append(node('p','story-advanced','Advance Question'));
   if(question?.prompt)target.append(paper(storyText(question.prompt,name),{top,intro:step.kind==='intro',white:step.kind==='intro'}));
   if(question?.kind==='question'){
     const answer=story.answers[question.id];
@@ -50,7 +49,6 @@ export function renderStoryIPad(target,story,name,actions){
   }else if(!reveal){
     const next=createNextButton({onClick:actions.next});next.classList.add('story-card-next');next.setAttribute('aria-label','Continue story');target.append(next);
   }
-  if(setback){if(story.tvMode==='scene'){const next=createNextButton({onClick:actions.next});next.classList.add('story-card-next');next.setAttribute('aria-label','Continue story');target.append(next);}return;}
   if(reveal){
     const ready=story.tvMode==='scene';
     const cover=overlay(ready?'Look at your TV!':'Look at your TV!\nWe’re creating image for you.');
@@ -104,11 +102,12 @@ export function renderStoryTV(story,name,character,{progressStage,progressMotion
     const progress=createStoryProgress({stage:progressStage??scene.stage,motion:progressMotion});frame.storyProgress=progress;
     frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),progress.element);
     const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
-    const image=imageReveal?node('div','story-scene-image'):art(scene.image,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';
-    page.append(holes,image);frame.append(page);
+    let image=null;page.append(holes);
+    if(scene.image){image=imageReveal?node('div','story-scene-image'):art(scene.image,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
+    frame.append(page);
     for(const side of ['left','right','top','bottom'])frame.append(node('div',`story-scene-fade story-fade-${side}`));
     const caption=node('div','story-scene-caption');caption.append(art('1e332.svg',1220,180,'story-caption-paper'),node('p','',storyText(scene.caption,name)));frame.append(caption);
-    if(imageReveal)frame.storyReveal=attachStoryReveal(frame,image,caption,{imageUrl:new URL(`../assets/figma/${scene.image}`,import.meta.url).href,onPhase:onRevealPhase});
+    if(imageReveal)frame.storyReveal=attachStoryReveal(frame,image,caption,{imageUrl:scene.image?new URL(`../assets/figma/${scene.image}`,import.meta.url).href:null,onPhase:onRevealPhase});
   }else{
     const bg=art('c6841.png',2053,1540,'story-tv-start-background');frame.append(bg);
     if(character){const hero=node('img','story-tv-character');hero.src=character;hero.alt=name||'Your character';frame.append(hero);}

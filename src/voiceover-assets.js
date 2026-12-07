@@ -64,44 +64,40 @@ export const voiceoverAssets = {
       "file": "look-tv-0dd3c5ce0f8d8972.mp3"
     },
     "story-intro": {
-      "text": "Great! Kylie is ready for an adventure! Let’s say...",
-      "file": "story-intro-0e80ce0d97a9ce74.mp3"
+      "text": "Great! Kylie is ready for an adventure!",
+      "file": "story-intro-3e7bf4114d9971d5.mp3"
     },
     "story-intro-neutral": {
-      "text": "Great! your hero is ready for an adventure! Let’s say...",
-      "file": "story-intro-neutral-7504628f5d93b44e.mp3"
+      "text": "Great! your hero is ready for an adventure!",
+      "file": "story-intro-neutral-ed5e00c3f590f255.mp3"
     },
     "story-see": {
-      "text": "What if Kylie sees the whole kitchen sink flood with water? What does Kylie see?",
-      "file": "story-see-c3b7100a4b0dcae6.mp3"
+      "text": "Let’s say… Kylie’s kitchen suddenly floods with water. What happens to Kylie?",
+      "file": "story-see-ef79f9c9a02bc5b8.mp3"
     },
     "story-see-neutral": {
-      "text": "What if your hero sees the whole kitchen sink flood with water? What does your hero see?",
-      "file": "story-see-neutral-04025151b4d0c383.mp3"
+      "text": "Let’s say… your hero’s kitchen suddenly floods with water. What happens to your hero?",
+      "file": "story-see-neutral-677206f7da89ec37.mp3"
     },
     "story-why": {
-      "text": "Why is Kylie’s friend in the flood?",
-      "file": "story-why-b629c2c876c1bec1.mp3"
-    },
-    "story-why-neutral": {
-      "text": "Why is your hero’s friend in the flood?",
-      "file": "story-why-neutral-20a4b81e6c639f80.mp3"
+      "text": "Why would a flood happen in the first place?",
+      "file": "story-why-90960302e6589587.mp3"
     },
     "story-action": {
-      "text": "What does Kylie do when she sees her friend in the water?",
-      "file": "story-action-a0b88154ebfcd452.mp3"
+      "text": "What does Kylie use to float?",
+      "file": "story-action-5af7ae2d2855ebe2.mp3"
     },
     "story-action-neutral": {
-      "text": "What does your hero do when she sees her friend in the water?",
-      "file": "story-action-neutral-b89469d5ac2fa9de.mp3"
+      "text": "What does your hero use to float?",
+      "file": "story-action-neutral-3efb01b8603d01c6.mp3"
     },
     "story-boat": {
-      "text": "How does Kylie travel through the water?",
-      "file": "story-boat-84f95a1ebcddbd90.mp3"
+      "text": "Where does Kylie want to go?",
+      "file": "story-boat-41b0a217c703e748.mp3"
     },
     "story-boat-neutral": {
-      "text": "How does your hero travel through the water?",
-      "file": "story-boat-neutral-366bdb970621bbc2.mp3"
+      "text": "Where does your hero want to go?",
+      "file": "story-boat-neutral-8c44ca938a73f819.mp3"
     },
     "story-uh-oh": {
       "text": "Uh-oh, something happened to Kylie",
@@ -112,64 +108,60 @@ export const voiceoverAssets = {
       "file": "story-uh-oh-neutral-61aec35b24625636.mp3"
     },
     "story-wave": {
-      "text": "Let’s say Kylie failed because the wave was too big",
-      "file": "story-wave-6dce63874c13593c.mp3"
+      "text": "Let’s say… another big wave pushes Kylie’s sponge away!",
+      "file": "story-wave-9ab87087e0798a4e.mp3"
     },
     "story-wave-neutral": {
-      "text": "Let’s say your hero failed because the wave was too big",
-      "file": "story-wave-neutral-136a0b25a70c4333.mp3"
+      "text": "Let’s say… another big wave pushes your hero’s sponge away!",
+      "file": "story-wave-neutral-3cbf9aa6a2a45cf2.mp3"
     },
     "story-retry": {
-      "text": "What would Kylie do differently to save her friend?",
-      "file": "story-retry-23a9fb6ec6dc8ceb.mp3"
+      "text": "What could Kylie do differently to get to safety?",
+      "file": "story-retry-7b9593e4cb33f962.mp3"
     },
     "story-retry-neutral": {
-      "text": "What would your hero do differently to save her friend?",
-      "file": "story-retry-neutral-31db571ba2c101f9.mp3"
+      "text": "What could your hero do differently to get to safety?",
+      "file": "story-retry-neutral-93b5236245829893.mp3"
     },
     "story-result": {
-      "text": "What happens after saving her?",
-      "file": "story-result-107b2794154c9a1b.mp3"
+      "text": "What happens after Kylie reaches safety?",
+      "file": "story-result-ab7fdc9883e52f6d.mp3"
+    },
+    "story-result-neutral": {
+      "text": "What happens after your hero reaches safety?",
+      "file": "story-result-neutral-99325f90f11c5c3b.mp3"
     },
     "scene-0": {
-      "text": "Kylie spotted her friend in the flooded kitchen sink. Her friend had been playing nearby!",
-      "file": "scene-0-c57bdeecfebf4702.mp3"
+      "text": "The rain poured and poured, flooding the kitchen. Soon, Kylie was floating in the water!",
+      "file": "scene-0-80d2a7f8caf0bbd5.mp3"
     },
     "scene-0-neutral": {
-      "text": "your hero spotted her friend in the flooded kitchen sink. Her friend had been playing nearby!",
-      "file": "scene-0-neutral-a7a3b476cecf5841.mp3"
+      "text": "The rain poured and poured, flooding the kitchen. Soon, your hero was floating in the water!",
+      "file": "scene-0-neutral-c2e89b974e865965.mp3"
     },
     "scene-1": {
-      "text": "Kylie hopped onto a sponge and used it as a boat to reach her friend.",
-      "file": "scene-1-56bf337c7a4ae0c2.mp3"
+      "text": "Kylie climbed onto a sponge and used it like a boat, hoping to reach the top of the kitchen.",
+      "file": "scene-1-5a2d2900b91edcae.mp3"
     },
     "scene-1-neutral": {
-      "text": "your hero hopped onto a sponge and used it as a boat to reach her friend.",
-      "file": "scene-1-neutral-415292d35cb6a29d.mp3"
+      "text": "your hero climbed onto a sponge and used it like a boat, hoping to reach the top of the kitchen.",
+      "file": "scene-1-neutral-e537629ebda35448.mp3"
     },
     "scene-2": {
-      "text": "But Kylie’s first try didn’t work.",
-      "file": "scene-2-6be2e9b7d3673074.mp3"
+      "text": "Another big wave swept Kylie’s sponge away! She grabbed a floating spoon and paddled toward safety.",
+      "file": "scene-2-c165ee562293b9f8.mp3"
     },
     "scene-2-neutral": {
-      "text": "But your hero’s first try didn’t work.",
-      "file": "scene-2-neutral-47afad9e5dd3bc1e.mp3"
+      "text": "Another big wave swept your hero’s sponge away! She grabbed a floating spoon and paddled toward safety.",
+      "file": "scene-2-neutral-91606861414e80dc.mp3"
     },
     "scene-3": {
-      "text": "Kylie stretched out her hand as far as she could to reach her friend.",
-      "file": "scene-3-8b1677a5a78920ab.mp3"
+      "text": "Safe at last! Kylie and her friend returned home together.",
+      "file": "scene-3-48d5ef1c8c947a79.mp3"
     },
     "scene-3-neutral": {
-      "text": "your hero stretched out her hand as far as she could to reach her friend.",
-      "file": "scene-3-neutral-d9147179b656dea5.mp3"
-    },
-    "scene-4": {
-      "text": "After the rescue, Kylie and her friend went home safely.",
-      "file": "scene-4-ec9b27c9d251fc57.mp3"
-    },
-    "scene-4-neutral": {
-      "text": "After the rescue, your hero and her friend went home safely.",
-      "file": "scene-4-neutral-f005e3b7893513dd.mp3"
+      "text": "Safe at last! your hero and her friend returned home together.",
+      "file": "scene-3-neutral-0711297fd91c883d.mp3"
     }
   }
 };

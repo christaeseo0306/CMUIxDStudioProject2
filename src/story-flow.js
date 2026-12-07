@@ -1,33 +1,35 @@
-// Wizard of Oz story script from Figma section 85:1684; voice input is live.
+// Revised Wizard of Oz storyline from Figma section 94:1396.
+export const STORY_REVISION = 'rain-sponge-spoon-v2';
 export const storySteps = [
-  {id:'story-choice',label:'Story · Choose a path',node:'85:1690',kind:'choice'},
-  {id:'story-intro',label:'Story · Adventure introduction',node:'85:1686',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!\nLet’s say...'},
-  {id:'story-see',label:'What if · What does Kylie see?',node:'85:1705',answerNode:'85:1710',kind:'question',prompt:'What if Kylie sees the whole kitchen sink flood with water? What does Kylie see?',answer:'Kylie sees her friend in the flood'},
-  {id:'story-why',label:'What if · Why is her friend there?',node:'85:1716',kind:'question',prompt:'Why is Kylie’s friend in the flood?',answer:'She was playing around next to the flood'},
-  {id:'story-setting',label:'TV reveal · What if',node:'85:1722',kind:'reveal',scene:0},
-  {id:'story-action',label:'Try · What does Kylie do?',node:'85:1782',kind:'question',prompt:'What does Kylie do when she sees her friend in the water?',answer:'Kylie will float like a boat to save her!'},
-  {id:'story-boat',label:'Try · How does she travel?',node:'85:1775',kind:'question',prompt:'How does Kylie travel through the water?',answer:'She jumps on a sponge and uses it like a boat'},
-  {id:'story-attempt',label:'TV reveal · Sponge boat',node:'85:1865',kind:'reveal',scene:1},
-  {id:'story-uh-oh',label:'What happened · Uh-oh',node:'85:1880',kind:'narration',advanced:true,prompt:'Uh-oh, something happened to Kylie'},
-  {id:'story-wave',label:'What happened · A big wave',node:'85:1874',kind:'narration',advanced:true,prompt:'Let’s say Kylie failed because the wave was too big'},
-  {id:'story-setback',label:'TV reveal · First try',node:'85:1874',kind:'reveal',scene:2},
-  {id:'story-retry',label:'Try again · Reach for her friend',node:'85:2004',answerNode:'85:2011',kind:'question',advanced:true,prompt:'What would Kylie do differently to save her friend?',answer:'Kylie reached her hand to her friend as much as she can'},
-  {id:'story-reach',label:'TV reveal · Reach out',node:'85:2056',kind:'reveal',scene:3},
-  {id:'story-result',label:'The end · What happens next?',node:'85:2065',kind:'question',prompt:'What happens after saving her?',answer:'Kylie and her friend go back home safely'},
-  {id:'story-ending',label:'TV reveal · Home safely',node:'85:2065',kind:'reveal',scene:4}
+  {id:'story-choice',label:'Story · Choose a path',node:'94:1402',kind:'choice'},
+  {id:'story-intro',label:'Story · Adventure introduction',node:'94:1398',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!'},
+  {id:'story-see',label:'What if · Kylie in the flood',node:'94:1417',answerNode:'94:1422',kind:'question',prompt:'Let’s say… Kylie’s kitchen suddenly floods with water.\nWhat happens to Kylie?',answer:'Kylie is floating in the kitchen'},
+  {id:'story-why',label:'What happened · Why the kitchen flooded',node:'94:1428',kind:'question',prompt:'Why would a flood happen in the first place?',answer:'The rain was pouring so much'},
+  {id:'story-setting',label:'TV reveal · The flooded kitchen',node:'94:1434',kind:'reveal',scene:0},
+  {id:'story-action',label:'Explore · A sponge boat',node:'94:1487',kind:'question',prompt:'What does Kylie use to float?',answer:'She climbs onto a sponge and uses it like a boat'},
+  {id:'story-boat',label:'Explore · Where Kylie wants to go',node:'94:1480',kind:'question',prompt:'Where does Kylie want to go?',answer:'She wants to reach the top of the kitchen'},
+  {id:'story-attempt',label:'TV reveal · Sponge boat',node:'94:1563',kind:'reveal',scene:1},
+  {id:'story-uh-oh',label:'What happened · Uh-oh',node:'94:1578',kind:'narration',advanced:true,prompt:'Uh-oh, something happened to Kylie'},
+  {id:'story-wave',label:'What happened · Another big wave',node:'94:1572',kind:'narration',advanced:true,prompt:'Let’s say… another big wave pushes Kylie’s sponge away!'},
+  {id:'story-retry',label:'The end · Paddle toward safety',node:'94:1702',answerNode:'94:1709',kind:'question',advanced:true,prompt:'What could Kylie do differently to get to safety?',answer:'She grabs a floating spoon and uses it to paddle'},
+  {id:'story-reach',label:'TV reveal · The floating spoon',node:'94:1747',kind:'reveal',scene:2},
+  {id:'story-result',label:'My book · Home safely',node:'94:1756',kind:'question',prompt:'What happens after Kylie reaches safety?',answer:'Kylie and her friend go back home safely'},
+  {id:'story-ending',label:'TV reveal · Home safely',node:'94:1756',kind:'reveal',scene:3}
 ];
+// Illustrations are intentionally blank until the user supplies the revised artwork.
+// Supplying a local image filename restores the existing crayon reveal automatically.
 export const storyScenes = [
-  {node:'85:1731',stage:0,image:'52892.png',caption:'Kylie spotted her friend in the flooded kitchen sink.\nHer friend had been playing nearby!',questions:['story-see','story-why']},
-  {node:'85:1788',stage:2,image:'52892.png',caption:'Kylie hopped onto a sponge and used it as a boat to reach her friend.',questions:['story-action','story-boat']},
-  {node:'85:1886',stage:1,image:'52892.png',faded:true,caption:'But Kylie’s first try didn’t work.',questions:[]},
-  {node:'85:2019',stage:2,image:'52892.png',caption:'Kylie stretched out her hand as far as she could to reach her friend.',questions:['story-retry']},
-  {node:'85:2072',stage:3,image:'52892.png',caption:'After the rescue, Kylie and her friend went home safely.',questions:['story-result']}
+  {node:'94:1443',stage:1,image:null,caption:'The rain poured and poured, flooding the kitchen.\nSoon, Kylie was floating in the water!',questions:['story-see','story-why']},
+  {node:'94:1493',stage:2,image:null,caption:'Kylie climbed onto a sponge and used it like a boat,\nhoping to reach the top of the kitchen.',questions:['story-action','story-boat']},
+  {node:'94:1717',stage:3,image:null,caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
+  {node:'94:1763',stage:4,image:null,caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
 ];
 export const storyText = (text,name='Kylie') => text.replaceAll('Kylie',name.trim()||'Kylie');
 export const getStoryStep = id => storySteps.find(step=>step.id===id);
-export const newStory = () => ({step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
+export const newStory = () => ({revision:STORY_REVISION,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
 export function isStory(value){
   if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>=storyScenes.length)return false;
+  if(value.revision!==undefined&&(typeof value.revision!=='string'||value.revision.length>80))return false;
   if(value.revealId!==undefined&&(typeof value.revealId!=='string'||value.revealId.length>64))return false;
   if(!value.answers||Array.isArray(value.answers)||typeof value.answers!=='object')return false;
   return Object.entries(value.answers).every(([id,answer])=>getStoryStep(id)?.kind==='question'&&typeof answer==='string'&&answer.length<=300);

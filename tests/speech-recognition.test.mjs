@@ -83,9 +83,9 @@ test('WOZ keeps words literal until completion, then uses the preset for each qu
 });
 test('WOZ also maps a natural speech stop, and rerecording starts with fresh live words',()=>{
   const {value}=controller({scriptedSpeech:true});value.enter('story-why');value.listen();latest().result(['she']);latest().end();
-  assert.equal(value.value.answers['story-why'],'She was playing around next to the flood');
+  assert.equal(value.value.answers['story-why'],'The rain was pouring so much');
   value.listen();assert.equal(value.draft,'');latest().result(['she is here']);assert.equal(value.draft,'she is here');latest().end();
-  assert.equal(value.value.answers['story-why'],'She was playing around next to the flood');
+  assert.equal(value.value.answers['story-why'],'The rain was pouring so much');
 });
 test('WOZ silence and microphone errors never fill a preset answer',()=>{
   const {value}=controller({scriptedSpeech:true});value.listen();latest().end();
