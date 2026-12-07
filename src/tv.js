@@ -23,6 +23,16 @@ async function update(data){
   if(!data.snapshot){waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
   const value=data.snapshot;
   if(session.revealState?.id!==value.story?.revealId)session.revealState=null;
+  if(value.screen.startsWith('onboarding-')){
+    cancelProgress();lastRevealScene=-1;lastRevealStage=0;
+    if(lastStoryKey==='onboarding-waiting')return;
+    lastStoryKey='onboarding-waiting';dimensions();
+    const next=node('div','tv-onboarding-waiting');next.dataset.state='onboarding-waiting';
+    const logo=node('div','tv-onboarding-logo');logo.setAttribute('role','img');logo.setAttribute('aria-label','Curio');
+    logo.append(imageAsset('3bd5b.svg',490.81,137.5),imageAsset('b7336.svg',396.473,86.6872));
+    next.append(logo,node('h1','','Waiting for you to create your own story…'));
+    replaceScene(next);return;
+  }
   if(['reveal','name','name-filled'].includes(value.screen)||(value.screen==='send'&&value.phase!=='arrived')){
     cancelProgress();lastStoryKey='';lastRevealScene=-1;lastRevealStage=0;dimensions(true);
     const next=value.screen==='reveal'?renderTVCharacterReveal():value.screen==='send'?renderTVHandoffWaiting(value.name):renderTVSetupWaiting();
