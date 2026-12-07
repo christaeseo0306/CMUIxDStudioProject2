@@ -1,5 +1,6 @@
 // Revised Wizard of Oz storyline from Figma section 94:1396.
 export const STORY_REVISION = 'rain-sponge-spoon-v2';
+export const STORY_ARTWORK_REVISION = 1;
 export const storySteps = [
   {id:'story-choice',label:'Story · Choose a path',node:'94:1402',kind:'choice'},
   {id:'story-intro',label:'Story · Adventure introduction',node:'94:1398',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!'},
@@ -16,22 +17,23 @@ export const storySteps = [
   {id:'story-result',label:'My book · Home safely',node:'94:1756',kind:'question',prompt:'What happens after Kylie reaches safety?',answer:'Kylie and her friend go back home safely'},
   {id:'story-ending',label:'TV reveal · Home safely',node:'94:1756',kind:'reveal',scene:3}
 ];
-// Illustrations are intentionally blank until the user supplies the revised artwork.
-// Supplying a local image filename restores the existing crayon reveal automatically.
+// Final illustrations are pending; the prototype shows a temporary sample by default.
+// Supplying a local image filename replaces the sample with the approved scene artwork.
 export const storyScenes = [
   {node:'94:1443',stage:1,image:null,caption:'The rain poured and poured, flooding the kitchen.\nSoon, Kylie was floating in the water!',questions:['story-see','story-why']},
   {node:'94:1493',stage:2,image:null,caption:'Kylie climbed onto a sponge and used it like a boat,\nhoping to reach the top of the kitchen.',questions:['story-action','story-boat']},
   {node:'94:1717',stage:3,image:null,caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
   {node:'94:1763',stage:4,image:null,caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
 ];
-// Opt-in motion sample; the final revised story artwork remains unset.
+// Keep the sample visible for new and older paired sessions until final artwork is supplied.
 export const sampleStoryImage = '52892.png';
-export const storySceneImage = (scene,story={}) => scene.image || (story.sampleArtwork===true?sampleStoryImage:null);
+export const storySceneImage = (scene,story={}) => scene.image || (story.artworkRevision!==STORY_ARTWORK_REVISION||story.sampleArtwork!==false?sampleStoryImage:null);
 export const storyText = (text,name='Kylie') => text.replaceAll('Kylie',name.trim()||'Kylie');
 export const getStoryStep = id => storySteps.find(step=>step.id===id);
-export const newStory = () => ({revision:STORY_REVISION,sampleArtwork:false,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
+export const newStory = () => ({revision:STORY_REVISION,artworkRevision:STORY_ARTWORK_REVISION,sampleArtwork:true,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
 export function isStory(value){
   if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>=storyScenes.length)return false;
+  if(value.artworkRevision!==undefined&&(!Number.isInteger(value.artworkRevision)||value.artworkRevision<1))return false;
   if(value.sampleArtwork!==undefined&&typeof value.sampleArtwork!=='boolean')return false;
   if(value.revision!==undefined&&(typeof value.revision!=='string'||value.revision.length>80))return false;
   if(value.revealId!==undefined&&(typeof value.revealId!=='string'||value.revealId.length>64))return false;

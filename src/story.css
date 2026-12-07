@@ -20,16 +20,16 @@
 .story-answer-controls > * { flex-shrink: 0; }
 .story-card-next,.story-reveal-next { position: absolute; left: 1055px; top: 700px; }
 .story-overlay { position: absolute; inset: 0; background: #0000003d; display: grid; place-items: center; z-index: 5; }
-.story-overlay-sheet { position: relative; width: 804px; height: 501px; border: 0; background: none; padding: 13px 48px; display: grid; place-items: center; }
-.story-overlay-paper { position: absolute; top: -6px; left: -10px; pointer-events: none; }
-.story-overlay-sheet > p { position: relative; margin: 0; color: #4d541fcc; font: 600 56px/64px var(--font-body); text-align: center; white-space: pre-line; }
-.story-loading-dots { position: absolute; left: 322px; bottom: 15px; transform: scale(.65); }
+.story-overlay-sheet { position: relative; width: 900px; height: 160px; border: 0; background: none; padding: 0; display: block; color: inherit; }
+.story-overlay-sheet .curio-bubble-text { width: 720px; }
+.story-overlay-sheet .curio-bubble-text p { white-space: normal; }
+.story-loading-dots { position: absolute; left: 50%; top: calc(100% + 24px); transform: translateX(-50%) scale(.65); transform-origin: top center; }
 .story-tv { position: absolute; inset: 0; width: 1920px; height: 1080px; background: #fffdf8; overflow: hidden; }
 .story-tv-start-background { position: absolute; left: -65px; top: -460px; transform: rotate(180deg); }
 .story-tv-sample-character { position: absolute; left: 710px; top: 354px; transform: rotate(17.61deg); }
 .story-tv-character { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; }
-.story-tv-overlay .story-overlay-sheet { width: 1200px; height: 501px; }
-.story-tv-overlay .story-overlay-sheet p { font-size: 56px; }
+.story-tv-overlay .story-overlay-sheet { width: 1260px; height: 224px; }
+.story-tv-overlay .story-overlay-sheet > .curio-bubble { transform: scale(1.4); transform-origin: top left; }
 .story-scene-page { position: absolute; left: 260px; top: 220px; width: 1400px; height: 760px; background: #fff5e4; }
 .story-scene-image { position: absolute; left: 85.6515px; top: 22.92px; width: 1287.037px; height: 723.958px; object-fit: cover; }
 .story-scene-holes { position: absolute; left: 27.377px; top: 44.79px; display: flex; flex-direction: column; gap: 23.102px; }

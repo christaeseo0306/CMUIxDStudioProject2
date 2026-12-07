@@ -65,12 +65,12 @@ test('a previous storyline is discarded while the current revision resumes',()=>
   old.revision=newStory().revision;assert.equal(new StoryController(options).value.step,'story-why');
 });
 
-test('sample artwork is opt-in, preserves final artwork, and follows the session through replay and restart',()=>{
+test('sample artwork is visible by default, preserves final artwork, and follows the session through replay and restart',()=>{
   const saved=new Map(),storage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)};
   const options={storage,name:()=> 'Kylie',onChange:()=>{},onNavigate:()=>{}};
   const controller=new StoryController(options);
-  assert.equal(storySceneImage(storyScenes[0],controller.value),null);
-  controller.setSampleArtwork(true);controller.enter('story-setting');controller.reveal();
+  assert.equal(storySceneImage(storyScenes[0],controller.value),sampleStoryImage);
+  controller.enter('story-setting');controller.reveal();
   const first=controller.value.revealId;
   assert.equal(storySceneImage(storyScenes[0],controller.value),sampleStoryImage);
   assert.equal(storySceneImage({image:'final.png'},controller.value),'final.png');
@@ -81,4 +81,18 @@ test('sample artwork is opt-in, preserves final artwork, and follows the session
   assert.equal(new StoryController(options).value.sampleArtwork,true);
   assert.equal(isStory({...newStory(),sampleArtwork:'yes'}),false);
   assert.ok(storyScenes.every(scene=>scene.image===null));controller.leave();
+});
+
+test('old blank-image sessions gain the sample and a fresh reveal without losing story progress',()=>{
+  const old=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
+  old.sampleArtwork=false;delete old.artworkRevision;old.answers['story-why']='The rain was pouring so much';
+  let saved=JSON.stringify(old);
+  const options={storage:{getItem:()=>saved,setItem:(_,value)=>{saved=value;}},name:()=> 'Kylie',onChange:()=>{},onNavigate:()=>{}};
+  const controller=new StoryController(options);
+  assert.equal(controller.value.step,old.step);assert.deepEqual(controller.value.answers,old.answers);
+  assert.equal(controller.value.sampleArtwork,true);assert.notEqual(controller.value.revealId,old.revealId);
+  assert.equal(storySceneImage(storyScenes[0],old),sampleStoryImage);
+  controller.setSampleArtwork(false);
+  assert.equal(new StoryController(options).value.sampleArtwork,false);
+  controller.leave();
 });

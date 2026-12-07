@@ -1,10 +1,15 @@
-import { STORY_REVISION, newStory, isStory, getStoryStep, storySteps, storyText, enterStoryStep, nextStoryStep, revealStoryScene } from './story-flow.js';
+import { STORY_REVISION, STORY_ARTWORK_REVISION, newStory, isStory, getStoryStep, storySteps, storyText, enterStoryStep, nextStoryStep, revealStoryScene } from './story-flow.js';
 import { LiveSpeechRecognition } from './speech-recognition.js';
 
 export class StoryController {
   constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
     this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.canProceed=canProceed;this.scriptedSpeech=scriptedSpeech;this.storage=storage;this.value=newStory();
     try{const saved=JSON.parse(storage.getItem('curio-story-demo'));if(isStory(saved)&&saved.revision===STORY_REVISION)this.value={...saved,mic:'idle'};}catch{}
+    // Upgrade the former opt-in setting without losing the participant’s story answers.
+    if(this.value.artworkRevision!==STORY_ARTWORK_REVISION){
+      this.value={...this.value,artworkRevision:STORY_ARTWORK_REVISION,sampleArtwork:true};
+      if(getStoryStep(this.value.step)?.kind==='reveal'&&this.value.tvMode==='scene')this.value.revealId=crypto.randomUUID();
+    }
     this.draft=null;this.speechMessage='';
     this.speech=speechFactory({onTranscript:result=>this.transcript(result.text),onEnd:text=>this.finishSpeech(text),onError:(message,text)=>this.finishSpeech(text,message)});
   }

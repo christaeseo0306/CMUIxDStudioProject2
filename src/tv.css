@@ -22,9 +22,5 @@
 
 .tv-reveal-character { position: absolute; left: 630.003px; top: 289.008px; width: 615.493px; height: 588.925px; display: grid; place-items: center; }
 .tv-reveal-character-art { transform: rotate(17.61deg); }
-.tv-reveal-overlay { position: absolute; inset: 0; background: rgb(0 0 0 / 24%); }
-.tv-reveal-sheet { position: absolute; left: 460px; top: 403px; width: 1000px; height: 274.111px; }
-.tv-reveal-paper { position: absolute; left: -13.89px; top: -8.333px; }
-.tv-reveal-message { position: absolute; left: 959.5px; top: 509px; transform: translateX(-50%); margin: 0; color: #4d541f; font: 600 56px/64px var(--font-body); text-align: center; white-space: nowrap; }
 .tv-handoff-waiting { display: grid; place-items: center; }
 .tv-handoff-waiting p { margin: 0; max-width: 1600px; color: #4d541f; font: 600 56px/64px var(--font-body); text-align: center; }
