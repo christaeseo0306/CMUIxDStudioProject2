@@ -13,8 +13,6 @@ export function renderBookIPad(target,story,name,actions){
   prompt.classList.add('book-ipad-bubble');target.append(prompt);
   const position=node('p','book-ipad-position',bookPosition(book));position.setAttribute('role','status');
   target.append(node('h1','book-ipad-title',storyText("Kylie's Big Rescue",name)),position);
-  const preview=node('div','book-ipad-preview');
-  const miniature=node('div','book-ipad-miniature');miniature.setAttribute('aria-hidden','true');miniature.append(renderBookTV(story,name));preview.append(miniature);target.append(preview);
   const controls=node('div','book-ipad-controls');
   const back=createNextButton({disabled:book.page===0,onClick:actions.previous});back.classList.add('book-previous');back.setAttribute('aria-label','Previous book page');
   const next=createButton({label:book.page===0?'Open my book':end?'Read again':'Next page',size:'medium',onClick:end?actions.reopen:actions.next});

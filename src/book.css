@@ -29,8 +29,6 @@
 .book-ipad-bubble { position: absolute; left: 140px; top: 60px; }
 .book-ipad-title { position: absolute; top: 231px; width: 100%; margin: 0; text-align: center; font: 400 56px/1 var(--font-story); }
 .book-ipad-position { position: absolute; top: 283px; width: 100%; margin: 0; text-align: center; color: #4d541f; font: 400 24px/30px var(--font-body); }
-.book-ipad-preview { position: absolute; left: 290px; top: 330px; width: 600px; height: 337.5px; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 28px #00000012; pointer-events: none; }
-.book-ipad-miniature { position: relative; width: 1920px; height: 1080px; transform: scale(.3125); transform-origin: top left; }
 .book-ipad-controls { position: absolute; left: 370px; top: 700px; display: flex; align-items: center; gap: 48px; }
 .book-previous .curio-next-icon { transform: rotate(180deg); }
 .book-ipad-hint { position: absolute; top: 665px; width: 100%; margin: 0; text-align: center; color: #6b6862; font: 400 22px/28px var(--font-body); }
