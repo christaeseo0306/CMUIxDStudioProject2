@@ -1,7 +1,7 @@
 import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
-import { getStoryStep, storyScenes, storySceneImage, storyText, nextStoryStep } from './story-flow.js';
+import { getStoryStep, storyScenes, storySceneImage, storyProgressStage, storyText, nextStoryStep } from './story-flow.js';
 import { renderBookIPad } from './book-ui.js';
 
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
@@ -96,13 +96,13 @@ export function renderTVSetupWaiting(){
   frame.append(art('c6841.png',2053,1540,'story-tv-start-background'),overlay('Look at your iPad!',{tv:true}));
   return frame;
 }
-export function renderStoryTV(story,name,character,{progressStage,progressMotion=false,imageReveal=false,onRevealPhase}={}){
+export function renderStoryTV(story,name,character,{progressStage,progressMotion=false,progressComplete=false,imageReveal=false,onRevealPhase}={}){
   const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
   const scene=storyScenes[story.tvScene];
+  const progress=createStoryProgress({stage:progressStage??storyProgressStage(story),motion:progressMotion,complete:progressComplete});frame.storyProgress=progress;frame.append(progress.element);
   if(scene){
     const imageFile=storySceneImage(scene,story);
-    const progress=createStoryProgress({stage:progressStage??scene.stage,motion:progressMotion});frame.storyProgress=progress;
-    frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),progress.element);
+    frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'));
     const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
     let image=null;page.append(holes);
     if(imageFile){image=imageReveal?node('div','story-scene-image'):art(imageFile,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
@@ -116,6 +116,7 @@ export function renderStoryTV(story,name,character,{progressStage,progressMotion
     if(character){const hero=node('img','story-tv-character');hero.src=character;hero.alt=name||'Your character';frame.append(hero);}
     else{const hero=art('ca973.png',500,459,'story-tv-sample-character');hero.alt=name||'Kylie';frame.append(hero);}
   }
+  frame.append(progress.element);
   if(story.tvMode==='question'||story.tvMode==='ipad')frame.append(overlay(scene?'Answer questions on your iPad!':'Look at your iPad!',{tv:true}));
   // During generation hold the last approved image. Only scene-ready switches the image and caption.
   return frame;

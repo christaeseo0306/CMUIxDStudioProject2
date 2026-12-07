@@ -35,3 +35,5 @@
 @media(prefers-reduced-motion: reduce) { .book-tv * { animation: none !important; } }
 
 .book-ipad { touch-action: pan-y; }
+.book-narration-status { position: absolute; left: 140px; top: 412px; width: 900px; margin: 0; text-align: center; color: #4d541f; font: 400 24px/32px var(--font-body); }
+.book-voice-replay { position: absolute; left: 480px; top: 470px; }

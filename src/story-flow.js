@@ -3,34 +3,35 @@ import { isBook } from './book-flow.js';
 export const STORY_REVISION = 'rain-sponge-spoon-v2';
 export const STORY_ARTWORK_REVISION = 1;
 export const storySteps = [
-  {id:'story-choice',label:'Story · Choose a path',node:'94:1402',kind:'choice'},
-  {id:'story-intro',label:'Story · Adventure introduction',node:'94:1398',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!'},
-  {id:'story-see',label:'What if · Kylie in the flood',node:'94:1417',answerNode:'94:1422',kind:'question',prompt:'Let’s say… Kylie’s kitchen suddenly floods with water.\nWhat happens to Kylie?',answer:'Kylie is floating in the kitchen'},
-  {id:'story-why',label:'What happened · Why the kitchen flooded',node:'94:1428',kind:'question',prompt:'Why would a flood happen in the first place?',answer:'The rain was pouring so much'},
-  {id:'story-setting',label:'TV reveal · The flooded kitchen',node:'94:1434',kind:'reveal',scene:0},
-  {id:'story-action',label:'Explore · A sponge boat',node:'94:1487',kind:'question',prompt:'What does Kylie use to float?',answer:'She climbs onto a sponge and uses it like a boat'},
-  {id:'story-boat',label:'Explore · Where Kylie wants to go',node:'94:1480',kind:'question',prompt:'Where does Kylie want to go?',answer:'She wants to reach the top of the kitchen'},
-  {id:'story-attempt',label:'TV reveal · Sponge boat',node:'94:1563',kind:'reveal',scene:1},
-  {id:'story-uh-oh',label:'What happened · Uh-oh',node:'94:1578',kind:'narration',advanced:true,prompt:'Uh-oh, something happened to Kylie'},
-  {id:'story-wave',label:'What happened · Another big wave',node:'94:1572',kind:'narration',advanced:true,prompt:'Let’s say… another big wave pushes Kylie’s sponge away!'},
-  {id:'story-retry',label:'The end · Paddle toward safety',node:'94:1702',answerNode:'94:1709',kind:'question',advanced:true,prompt:'What could Kylie do differently to get to safety?',answer:'She grabs a floating spoon and uses it to paddle'},
-  {id:'story-reach',label:'TV reveal · The floating spoon',node:'94:1747',kind:'reveal',scene:2},
-  {id:'story-result',label:'My book · Home safely',node:'94:1756',kind:'question',prompt:'What happens after Kylie reaches safety?',answer:'Kylie and her friend go back home safely'},
-  {id:'story-ending',label:'TV reveal · Home safely',node:'94:1756',kind:'reveal',scene:3}
+  {id:'story-choice',stage:0,label:'Story · Choose a path',node:'94:1402',kind:'choice'},
+  {id:'story-intro',stage:0,label:'Story · Adventure introduction',node:'94:1398',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!'},
+  {id:'story-see',stage:0,label:'The beginning · Kylie in the flood',node:'94:1417',answerNode:'94:1422',kind:'question',prompt:'Let’s say… Kylie’s kitchen suddenly floods with water.\nWhat happens to Kylie?',answer:'Kylie is floating in the kitchen'},
+  {id:'story-why',stage:0,label:'The beginning · Why the kitchen flooded',node:'94:1428',kind:'question',prompt:'Why would a flood happen in the first place?',answer:'The rain was pouring so much'},
+  {id:'story-setting',stage:0,label:'TV reveal · The flooded kitchen',node:'94:1434',kind:'reveal',scene:0},
+  {id:'story-action',stage:1,label:'First try · A sponge boat',node:'94:1487',kind:'question',prompt:'What does Kylie use to float?',answer:'She climbs onto a sponge and uses it like a boat'},
+  {id:'story-boat',stage:1,label:'First try · Where Kylie wants to go',node:'94:1480',kind:'question',prompt:'Where does Kylie want to go?',answer:'She wants to reach the top of the kitchen'},
+  {id:'story-attempt',stage:1,label:'TV reveal · Sponge boat',node:'94:1563',kind:'reveal',scene:1},
+  {id:'story-uh-oh',stage:2,label:'Try again · Uh-oh',node:'94:1578',kind:'narration',advanced:true,prompt:'Uh-oh, something happened to Kylie'},
+  {id:'story-wave',stage:2,label:'Try again · Another big wave',node:'94:1572',kind:'narration',advanced:true,prompt:'Let’s say… another big wave pushes Kylie’s sponge away!'},
+  {id:'story-retry',stage:2,label:'Try again · Paddle toward safety',node:'94:1702',answerNode:'94:1709',kind:'question',advanced:true,prompt:'What could Kylie do differently to get to safety?',answer:'She grabs a floating spoon and uses it to paddle'},
+  {id:'story-reach',stage:2,label:'TV reveal · The floating spoon',node:'94:1747',kind:'reveal',scene:2},
+  {id:'story-result',stage:3,label:'The end · Home safely',node:'94:1756',kind:'question',prompt:'What happens after Kylie reaches safety?',answer:'Kylie and her friend go back home safely'},
+  {id:'story-ending',stage:3,label:'TV reveal · Home safely',node:'94:1756',kind:'reveal',scene:3}
 ];
 // Final illustrations are pending; the prototype shows a temporary sample by default.
 // Supplying a local image filename replaces the sample with the approved scene artwork.
 export const storyScenes = [
-  {node:'94:1443',stage:1,image:null,caption:'The rain poured and poured, flooding the kitchen.\nSoon, Kylie was floating in the water!',questions:['story-see','story-why']},
-  {node:'94:1493',stage:2,image:null,caption:'Kylie climbed onto a sponge and used it like a boat,\nhoping to reach the top of the kitchen.',questions:['story-action','story-boat']},
-  {node:'94:1717',stage:3,image:null,caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
-  {node:'94:1763',stage:4,image:null,caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
+  {node:'94:1443',stage:0,image:null,caption:'The rain poured and poured, flooding the kitchen.\nSoon, Kylie was floating in the water!',questions:['story-see','story-why']},
+  {node:'94:1493',stage:1,image:null,caption:'Kylie climbed onto a sponge and used it like a boat,\nhoping to reach the top of the kitchen.',questions:['story-action','story-boat']},
+  {node:'94:1717',stage:2,image:null,caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
+  {node:'94:1763',stage:3,image:null,caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
 ];
 // Keep the sample visible for new and older paired sessions until final artwork is supplied.
 export const sampleStoryImage = '52892.png';
 export const storySceneImage = (scene,story={}) => scene.image || (story.artworkRevision!==STORY_ARTWORK_REVISION||story.sampleArtwork!==false?sampleStoryImage:null);
 export const storyText = (text,name='Kylie') => text.replaceAll('Kylie',name.trim()||'Kylie');
 export const getStoryStep = id => storySteps.find(step=>step.id===id);
+export const storyProgressStage = story => getStoryStep(story.step)?.stage??0;
 export const newStory = () => ({revision:STORY_REVISION,artworkRevision:STORY_ARTWORK_REVISION,sampleArtwork:true,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
 export function isStory(value){
   if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>=storyScenes.length)return false;

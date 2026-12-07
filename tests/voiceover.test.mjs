@@ -8,10 +8,10 @@ import { stat } from 'node:fs/promises';
 
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const cue=id=>({key:id,id});
-function setup(fetchAudio){
+function setup(fetchAudio,onComplete=()=>{}){
   const sources=[],requests=[],statuses=[];
   const context={state:'suspended',destination:{},resume:async()=>{context.state='running';},decodeAudioData:async()=>({duration:1}),createBufferSource:()=>{const s={connect(){},start(){s.started=true;},stop(){s.stopped=true;}};sources.push(s);return s;}};
-  const player=new SavedVoiceover({assets:{clips:{a:{file:'a.mp3'},b:{file:'b.mp3'}}},createContext:()=>context,fetchAudio:fetchAudio|| (async url=>{requests.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)};}),onStatus:s=>statuses.push(s)});
+  const player=new SavedVoiceover({assets:{clips:{a:{file:'a.mp3'},b:{file:'b.mp3'}}},createContext:()=>context,fetchAudio:fetchAudio|| (async url=>{requests.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)};}),onStatus:s=>statuses.push(s),onComplete});
   return {player,context,sources,requests,statuses};
 }
 test('recordings cover every Curio line with non-empty files and named/neutral cues, without recording audience answers',async()=>{
@@ -50,4 +50,23 @@ test('blocked audio and missing files fail quietly without falling back to a liv
   const {player,context,statuses,requests}=setup();context.resume=async()=>{throw Error('Not allowed');};
   player.follow(cue('a'));await player.unlock();assert.equal(statuses.at(-1),'blocked');assert.equal(requests.length,0);
   const failed=setup(async()=>({ok:false}));failed.player.follow(cue('a'));await failed.player.unlock();await tick();assert.equal(failed.statuses.at(-1),'error');assert.equal(failed.sources.length,0);
+});
+
+test('only actual playback completion reports its cue; cancellation and stale ended callbacks never unlock a page',async()=>{
+  const completed=[];const {player,sources}=setup(undefined,cue=>completed.push(cue.key));
+  player.follow(cue('a'));await player.unlock();await tick();const late=sources[0].onended;
+  player.follow(cue('b'));await tick();late();assert.deepEqual(completed,[]);
+  const finish=sources[1].onended;finish();finish();assert.deepEqual(completed,['b']);
+  player.replay();await tick();const stopped=sources[2].onended;player.setEnabled(false);stopped();assert.deepEqual(completed,['b']);
+  const failed=setup(async()=>({ok:false}),value=>completed.push(value.key));failed.player.follow(cue('a'));await failed.player.unlock();await tick();assert.deepEqual(completed,['b']);
+});
+test('each book page uses its own turn cue while sharing the prepared story recordings',()=>{
+  const ids=['book-cover','scene-0','scene-1','book-setback','scene-2','scene-3','book-end'];
+  for(const [page,id] of ids.entries()){
+    const state={tvMode:'scene',book:{page,turnId:'first'}};
+    const first=voiceoverCue({screen:'story-ending',name:'Kylie',story:state});assert.equal(first.id,id);
+    assert.ok(voiceoverAssets.clips[first.id]);assert.equal(voiceoverCue({screen:'story-ending',name:'Kylie',story:state}).key,first.key);
+    state.book.turnId='revisited';assert.notEqual(voiceoverCue({screen:'story-ending',name:'Kylie',story:state}).key,first.key);
+    assert.equal(voiceoverCue({screen:'home',name:'Kylie',story:state}),null);
+  }
 });

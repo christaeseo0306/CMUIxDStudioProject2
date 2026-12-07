@@ -18,5 +18,5 @@ test('blank story pages retain the caption/completion timeline and settle cancel
 });
 test('revised story has four intentionally blank illustration areas and increasing progress stages',()=>{
   assert.deepEqual(storyScenes.map(scene=>scene.image),[null,null,null,null]);
-  assert.deepEqual(storyScenes.map(scene=>scene.stage),[1,2,3,4]);
+  assert.deepEqual(storyScenes.map(scene=>scene.stage),[0,1,2,3]);
 });

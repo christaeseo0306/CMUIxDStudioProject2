@@ -162,6 +162,26 @@ export const voiceoverAssets = {
     "scene-3-neutral": {
       "text": "Safe at last! your hero and her friend returned home together.",
       "file": "scene-3-neutral-0711297fd91c883d.mp3"
+    },
+    "book-cover": {
+      "text": "Kylie and the Kitchen Sea",
+      "file": "book-cover-77831704659e09a0.mp3"
+    },
+    "book-cover-neutral": {
+      "text": "your hero and the Kitchen Sea",
+      "file": "book-cover-neutral-13420afff05ac657.mp3"
+    },
+    "book-setback": {
+      "text": "But Kylie’s first try didn’t work.",
+      "file": "book-setback-6be2e9b7d3673074.mp3"
+    },
+    "book-setback-neutral": {
+      "text": "But your hero’s first try didn’t work.",
+      "file": "book-setback-neutral-47afad9e5dd3bc1e.mp3"
+    },
+    "book-end": {
+      "text": "The End.",
+      "file": "book-end-670954c62d92b047.mp3"
     }
   }
 };

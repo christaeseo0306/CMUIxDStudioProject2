@@ -97,3 +97,7 @@ Publication record: saved voiceovers were published in frontend version 10 (`684
 After the final TV scene completes, select **Open finished storybook** on the iPad. The TV shows the Figma cover, five story pages, and The End. Use the iPad’s **Open my book**, **Next page**, back button, or horizontal swipes. **Read again** returns to the cover. The iPad controls are temporary and use the existing design system.
 
 For a quick rehearsal, open **Demo controls → Preview finished book** on the iPad. The existing paired TV follows each page. The book keeps its page and creation date after refreshing; final story illustrations can replace the temporary artwork later.
+
+Curio automatically reads the book title, each story page, and The End using saved ElevenLabs clips on the iPad. Forward buttons and swipes unlock only when that page’s recording ends. Back remains available. **Replay voice** restarts the current recording and locks forward navigation until it finishes. If sound is blocked, muted, or fails to load, **Play voiceover** enables/retries playback; a failed or interrupted clip never unlocks the page.
+
+The progress bar now follows four explicit question groups: **The beginning → First try → Try again → The end**. The final TV reveal marks the fourth stage complete, then **Open finished storybook** enters Book Preview. Book Preview is separate from the progress stages; there is no My book node.

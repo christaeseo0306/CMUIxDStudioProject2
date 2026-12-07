@@ -9,6 +9,7 @@ import { DeviceSession } from './session-client.js';
 import { storySteps, getStoryStep } from './story-flow.js';
 import { StoryController } from './story-controller.js';
 import { renderStoryIPad, updateStorySpeech } from './story-ui.js';
+import { updateBookNarration } from './book-ui.js';
 
 const $ = selector => document.querySelector(selector);
 const frames = [
@@ -27,18 +28,37 @@ const state = { screen:'demo-home', name:'', strokes:[], redo:[], sample:false, 
 const camera=new CameraController();
 let revealState={id:'',phase:'complete',room:''},revealTimers=[];
 
+let bookReadKey='',bookReadComplete=false,narrationStatus='ready';
 let voiceoverEnabled=true;try{voiceoverEnabled=localStorage.getItem('curio-voiceover')!=='off';}catch{}
-const narration=new SavedVoiceover({enabled:voiceoverEnabled,onStatus:status=>{
+const narration=new SavedVoiceover({enabled:voiceoverEnabled,onComplete:cue=>{if(cue.key===bookReadKey){bookReadComplete=true;refreshBookVoice();}},onStatus:status=>{
+  narrationStatus=status;if(['loading','playing'].includes(status)&&narration.key===bookReadKey)bookReadComplete=false;
   const messages={ready:'Ready',loading:'Loading Curio’s voice…',playing:'Curio is speaking',muted:'Curio’s voice is off',blocked:'Tap anywhere to enable Curio’s voice',missing:'Voiceover has not been generated for this screen',error:'Voiceover could not play. Tap Replay to try again.'};
-  $('#curio-voice-status').textContent=messages[status]||'';
+  $('#curio-voice-status').textContent=messages[status]||'';refreshBookVoice();
 }});
 function followNarration(){
-  if(story.value.book&&getStoryStep(state.screen)){narration.follow(null);return;}
+  if(story.value.book&&getStoryStep(state.screen)){
+    const cue=voiceoverCue({screen:state.screen,name:state.name||'Kylie',story:story.value});
+    if(bookReadKey!==cue.key){bookReadKey=cue.key;bookReadComplete=false;}
+    narration.follow(cue);return;
+  }
   if(getStoryStep(state.screen)&&story.value.mic!=='idle'){narration.stop();return;}
   const spokenStory=getStoryStep(state.screen)?.kind==='reveal'&&story.value.tvMode==='scene'&&!['caption','complete'].includes(revealState.phase)?{...story.value,tvMode:'loading'}:story.value;
   narration.follow(voiceoverCue({screen:state.screen,name:state.name||'Kylie',story:spokenStory}));
 }
 
+function bookVoiceState(){
+  const cue=getStoryStep(state.screen)&&story.value.book?voiceoverCue({screen:state.screen,name:state.name||'Kylie',story:story.value}):null;
+  return {complete:!!cue&&cue.key===bookReadKey&&bookReadComplete,status:narrationStatus};
+}
+function refreshBookVoice(){if(getStoryStep(state.screen)&&story.value.book&&screen)updateBookNarration(screen,bookVoiceState());}
+function setCurioVoice(enabled){
+  voiceoverEnabled=enabled;narration.setEnabled(enabled);const toggle=$('#curio-voice-toggle');toggle.textContent=`Curio voice: ${enabled?'On':'Off'}`;toggle.setAttribute('aria-pressed',String(enabled));
+  try{localStorage.setItem('curio-voiceover',enabled?'on':'off');}catch{}
+}
+function replayCurioVoice(){
+  if(story.value.book&&getStoryStep(state.screen)){bookReadComplete=false;voiceoverEnabled?narration.replay():setCurioVoice(true);refreshBookVoice();return;}
+  if(story.value.mic!=='idle')story.typeInstead();narration.replay();
+}
 let cameraRect={x:350,y:240,width:480,height:400};
 let syncTimer,syncGeneration=0,transitionTimer,transitioning=false,characterCacheKey,characterCache;
 let settings = blankSettings();
@@ -64,7 +84,7 @@ function art(file,x,y,width,height,parent=screen,style={}) {
 function layer(x,y,width,height,parent=screen,className='scene-layer') { const n=el('div',className); pos(n,x,y); n.style.width=`${width}px`; n.style.height=`${height}px`; parent.append(n); return n; }
 let screen;
 const onboardingControls=el('div','onboarding-controls');onboardingControls.hidden=true;
-const story=new StoryController({scriptedSpeech:true,canProceed:()=>canAdvanceStory(),name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
+const story=new StoryController({scriptedSpeech:true,canAdvanceBook:()=>bookVoiceState().complete,canProceed:()=>canAdvanceStory(),name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
 function button(label,x,y,size='large',variant='primary',action=advance) {
   const b=createButton({label,size,variant,onClick:action}); b.classList.add('scene-button'); pos(b,x,y); screen.append(b); return b;
 }
@@ -187,7 +207,7 @@ function render(){
   $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
   $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
   watchStoryReveal();followNarration();
-  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage}),book:{next:()=>story.turnBook(1),previous:()=>story.turnBook(-1),reopen:()=>story.reopenBook()}});announce(getStoryStep(state.screen).label);syncSoon();return;}
+  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage}),book:{next:()=>story.turnBook(1),previous:()=>story.turnBook(-1),reopen:()=>story.reopenBook(),replayVoice:replayCurioVoice,narration:bookVoiceState}});announce(getStoryStep(state.screen).label);syncSoon();return;}
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
@@ -394,10 +414,10 @@ $('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const 
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored)syncSoon(true);});
 window.addEventListener('pagehide',()=>{narration.stop();camera.stop();story.leave();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&getStoryStep(state.screen)&&story.value.book&&!bookVoiceState().complete&&voiceoverEnabled)narration.replay();});
 const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
-voiceToggle.addEventListener('click',()=>{voiceoverEnabled=!voiceoverEnabled;narration.setEnabled(voiceoverEnabled);voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));try{localStorage.setItem('curio-voiceover',voiceoverEnabled?'on':'off');}catch{}});
-$('#curio-voice-replay').addEventListener('click',()=>{if(story.value.mic!=='idle')story.typeInstead();narration.replay();});
+voiceToggle.addEventListener('click',()=>setCurioVoice(!voiceoverEnabled));
+$('#curio-voice-replay').addEventListener('click',replayCurioVoice);
 document.addEventListener('pointerdown',()=>narration.unlock(),{capture:true});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')narration.unlock();},{capture:true});
 if(new URLSearchParams(location.search).has('sampleArt'))story.setSampleArtwork(new URLSearchParams(location.search).get('sampleArt')==='1');

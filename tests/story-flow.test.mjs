@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newStory, enterStoryStep, getStoryStep, nextStoryStep, revealStoryScene, storyText, isStory, storySteps, storyScenes, storySceneImage, sampleStoryImage } from '../src/story-flow.js';
+import { newStory, enterStoryStep, getStoryStep, nextStoryStep, revealStoryScene, storyText, isStory, storySteps, storyScenes, storySceneImage, sampleStoryImage, storyProgressStage } from '../src/story-flow.js';
 import { StoryController } from '../src/story-controller.js';
 
 test('the full Figma story waits for each answer and each TV reveal, including the retry loop',()=>{
@@ -95,4 +95,10 @@ test('old blank-image sessions gain the sample and a fresh reveal without losing
   controller.setSampleArtwork(false);
   assert.equal(new StoryController(options).value.sampleArtwork,false);
   controller.leave();
+});
+
+test('question groups and TV reveals use the same four story stages, ending before Book Preview',()=>{
+  const groups=[['story-see','story-why','story-setting'],['story-action','story-boat','story-attempt'],['story-uh-oh','story-wave','story-retry','story-reach'],['story-result','story-ending']];
+  for(const [stage,ids] of groups.entries())for(const step of ids)assert.equal(storyProgressStage({step}),stage,step);
+  assert.deepEqual(storyScenes.map(scene=>scene.stage),[0,1,2,3]);
 });

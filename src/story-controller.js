@@ -3,8 +3,8 @@ import { LiveSpeechRecognition } from './speech-recognition.js';
 import { createBook, turnBook, reopenBook } from './book-flow.js';
 
 export class StoryController {
-  constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
-    this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.canProceed=canProceed;this.scriptedSpeech=scriptedSpeech;this.storage=storage;this.value=newStory();
+  constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,canAdvanceBook=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
+    this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.canProceed=canProceed;this.canAdvanceBook=canAdvanceBook;this.scriptedSpeech=scriptedSpeech;this.storage=storage;this.value=newStory();
     try{const saved=JSON.parse(storage.getItem('curio-story-demo'));if(isStory(saved)&&saved.revision===STORY_REVISION)this.value={...saved,mic:'idle'};}catch{}
     // Upgrade the former opt-in setting without losing the participant’s story answers.
     if(this.value.artworkRevision!==STORY_ARTWORK_REVISION){
@@ -42,8 +42,8 @@ export class StoryController {
     if(this.value.step!=='story-ending'||(!preview&&(this.value.book||!this.canProceed())))return;
     this.cancel();this.value=revealStoryScene(this.value);this.value.book=createBook();this.changed();
   }
-  turnBook(direction){if(!this.value.book)return;const book=turnBook(this.value.book,direction);if(book===this.value.book)return;this.value.book=book;this.changed();}
-  reopenBook(){if(!this.value.book)return;this.value.book=reopenBook(this.value.book);this.changed();}
+  turnBook(direction){if(!this.value.book||(direction===1&&!this.canAdvanceBook()))return;const book=turnBook(this.value.book,direction);if(book===this.value.book)return;this.value.book=book;this.changed();}
+  reopenBook(){if(!this.value.book||!this.canAdvanceBook())return;this.value.book=reopenBook(this.value.book);this.changed();}
   next(){if(!this.canProceed())return;if(this.value.step==='story-ending'){this.startBook();return;}const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
   listen(){
     if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading')return;

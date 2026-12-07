@@ -1,4 +1,7 @@
 import { storySteps, storyScenes } from './story-flow.js';
+import { bookPages } from './book-flow.js';
+
+export const bookVoiceoverIds=['book-cover','scene-0','scene-1','book-setback','scene-2','scene-3','book-end'];
 
 // Only Curio's lines: never narrate the participant's answers.
 const setup = {
@@ -19,7 +22,10 @@ const setup = {
 export const voiceoverLines = [
   ...Object.entries(setup).map(([id,text])=>({id,text})),
   ...storySteps.filter(step=>step.prompt).map(step=>({id:step.id,text:step.prompt.replaceAll('\n',' ')})),
-  ...storyScenes.map((scene,index)=>({id:`scene-${index}`,text:scene.caption.replaceAll('\n',' ')}))
+  ...storyScenes.map((scene,index)=>({id:`scene-${index}`,text:scene.caption.replaceAll('\n',' ')})),
+  {id:'book-cover',text:"Kylie and the Kitchen Sea"},
+  {id:'book-setback',text:bookPages[2].caption},
+  {id:'book-end',text:'The End.'}
 ];
 export const neutralVoiceoverText = text => text.replaceAll('Kylie’s','your hero’s').replaceAll("Kylie's","your hero's").replaceAll('Kylie','your hero');
 export function voiceoverVariants(){
@@ -30,9 +36,10 @@ export function voiceoverCue({screen,name='',story}){
   if(screen==='drawn')screen='draw';
   if(screen==='name-filled')screen='name';
   const step=storySteps.find(step=>step.id===screen);
-  const id=step?.kind==='reveal'?(story?.tvMode==='scene'?`scene-${step.scene}`:'look-tv'):screen;
+  const book=step?.id==='story-ending'?story?.book:null;
+  const id=book?bookVoiceoverIds[book.page]:step?.kind==='reveal'?(story?.tvMode==='scene'?`scene-${step.scene}`:'look-tv'):screen;
   const line=voiceoverLines.find(line=>line.id===id);
   if(!line)return null;
   const neutral=line.text.includes('Kylie')&&name.trim().toLowerCase()!=='kylie';
-  return {key:`${screen}:${id}:${neutral}`,id:`${id}${neutral?'-neutral':''}`};
+  return {key:`${screen}:${id}:${neutral}${book?`:${book.turnId}`:''}`,id:`${id}${neutral?'-neutral':''}`};
 }

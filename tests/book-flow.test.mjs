@@ -28,3 +28,14 @@ test('opening waits for the last TV reveal and reload resumes the current book p
   restored.next();assert.equal(restored.value.book.page,2);
   restored.enter('story-result');assert.equal(restored.value.book,null);controller.leave();restored.leave();
 });
+
+test('forward book turns and reading again wait for narration, while back remains available',()=>{
+  let finished=false;
+  const controller=new StoryController({storage:{getItem:()=>null,setItem:()=>{}},name:()=> 'Kylie',onChange:()=>{},onNavigate:()=>{},canAdvanceBook:()=>finished});
+  controller.enter('story-ending');controller.startBook({preview:true});
+  controller.turnBook(1);assert.equal(controller.value.book.page,0);
+  finished=true;controller.turnBook(1);assert.equal(controller.value.book.page,1);
+  finished=false;controller.turnBook(1);assert.equal(controller.value.book.page,1);
+  controller.reopenBook();assert.equal(controller.value.book.page,1);
+  controller.turnBook(-1);assert.equal(controller.value.book.page,0);controller.leave();
+});

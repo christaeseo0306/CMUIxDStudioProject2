@@ -37,7 +37,7 @@ Use the checkout's existing assets and components. Do not generate new art or ma
 7. Confirm the grouped answers → iPad “Look at your TV” loading cue → TV reveals scene image and caption → explicit continue back to the next iPad question.
 8. Sponge-boat attempt → big-wave setback → retry by reaching out → safe return home.
 
-Progress labels in the finalized TV UI are **What if / What happened / Explore / The end / My book**. The retry can revisit an earlier stage. Do not infer story completion from an animation ending.
+Progress labels in the finalized TV UI are **The beginning / First try / Try again / The end**. Book Preview comes after the fourth stage; My book is no longer a progress stage. Do not infer story completion from an animation ending.
 
 ## Read these files first
 

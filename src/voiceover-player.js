@@ -1,8 +1,8 @@
 import { voiceoverAssets } from './voiceover-assets.js';
 
 export class SavedVoiceover {
-  constructor({assets=voiceoverAssets,enabled=true,fetchAudio=(...args)=>globalThis.fetch(...args),createContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),onStatus=()=>{}}={}){
-    Object.assign(this,{assets,enabled,fetchAudio,createContext,onStatus});this.cache=new Map();this.generation=0;this.key='';this.cue=null;this.pending=null;this.unlocked=false;
+  constructor({assets=voiceoverAssets,enabled=true,fetchAudio=(...args)=>globalThis.fetch(...args),createContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),onStatus=()=>{},onComplete=()=>{}}={}){
+    Object.assign(this,{assets,enabled,fetchAudio,createContext,onStatus,onComplete});this.cache=new Map();this.generation=0;this.key='';this.cue=null;this.pending=null;this.unlocked=false;
   }
   follow(cue){
     const key=cue?.key||'';if(key===this.key)return;
@@ -34,9 +34,9 @@ export class SavedVoiceover {
       }
       const buffer=await audio;
       if(generation!==this.generation||!this.enabled)return;
-      if(this.context.state==='suspended'){this.pending=cue;this.unlocked=false;this.onStatus('blocked');return;}
+      if(this.context.state!=='running'){this.pending=cue;this.unlocked=false;this.onStatus('blocked');return;}
       const source=this.context.createBufferSource();source.buffer=buffer;source.connect(this.context.destination);
-      source.onended=()=>{if(generation===this.generation){this.source=null;this.onStatus('ready');}};
+      source.onended=()=>{if(generation===this.generation&&this.source===source){this.source=null;this.onStatus('ready');this.onComplete(cue);}};
       this.source=source;source.start();this.onStatus('playing');
     }catch{if(generation===this.generation)this.onStatus('error');}
   }

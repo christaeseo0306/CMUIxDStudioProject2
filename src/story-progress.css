@@ -10,7 +10,6 @@ button.story-progress-control:active { transform: none; }
 .story-progress-circle { position: absolute; left: 12px; top: 14px; }
 .story-progress-icon { position: absolute; left: 39px; top: 39px; }
 .story-progress-inactive { position: absolute; left: 0; top: 0; }
-.story-progress-step:last-child .story-progress-inactive { left: -8px; top: -8px; }
 .story-progress-label { position: absolute; left: 50%; top: 108px; transform: translateX(-50%); white-space: nowrap; color: #9e9e99; font: 400 26px/normal var(--font-story); }
 .story-progress-step[data-status="active"] .story-progress-label,.story-progress-step[data-status="complete"] .story-progress-label { color: #121212; }
 .story-progress-star { position: absolute; animation: story-sparkle 1.8s ease-in-out infinite alternate; }

@@ -1,6 +1,6 @@
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
-import { isStory, storyScenes } from './story-flow.js';
+import { isStory, storyScenes, storyProgressStage } from './story-flow.js';
 import { renderStoryTV, renderTVSetupWaiting, renderTVCharacterReveal, renderTVHandoffWaiting } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 const scene=document.querySelector('#tv-scene'),status=document.querySelector('#tv-connection-status');
@@ -10,7 +10,7 @@ function replaceScene(next){scene.firstElementChild?.storyReveal?.destroy();scen
 function cancelProgress(){clearTimeout(progressTimer);activeProgress=null;}
 function revealProgress(progress,stage){
   clearTimeout(progressTimer);
-  const play=()=>{if(activeProgress!==progress||!progress.element.isConnected)return;if(document.hidden)return;progress.setStage(stage,{replay:true});progress.element.dataset.revealPlayed='true';};
+  const play=()=>{if(activeProgress!==progress||!progress.element.isConnected)return;if(document.hidden)return;progress.setStage(stage,{replay:true,complete:progress.element.dataset.complete==='true'});progress.element.dataset.revealPlayed='true';};
   progress.element.dataset.revealTarget=String(stage);progress.element.dataset.revealPlayed='false';progressTimer=setTimeout(play,700);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&activeProgress?.element.dataset.revealTarget!==undefined){revealProgress(activeProgress,Number(activeProgress.element.dataset.revealTarget));}});
@@ -38,8 +38,10 @@ async function update(data){
     const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.story.revealId,value.story.sampleArtwork,value.name,value.character]);
     if(key===lastStoryKey)return;lastStoryKey=key;cancelProgress();dimensions(true);
     const target=storyScenes[value.story.tvScene],animate=!!target&&value.story.tvMode==='scene'&&!(session.revealState?.id===value.story.revealId&&session.revealState?.phase==='complete')&&(value.story.revealId?value.story.revealId!==lastImageRevealId:value.story.tvScene!==lastRevealScene);
-    const next=renderStoryTV(value.story,value.name||'Kylie',value.character,{progressStage:animate?lastRevealStage:target?.stage,progressMotion:true,imageReveal:animate,onRevealPhase:phase=>{if(next.isConnected&&value.story.revealId)session.reportReveal(value.story.revealId,phase);}});replaceScene(next);activeProgress=next.storyProgress;
-    if(animate){lastImageRevealId=value.story.revealId||'';lastRevealScene=value.story.tvScene;lastRevealStage=target.stage;revealProgress(activeProgress,target.stage);}return;
+    const nextStage=storyProgressStage(value.story),progressChanged=nextStage!==lastRevealStage;
+    const next=renderStoryTV(value.story,value.name||'Kylie',value.character,{progressStage:progressChanged?lastRevealStage:nextStage,progressMotion:true,progressComplete:value.story.step==='story-ending'&&value.story.tvMode==='scene'&&!animate,imageReveal:animate,onRevealPhase:phase=>{if(phase==='complete'&&value.story.step==='story-ending')next.storyProgress.setComplete();if(next.isConnected&&value.story.revealId)session.reportReveal(value.story.revealId,phase);}});replaceScene(next);activeProgress=next.storyProgress;
+    if(animate){lastImageRevealId=value.story.revealId||'';lastRevealScene=value.story.tvScene;}
+    lastRevealStage=nextStage;if(progressChanged)revealProgress(activeProgress,nextStage);return;
   }
   cancelProgress();lastStoryKey='';lastRevealScene=-1;lastRevealStage=0;dimensions();const title={
     'demo-home':'Your story is about to begin',home:'Ready for a little adventure?',
