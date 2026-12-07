@@ -90,10 +90,13 @@ function onboarding(step){
   onboardingControls.hidden=false;
   if(!onboardingControls.childElementCount){
     const skip=textButton('Skip',1056,73,()=>go('intro'));skip.classList.add('onboarding-skip');
-    onboardingControls.append(skip,next());
+    const forward=next();forward.classList.add('onboarding-next');
+    const back=next(24,700,{onClick:()=>{const index=frames.findIndex(frame=>frame[0]===state.screen);if(index>0)go(frames[index-1][0]);}});back.classList.add('onboarding-back');back.setAttribute('aria-label','Back');
+    onboardingControls.append(skip,back,forward);
   }
+  for(const control of onboardingControls.querySelectorAll('.onboarding-skip,.onboarding-next'))control.hidden=step===3;
   onboardingControls.querySelector('.onboarding-dots')?.remove();
-  art(['706d9.svg','87eb5.svg','c1e43.svg'][step],548,765,undefined,undefined,onboardingControls).classList.add('onboarding-dots');
+  if(step<3)art(['706d9.svg','87eb5.svg','c1e43.svg'][step],548,765,undefined,undefined,onboardingControls).classList.add('onboarding-dots');
 }
 function rotatedRaster(file,x,y,w,h,innerW,innerH,rotation,parent=screen,flipY=false){
   const outer=layer(x,y,w,h,parent); outer.style.display='grid';outer.style.placeItems='center';
@@ -204,7 +207,7 @@ function render(){
       const b=layer(537,350,358,79.556,screen,'scene-bubble');art('e5790.svg',-4.972,-2.983,undefined,undefined,b);b.append(el('p','','What if cup could swim?'));b.querySelector('p').style.fontSize='27.844px';
       art('4e866.svg',554.957,466);art('1a31b.svg',791.5,466,undefined,undefined,screen,{transform:'scaleX(-1)'});art('00860.svg',693.5,466);break;
     }
-    case 'onboarding-book': heading('Watch it become a book!','Turn the pages and watch it move');art('0dfba.png',365,284,451,301);button('Let’s make one!',390,681);break;
+    case 'onboarding-book': heading('Watch it become a book!','Turn the pages and watch it move');art('0dfba.png',365,284,451,301);button('Let’s make one!',390,681);onboarding(3);break;
     case 'intro':{
       heading('Every story needs a hero!','Look around. Who could be the main character of your story?');art('c6c19.png',328,316,523,282);
       const b=button('Find my Character',346,663);b.classList.add('find-character-button');art('9c50a.svg',53,22,undefined,undefined,b);break;

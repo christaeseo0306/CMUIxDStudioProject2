@@ -64,3 +64,5 @@ The up arrow bounces and the hand demonstrates a repeating upward swipe with fad
 ### Fixed onboarding controls
 
 Skip, the Next arrow, and the pagination dots are in a shared layer above the sliding onboarding content. Their positions stay fixed in either swipe direction; the pagination artwork updates to the active slide. The final book introduction retains its existing call to action.
+
+The shared onboarding controls also include a textured back arrow at the bottom left, matching the Next button. It is fixed during slides and present on all four onboarding screens. Back from the first onboarding screen returns to Start; Back from the book screen returns to the story introduction slide.

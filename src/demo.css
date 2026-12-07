@@ -177,3 +177,6 @@ dialog .save-settings { background: var(--action-primary); border-color: transpa
 .onboarding-controls button { pointer-events: auto; }
 
 .control-panel { max-height: calc(100svh - 64px); overflow-y: auto; }
+
+.onboarding-controls [hidden] { display: none; }
+.onboarding-back .curio-next-icon { transform: rotate(180deg); }
