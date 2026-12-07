@@ -28,7 +28,7 @@ async function update(data){
     replaceScene(next);return;
   }
   if(value.screen.startsWith('story-')&&isStory(value.story)){
-    const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.story.revealId,value.name,value.character]);
+    const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.story.revealId,value.story.sampleArtwork,value.name,value.character]);
     if(key===lastStoryKey)return;lastStoryKey=key;cancelProgress();dimensions(true);
     const target=storyScenes[value.story.tvScene],animate=!!target&&value.story.tvMode==='scene'&&!(session.revealState?.id===value.story.revealId&&session.revealState?.phase==='complete')&&(value.story.revealId?value.story.revealId!==lastImageRevealId:value.story.tvScene!==lastRevealScene);
     const next=renderStoryTV(value.story,value.name||'Kylie',value.character,{progressStage:animate?lastRevealStage:target?.stage,progressMotion:true,imageReveal:animate,onRevealPhase:phase=>{if(next.isConnected&&value.story.revealId)session.reportReveal(value.story.revealId,phase);}});replaceScene(next);activeProgress=next.storyProgress;

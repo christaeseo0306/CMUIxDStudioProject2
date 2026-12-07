@@ -20,7 +20,18 @@ export class StoryController {
     if(getStoryStep(id)?.kind==='reveal'&&this.value.tvMode!=='scene')this.schedule(()=>this.reveal(),2000);
   }
   leave(){this.cancel();this.draft=null;this.speechMessage='';this.value.mic='idle';this.save();}
-  restart(){this.cancel();this.draft=null;this.speechMessage='';this.value=newStory();this.save();}
+  restart(){this.cancel();this.draft=null;this.speechMessage='';this.value={...newStory(),sampleArtwork:this.value.sampleArtwork===true};this.save();}
+  setSampleArtwork(enabled){
+    if(this.value.mic!=='idle')return;
+    const value=enabled===true;if(value===this.value.sampleArtwork)return;
+    this.value.sampleArtwork=value;
+    if(getStoryStep(this.value.step)?.kind==='reveal'&&this.value.tvMode==='scene')this.value.revealId=crypto.randomUUID();
+    this.changed();
+  }
+  replayReveal(){
+    if(getStoryStep(this.value.step)?.kind!=='reveal'||this.value.tvMode!=='scene')return;
+    this.value.revealId=crypto.randomUUID();this.changed();
+  }
   next(){if(!this.canProceed())return;const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
   listen(){
     if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading')return;

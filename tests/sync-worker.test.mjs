@@ -58,9 +58,10 @@ test('every story step reaches the paired TV, while invalid story payloads are r
 
 test('only the TV can report the current reveal, and late phases cannot undo completion',async()=>{
   const c=client(),{tv,ipad}=await pair(c),room=`/api/rooms/${tv.code}`;
-  const story=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
+  const story=revealStoryScene(enterStoryStep({...newStory(),sampleArtwork:true},'story-setting'));
   const value={screen:story.step,name:'Kylie',phase:'setup',handoffId:'',character:null,story};
   await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,value);
+  assert.equal((await(await c.call(`${room}/snapshot`,'GET',tv.readToken)).json()).snapshot.story.sampleArtwork,true);
   const update={reveal:{id:story.revealId,phase:'drawing'}};
   assert.equal((await c.call(`${room}/presence`,'POST',ipad.writeToken,update)).status,403);
   assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,{reveal:{id:'stale',phase:'complete'}})).status,409);

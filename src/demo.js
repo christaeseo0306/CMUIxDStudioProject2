@@ -178,6 +178,10 @@ function render(){
   clearTimeout(screenTimer);clearTimeout(sendTimer);cleanupDrawing();cleanupDrawing=()=>{};currentStroke=null;
   screen=el('section','screen');screen.dataset.screen=state.screen;screen.dataset.nodeId=frames.find(f=>f[0]===state.screen)?.[2]||'';screen.setAttribute('aria-label',frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');stage.replaceChildren(screen,onboardingControls);onboardingControls.hidden=true;state.sent=false;
   $('#screen-picker').value=state.screen;$('#previous-screen').disabled=state.screen==='demo-home';$('#next-screen').disabled=state.screen==='send'||(getStoryStep(state.screen)&&!canAdvanceStory());
+  $('#sample-artwork').textContent=`Sample artwork: ${story.value.sampleArtwork?'On':'Off'}`;
+  $('#sample-artwork').setAttribute('aria-pressed',String(story.value.sampleArtwork===true));
+  $('#sample-artwork').disabled=story.value.mic!=='idle';
+  $('#replay-image').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode!=='scene';
   $('#sample-drawing').hidden=!['draw','drawn'].includes(state.screen);
   $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
   $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
@@ -376,6 +380,8 @@ $('#sample-drawing').addEventListener('click',()=>go('drawn',{sample:true}));
 $('#start-story').addEventListener('click',()=>{story.restart();go('story-choice');$('#demo-controls').open=false;});
 $('#scripted-answer').addEventListener('click',()=>story.fillAnswer());
 $('#reveal-scene').addEventListener('click',()=>story.reveal());
+$('#sample-artwork').addEventListener('click',()=>{story.setSampleArtwork(!story.value.sampleArtwork);if(!getStoryStep(state.screen))render();});
+$('#replay-image').addEventListener('click',()=>story.replayReveal());
 $('#restart-demo').addEventListener('click',()=>message('Start over?','This clears the current drawing and character name. Your AI settings and TV connection will stay saved.','Start over',()=>{story.restart();Object.assign(state,{name:'',strokes:[],redo:[],sample:false,selected:false,sent:false,photo:null,handoffId:'',phase:'setup'});save();go('demo-home');$('#demo-controls').open=false;}));
 window.addEventListener('popstate',()=>{const id=location.hash.slice(1);if(frames.some(f=>f[0]===id))go(id);});
 function resize(){const width=window.visualViewport?.width||innerWidth;const height=window.visualViewport?.height||innerHeight;const scale=Math.min(width/1180,height/820);stage.style.transform=`scale(${scale})`;$('#stage-wrap').style.width=`${1180*scale}px`;$('#stage-wrap').style.height=`${820*scale}px`;$('#demo-viewport').style.minHeight=`${height}px`;}
@@ -392,4 +398,5 @@ voiceToggle.addEventListener('click',()=>{voiceoverEnabled=!voiceoverEnabled;nar
 $('#curio-voice-replay').addEventListener('click',()=>{if(story.value.mic!=='idle')story.typeInstead();narration.replay();});
 document.addEventListener('pointerdown',()=>narration.unlock(),{capture:true});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')narration.unlock();},{capture:true});
+if(new URLSearchParams(location.search).has('sampleArt'))story.setSampleArtwork(new URLSearchParams(location.search).get('sampleArt')==='1');
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

@@ -1,5 +1,6 @@
 @import url('./story-progress.css');
 .story-ipad { color: #1d1d1b; }
+.story-ipad-crayon-border { position: absolute; left: 0; top: -30px; width: 1180px; height: auto; pointer-events: none; user-select: none; }
 .story-choice-bubble { position: absolute; left: 140px; top: 110px; width: 900px; height: 160px; }
 .story-choice-bubble .curio-bubble-text { width: 720px; }
 .story-choice-bubble .curio-bubble-text p { font: 400 56px/.8 var(--font-story); white-space: normal; margin: 0; }
@@ -53,3 +54,5 @@
 
 .story-scene-page { box-shadow: 0 10px 34px rgb(140 110 50 / 12%); }
 .story-crayon-tool { position: absolute; left: 345.6515px; top: 242.92px; width: 1287.037px; height: 723.958px; overflow: visible; pointer-events: none; }
+
+.story-sample-label { position: absolute; right: 260px; top: 178px; margin: 0; color: #65634f; font: 400 24px/30px var(--font-body); }

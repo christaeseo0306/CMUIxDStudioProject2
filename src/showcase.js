@@ -1,3 +1,4 @@
+import { mountRevealPlayground } from './reveal-playground.js';
 import { mountProgressPlayground } from './progress-playground.js';
 import { createButton, createVoiceButton, createButtonArea, createInputField, createCuriousBubble, imageAsset } from './components.js';
 const $ = selector => document.querySelector(selector);
@@ -48,3 +49,5 @@ document.querySelectorAll('.responsive-specimen').forEach(node => observer.obser
 const logo = $('.logo-fit'); new ResizeObserver(entries => { for (const { contentRect } of entries) logo.firstElementChild.style.transform = `scale(${Math.min(1,contentRect.width/505)})`; }).observe(logo);
 
 mountProgressPlayground(document.querySelector('#progress'));
+
+mountRevealPlayground(document.querySelector('#image-reveal'));

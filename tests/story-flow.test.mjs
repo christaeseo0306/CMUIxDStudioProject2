@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newStory, enterStoryStep, getStoryStep, nextStoryStep, revealStoryScene, storyText, isStory, storySteps } from '../src/story-flow.js';
+import { newStory, enterStoryStep, getStoryStep, nextStoryStep, revealStoryScene, storyText, isStory, storySteps, storyScenes, storySceneImage, sampleStoryImage } from '../src/story-flow.js';
 import { StoryController } from '../src/story-controller.js';
 
 test('the full Figma story waits for each answer and each TV reveal, including the retry loop',()=>{
@@ -63,4 +63,22 @@ test('a previous storyline is discarded while the current revision resumes',()=>
   const fresh=new StoryController(options);assert.equal(fresh.value.step,'story-choice');assert.deepEqual(fresh.value.answers,{});
   delete old.revision;assert.equal(new StoryController(options).value.step,'story-choice');
   old.revision=newStory().revision;assert.equal(new StoryController(options).value.step,'story-why');
+});
+
+test('sample artwork is opt-in, preserves final artwork, and follows the session through replay and restart',()=>{
+  const saved=new Map(),storage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)};
+  const options={storage,name:()=> 'Kylie',onChange:()=>{},onNavigate:()=>{}};
+  const controller=new StoryController(options);
+  assert.equal(storySceneImage(storyScenes[0],controller.value),null);
+  controller.setSampleArtwork(true);controller.enter('story-setting');controller.reveal();
+  const first=controller.value.revealId;
+  assert.equal(storySceneImage(storyScenes[0],controller.value),sampleStoryImage);
+  assert.equal(storySceneImage({image:'final.png'},controller.value),'final.png');
+  controller.replayReveal();assert.notEqual(controller.value.revealId,first);
+  const replay=controller.value.revealId;controller.setSampleArtwork(false);
+  assert.notEqual(controller.value.revealId,replay);assert.equal(storySceneImage(storyScenes[0],controller.value),null);
+  controller.setSampleArtwork(true);controller.restart();assert.equal(controller.value.sampleArtwork,true);
+  assert.equal(new StoryController(options).value.sampleArtwork,true);
+  assert.equal(isStory({...newStory(),sampleArtwork:'yes'}),false);
+  assert.ok(storyScenes.every(scene=>scene.image===null));controller.leave();
 });

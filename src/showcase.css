@@ -94,3 +94,11 @@ footer { padding: 24px 48px; border-top: 1px solid var(--border-subtle); color: 
 .progress-reduce { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .progress-reduce input { width: 20px; height: 20px; accent-color: var(--lime-700); }
 @media(max-width: 600px) { .progress-preview { padding: 28px 10px 16px; } .progress-options { gap: 12px; } }
+
+.reveal-specimen { grid-column: 1/-1; }
+.reveal-specimen > p { color: var(--text-secondary); }
+.reveal-preview { position: relative; width: 100%; max-width: min(960px, calc((100svh - 300px) * 1.777778)); min-width: min(100%, 320px); aspect-ratio: 16/9; margin: 24px auto 12px; overflow: hidden; border-radius: 12px; border: 1px solid var(--border-subtle); background: #fffdf8; }
+.reveal-preview > .story-tv { transform-origin: top left; }
+.reveal-specimen .progress-actions { align-items: center; gap: 20px; }
+.reveal-specimen .reveal-replay { background: var(--action-primary); }
+.reveal-status { text-align: center; min-height: 20px; margin-bottom: 16px; }

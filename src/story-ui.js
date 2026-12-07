@@ -1,7 +1,7 @@
 import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
-import { getStoryStep, storyScenes, storyText, nextStoryStep } from './story-flow.js';
+import { getStoryStep, storyScenes, storySceneImage, storyText, nextStoryStep } from './story-flow.js';
 
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 function art(file,w,h,cls){return imageAsset(file,w,h,cls);}
@@ -16,6 +16,7 @@ function overlay(text,{tv=false,onClose}={}){
 }
 export function renderStoryIPad(target,story,name,actions){
   const step=getStoryStep(story.step);target.classList.add('story-ipad');target.dataset.nodeId=step.node;
+  const border=art('c6841.png',1180,885,'story-ipad-crayon-border');border.alt='';border.setAttribute('aria-hidden','true');target.append(border);
   if(step.kind==='choice'){
     const bubble=createCuriousBubble({variant:'long',lines:[storyText('Kylie is ready, how do you want to start your story?',name)]});bubble.classList.add('story-choice-bubble');target.append(bubble);
     const cards=node('div','story-paths');
@@ -99,15 +100,17 @@ export function renderStoryTV(story,name,character,{progressStage,progressMotion
   const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
   const scene=storyScenes[story.tvScene];
   if(scene){
+    const imageFile=storySceneImage(scene,story);
     const progress=createStoryProgress({stage:progressStage??scene.stage,motion:progressMotion});frame.storyProgress=progress;
     frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),progress.element);
     const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
     let image=null;page.append(holes);
-    if(scene.image){image=imageReveal?node('div','story-scene-image'):art(scene.image,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
+    if(imageFile){image=imageReveal?node('div','story-scene-image'):art(imageFile,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
     frame.append(page);
+    if(story.sampleArtwork&&!scene.image)frame.append(node('p','story-sample-label','Sample artwork · animation preview'));
     for(const side of ['left','right','top','bottom'])frame.append(node('div',`story-scene-fade story-fade-${side}`));
     const caption=node('div','story-scene-caption');caption.append(art('1e332.svg',1220,180,'story-caption-paper'),node('p','',storyText(scene.caption,name)));frame.append(caption);
-    if(imageReveal)frame.storyReveal=attachStoryReveal(frame,image,caption,{imageUrl:scene.image?new URL(`../assets/figma/${scene.image}`,import.meta.url).href:null,onPhase:onRevealPhase});
+    if(imageReveal)frame.storyReveal=attachStoryReveal(frame,image,caption,{imageUrl:imageFile?new URL(`../assets/figma/${imageFile}`,import.meta.url).href:null,onPhase:onRevealPhase});
   }else{
     const bg=art('c6841.png',2053,1540,'story-tv-start-background');frame.append(bg);
     if(character){const hero=node('img','story-tv-character');hero.src=character;hero.alt=name||'Your character';frame.append(hero);}

@@ -24,11 +24,15 @@ export const storyScenes = [
   {node:'94:1717',stage:3,image:null,caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
   {node:'94:1763',stage:4,image:null,caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
 ];
+// Opt-in motion sample; the final revised story artwork remains unset.
+export const sampleStoryImage = '52892.png';
+export const storySceneImage = (scene,story={}) => scene.image || (story.sampleArtwork===true?sampleStoryImage:null);
 export const storyText = (text,name='Kylie') => text.replaceAll('Kylie',name.trim()||'Kylie');
 export const getStoryStep = id => storySteps.find(step=>step.id===id);
-export const newStory = () => ({revision:STORY_REVISION,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
+export const newStory = () => ({revision:STORY_REVISION,sampleArtwork:false,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
 export function isStory(value){
   if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>=storyScenes.length)return false;
+  if(value.sampleArtwork!==undefined&&typeof value.sampleArtwork!=='boolean')return false;
   if(value.revision!==undefined&&(typeof value.revision!=='string'||value.revision.length>80))return false;
   if(value.revealId!==undefined&&(typeof value.revealId!=='string'||value.revealId.length>64))return false;
   if(!value.answers||Array.isArray(value.answers)||typeof value.answers!=='object')return false;
