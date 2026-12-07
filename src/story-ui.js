@@ -39,7 +39,7 @@ export function renderStoryIPad(target,story,name,actions){
     const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=2;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
     const status=node('p','story-speech-status');status.setAttribute('role','status');
     target.append(transcript,input,status);target.dataset.questionId=question.id;
-    const area=node('div','story-answer-controls');
+    const area=node('div','story-answer-controls');area.hidden=reveal;
     const spacer=node('span','story-control-spacer');spacer.setAttribute('aria-hidden','true');
     const voice=createVoiceButton({state:reveal?'loading':story.mic,onClick:actions.voice});
     target.storyVoice=voice;
@@ -57,7 +57,6 @@ export function renderStoryIPad(target,story,name,actions){
     const message=ready?(step.id==='story-ending'?'Your story is ready!\nLook at your TV!':'Look at your TV!'):'Look at your TV!\nWe’re creating image for you.';
     const cover=overlay(message);
     cover.setAttribute('aria-busy',String(!ready||actions.canContinueReveal?.()===false));
-    if(!ready){const loading=createVoiceButton({state:'loading'});loading.element.classList.add('story-loading-dots');cover.querySelector('.story-overlay-sheet').append(loading.element);}
     if(ready&&(nextStoryStep(story)!==story.step||step.id==='story-ending')){const next=createNextButton({disabled:actions.canContinueReveal?.()===false,onClick:actions.next});next.classList.add('story-reveal-next');next.setAttribute('aria-label',step.id==='story-ending'?'Open finished storybook':'Continue on iPad');cover.append(next);}
     target.append(cover);
   }

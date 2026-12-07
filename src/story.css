@@ -18,12 +18,12 @@
 .story-answer-controls { position: absolute; left: 437px; top: 620px; width: 306px; height: 160px; display: flex; gap: 1px; align-items: center; }
 .story-control-spacer { width: 72px; height: 72px; flex: none; }
 .story-answer-controls > * { flex-shrink: 0; }
+.story-answer-controls[hidden] { display: none; }
 .story-card-next,.story-reveal-next { position: absolute; left: 1055px; top: 700px; }
 .story-overlay { position: absolute; inset: 0; background: #0000003d; display: grid; place-items: center; z-index: 5; }
 .story-overlay-sheet { position: relative; width: 900px; height: 160px; border: 0; background: none; padding: 0; display: block; color: inherit; }
 .story-overlay-sheet .curio-bubble-text { width: 720px; }
 .story-overlay-sheet .curio-bubble-text p { white-space: normal; }
-.story-loading-dots { position: absolute; left: 50%; top: calc(100% + 24px); transform: translateX(-50%) scale(.65); transform-origin: top center; }
 .story-tv { position: absolute; inset: 0; width: 1920px; height: 1080px; background: #fffdf8; overflow: hidden; }
 .story-tv-start-background { position: absolute; left: -65px; top: -460px; transform: rotate(180deg); }
 .story-tv-sample-character { position: absolute; left: 710px; top: 354px; transform: rotate(17.61deg); }
