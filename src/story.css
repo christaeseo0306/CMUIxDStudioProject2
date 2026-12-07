@@ -50,3 +50,6 @@
 .story-type-instead { position: absolute; left: -167px; top: 43px; width: 200px; height: 74px; background: none; border: 0; color: #4d541f; text-decoration: underline; text-underline-offset: 4px; font: 400 25px/30px var(--font-body); }
 
 .story-tv-scene-background { position: absolute; left: 0; bottom: 0; width: 1920px; height: 1081px; object-fit: cover; opacity: .18; }
+
+.story-scene-page { box-shadow: 0 10px 34px rgb(140 110 50 / 12%); }
+.story-crayon-tool { position: absolute; left: 345.6515px; top: 242.92px; width: 1287.037px; height: 723.958px; overflow: visible; pointer-events: none; }

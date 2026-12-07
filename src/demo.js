@@ -1,3 +1,6 @@
+import { SavedVoiceover } from './voiceover-player.js';
+import { voiceoverCue } from './voiceover-script.js';
+import { voiceoverAssets } from './voiceover-assets.js';
 import { paintDrawing } from './crayon-brush.js';
 import { createButton, createNextButton, createInputField, createCuriousBubble, imageAsset } from './components.js';
 import { figmaAssets } from './figma-assets.js';
@@ -22,6 +25,19 @@ const featureNames = [['recognition','Object recognition'],['cutout','Background
 const blankSettings = () => Object.fromEntries(featureNames.map(([id]) => [id,{mode:'demo',provider:'',model:''}]));
 const state = { screen:'demo-home', name:'', strokes:[], redo:[], sample:false, tool:'orange', selected:false, sent:false, photo:null, cameraMode:'live', handoffId:'', phase:'setup' };
 const camera=new CameraController();
+let revealState={id:'',phase:'complete',room:''},revealTimers=[];
+
+let voiceoverEnabled=true;try{voiceoverEnabled=localStorage.getItem('curio-voiceover')!=='off';}catch{}
+const narration=new SavedVoiceover({enabled:voiceoverEnabled,onStatus:status=>{
+  const messages={ready:'Ready',loading:'Loading Curio’s voice…',playing:'Curio is speaking',muted:'Curio’s voice is off',blocked:'Tap anywhere to enable Curio’s voice',missing:'Voiceover has not been generated for this screen',error:'Voiceover could not play. Tap Replay to try again.'};
+  $('#curio-voice-status').textContent=messages[status]||'';
+}});
+function followNarration(){
+  if(getStoryStep(state.screen)&&story.value.mic!=='idle'){narration.stop();return;}
+  const spokenStory=getStoryStep(state.screen)?.kind==='reveal'&&story.value.tvMode==='scene'&&!['caption','complete'].includes(revealState.phase)?{...story.value,tvMode:'loading'}:story.value;
+  narration.follow(voiceoverCue({screen:state.screen,name:state.name||'Kylie',story:spokenStory}));
+}
+
 let cameraRect={x:350,y:240,width:480,height:400};
 let syncTimer,syncGeneration=0,transitionTimer,transitioning=false,characterCacheKey,characterCache;
 let settings = blankSettings();
@@ -30,6 +46,7 @@ try {
   const saved = JSON.parse(sessionStorage.getItem('curio-character-demo') || 'null');
   if (saved) { state.name = typeof saved.name === 'string' ? saved.name.slice(0,24) : ''; state.sample = saved.sample === true; state.strokes = Array.isArray(saved.strokes) ? saved.strokes : []; state.photo=typeof saved.photo==='string'&&saved.photo.startsWith('data:image/jpeg;base64,')?saved.photo:null; }
 } catch { /* The demo also works without session storage. */ }
+const HANDOFF_LAUNCH_MS=820;
 let screenTimer, sendTimer, currentStroke;
 let cleanupDrawing = () => {};
 const stage = $('#stage');
@@ -45,7 +62,8 @@ function art(file,x,y,width,height,parent=screen,style={}) {
 }
 function layer(x,y,width,height,parent=screen,className='scene-layer') { const n=el('div',className); pos(n,x,y); n.style.width=`${width}px`; n.style.height=`${height}px`; parent.append(n); return n; }
 let screen;
-const story=new StoryController({name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
+const onboardingControls=el('div','onboarding-controls');onboardingControls.hidden=true;
+const story=new StoryController({scriptedSpeech:true,canProceed:()=>canAdvanceStory(),name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
 function button(label,x,y,size='large',variant='primary',action=advance) {
   const b=createButton({label,size,variant,onClick:action}); b.classList.add('scene-button'); pos(b,x,y); screen.append(b); return b;
 }
@@ -69,9 +87,13 @@ function cupPhoto(x,y,width,height,parent=screen){
   const img=el('img','scene-art photo-crop');img.src=state.photo;img.alt='Your captured object';img.width=width;img.height=height;pos(img,x,y);parent.append(img);return img;
 }
 function onboarding(step){
-  textButton('Skip',1056,73,()=>go('intro'));
-  next();
-  art(['706d9.svg','87eb5.svg','c1e43.svg'][step],548,765);
+  onboardingControls.hidden=false;
+  if(!onboardingControls.childElementCount){
+    const skip=textButton('Skip',1056,73,()=>go('intro'));skip.classList.add('onboarding-skip');
+    onboardingControls.append(skip,next());
+  }
+  onboardingControls.querySelector('.onboarding-dots')?.remove();
+  art(['706d9.svg','87eb5.svg','c1e43.svg'][step],548,765,undefined,undefined,onboardingControls).classList.add('onboarding-dots');
 }
 function rotatedRaster(file,x,y,w,h,innerW,innerH,rotation,parent=screen,flipY=false){
   const outer=layer(x,y,w,h,parent); outer.style.display='grid';outer.style.placeItems='center';
@@ -82,9 +104,12 @@ function hero(){
   const outer=el('div','hero-object hero-visual');outer.dataset.artMode='illustrated';const inner=el('div');const image=imageAsset('ca973.png',450.344,413.56);image.alt='Your character in the Curio art style';inner.append(image);outer.append(inner);screen.append(outer);
 }
 function confetti(){
-  const left=layer(58,158,254,550,screen,'confetti-crop');const li=imageAsset('eda77.png',919,550);Object.assign(li.style,{width:'361.69%',left:'0'});left.append(li);
-  const right=layer(840,148,270,539,screen,'confetti-crop confetti-right');const ri=imageAsset('eda77.png',898,539);Object.assign(ri.style,{width:'332.56%',left:'-232.55%'});right.append(ri);
+  const image=el('img','confetti-burst');
+  image.src=new URL('../assets/animations/curio-confetti-burst.gif',import.meta.url).href;
+  image.alt='';image.setAttribute('aria-hidden','true');image.draggable=false;
+  screen.append(image);
 }
+
 const sampleVectors = [
   ['5519d.svg',637.193,475.786],['abd30.svg',651.035,496.494],['29b20.svg',666.644,471.857],['237c9.svg',672.393,484.131],
   ['95436.svg',547.872,479.282],['7ed3a.svg',567.074,493.818],['eee15.svg',541.552,484.438],['519a5.svg',535.663,493.314],
@@ -133,22 +158,28 @@ function message(title,text,label='Okay',action=()=>{}){
   $('#message-action').onclick=()=>{$('#demo-message').close();action();};$('#demo-message').showModal();
 }
 function sendCharacter(){
-  if(state.sent)return;story.restart();state.sent=true;state.phase='departing';state.handoffId=crypto.randomUUID();syncSoon(true);screen.classList.add('sending');announce(`${state.name||'Your character'} is moving up!`);
+  if(state.sent)return;
+  narration.stop();
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:HANDOFF_LAUNCH_MS;
+  screen.style.setProperty('--character-send-duration',`${duration}ms`);screen.classList.remove('swipe-dragging');
+  const button=screen.querySelector('.send-button');if(button)button.disabled=true;
+  story.restart();state.sent=true;state.phase='departing';state.handoffId=crypto.randomUUID();syncSoon(true);screen.classList.add('sending');announce(`${state.name||'Your character'} is moving up!`);
   sendTimer=setTimeout(()=>{
-    // A future TV view can subscribe to this handoff without changing the gesture.
+    // Keep the local event and paired TV in step with the completed launch.
     window.dispatchEvent(new CustomEvent('curio:character-handoff',{detail:{name:state.name,source:'ipad',sample:state.sample,strokes:structuredClone(state.strokes)}}));
     state.phase='arrived';syncSoon(true);
     screenTimer=setTimeout(()=>{if(state.screen==='send')go('story-choice');},1600);
-  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:720);
+  },duration);
 }
 function render(){
   clearTimeout(screenTimer);clearTimeout(sendTimer);cleanupDrawing();cleanupDrawing=()=>{};currentStroke=null;
-  screen=el('section','screen');screen.dataset.screen=state.screen;screen.dataset.nodeId=frames.find(f=>f[0]===state.screen)?.[2]||'';screen.setAttribute('aria-label',frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');stage.replaceChildren(screen);state.sent=false;
+  screen=el('section','screen');screen.dataset.screen=state.screen;screen.dataset.nodeId=frames.find(f=>f[0]===state.screen)?.[2]||'';screen.setAttribute('aria-label',frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');stage.replaceChildren(screen,onboardingControls);onboardingControls.hidden=true;state.sent=false;
   $('#screen-picker').value=state.screen;$('#previous-screen').disabled=state.screen==='demo-home';$('#next-screen').disabled=state.screen==='send'||(getStoryStep(state.screen)&&!canAdvanceStory());
   $('#sample-drawing').hidden=!['draw','drawn'].includes(state.screen);
   $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
   $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
-  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>story.listen(),next:()=>story.next(),refresh:render,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>story.typeInstead(),speechState:()=>({draft:story.draft,message:story.speechMessage})});announce(getStoryStep(state.screen).label);syncSoon();return;}
+  watchStoryReveal();followNarration();
+  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage})});announce(getStoryStep(state.screen).label);syncSoon();return;}
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
@@ -207,11 +238,21 @@ function render(){
     case 'send':{
       hero();bubble(`Swipe ${state.name||'your hero'} up to the TV Screen`,140,80,'long','4c815.svg');
       const b=textButton('',530,630,sendCharacter,'send-button');b.setAttribute('aria-label','Send character up');b.append(imageAsset('484ce.svg',56,56));screen.append(el('p','swipe-label','Swipe up!'));
-      for(const [top,file,opacity]of [[580,'42b34.svg',.2],[604,'42b34.svg',.2],[641.03,'564a8.svg',1]]){const h=layer(606,top,109,109,screen,'swipe-hand');h.style.opacity=opacity;const inner=el('div');inner.append(imageAsset(file,59.3929,64.4001));h.append(inner);}
+      for(const [top,file,gesture]of [[580,'42b34.svg','trail-far'],[604,'42b34.svg','trail-near'],[641.03,'564a8.svg','lead']]){const h=layer(606,top,109,109,screen,'swipe-hand');h.dataset.gesture=gesture;h.setAttribute('aria-hidden','true');const inner=el('div');inner.append(imageAsset(file,59.3929,64.4001));h.append(inner);}
       let start;
-      screen.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;start={x:e.clientX,y:e.clientY};screen.setPointerCapture(e.pointerId);});
-      screen.addEventListener('pointerup',e=>{if(!start)return;const dy=start.y-e.clientY,dx=Math.abs(start.x-e.clientX);if(dy>Math.max(24,screen.getBoundingClientRect().height*.08)&&dy>dx)sendCharacter();start=null;});
-      screen.addEventListener('pointercancel',()=>{start=null;});break;
+      const resetGesture=()=>{start=null;screen.classList.remove('swipe-dragging');for(const property of ['--swipe-x','--swipe-y','--swipe-tilt'])screen.style.removeProperty(property);};
+      const follow=e=>{
+        if(!start||state.sent||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        const scale=screen.getBoundingClientRect().width/1180;
+        const dx=Math.max(-26,Math.min(26,(e.clientX-start.x)/scale*.2));
+        const dy=Math.max(-140,Math.min(0,(e.clientY-start.y)/scale*.55));
+        screen.style.setProperty('--swipe-x',`${dx}px`);screen.style.setProperty('--swipe-y',`${dy}px`);screen.style.setProperty('--swipe-tilt',`${dx*.12}deg`);
+      };
+      screen.addEventListener('pointerdown',e=>{if(state.sent||e.button!==0||e.target.closest('button'))return;e.preventDefault();start={x:e.clientX,y:e.clientY};screen.classList.add('swipe-dragging');screen.setPointerCapture(e.pointerId);});
+      screen.addEventListener('pointermove',follow);
+      screen.addEventListener('pointerup',e=>{if(!start)return;follow(e);const dy=start.y-e.clientY,dx=Math.abs(start.x-e.clientX);if(dy>Math.max(24,screen.getBoundingClientRect().height*.08)&&dy>dx){start=null;sendCharacter();}else resetGesture();});
+      screen.addEventListener('pointercancel',resetGesture);
+      screen.addEventListener('lostpointercapture',()=>{if(start)resetGesture();});break;
     }
   }
   if(state.screen.startsWith('onboarding-'))enableOnboardingSwipe(screen);
@@ -285,13 +326,33 @@ function syncSoon(immediate=false){
   syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
-function canAdvanceStory(){const step=getStoryStep(state.screen);return step.kind!=='choice'&&step.id!=='story-ending'&&(step.kind!=='question'||(!!story.value.answers[step.id]?.trim()&&story.value.mic==='idle'))&&(step.kind!=='reveal'||story.value.tvMode==='scene');}
+function revealCanContinue(){return !story.value.revealId||(revealState.id===story.value.revealId&&revealState.phase==='complete');}
+function setRevealPhase(update){
+  if(!update||update.id!==story.value.revealId||update.id!==revealState.id)return;
+  if(update.phase===revealState.phase)return;revealState.phase=update.phase;
+  const next=screen.querySelector('.story-reveal-next');if(next)next.disabled=!revealCanContinue();
+  $('#next-screen').disabled=!canAdvanceStory();
+  if(getStoryStep(state.screen)?.kind==='reveal'){screen.querySelector('.story-overlay')?.setAttribute('aria-busy',String(!revealCanContinue()));followNarration();}
+  if(update.phase==='complete')session.watchReveal('');
+}
+function watchStoryReveal(){
+  const id=getStoryStep(state.screen)?.kind==='reveal'&&story.value.tvMode==='scene'?story.value.revealId||'':'';
+  const room=session.room?.code||'';
+  if(revealState.id===id&&revealState.room===room)return;
+  for(const timer of revealTimers)clearTimeout(timer);revealTimers=[];
+  revealState={id,room,phase:id?'drawing':'complete'};session.watchReveal(id);
+  if(id&&!room){
+    revealTimers=[setTimeout(()=>setRevealPhase({id,phase:'caption'}),2600),setTimeout(()=>setRevealPhase({id,phase:'complete'}),3200)];
+  }
+}
+function canAdvanceStory(){const step=getStoryStep(state.screen);return step.kind!=='choice'&&step.id!=='story-ending'&&(step.kind!=='question'||(!!story.value.answers[step.id]?.trim()&&story.value.mic==='idle'))&&(step.kind!=='reveal'||(story.value.tvMode==='scene'&&revealCanContinue()));}
 function advance(){if(getStoryStep(state.screen)){story.next();return;}const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);}
 function openSettings(){
   const fields=$('#settings-fields');fields.replaceChildren();$('#settings-feedback').textContent='';
   for(const [id,name]of featureNames){
     const config=settings[id]||blankSettings()[id];const row=el('div','setting-row');const title=el('div','setting-title',name);title.append(el('span','',config.mode==='live'?'Live selected · not connected':'Demo fallback ready'));row.append(title);
-    if(id==='speech'){title.querySelector('span').textContent='Live · browser speech recognition';row.append(el('p','', 'English · live words appear while speaking. The browser manages microphone access.'));fields.append(row);continue;}
+    if(id==='speech'){title.querySelector('span').textContent='Live voice · scripted completion';row.append(el('p','', 'English · live words appear while speaking. Finishing replaces them with the current Wizard of Oz preset answer.'));fields.append(row);continue;}
+    if(id==='voice'){title.querySelector('span').textContent='Saved ElevenLabs voiceovers';row.append(el('p','', 'Curio plays prepared recordings. Use Curio voice and Replay in Demo controls.'));fields.append(row);continue;}
     const modeLabel=el('label','','Mode');const mode=el('select');mode.name=`${id}-mode`;for(const [value,label]of [['demo','Demo fallback'],['live','Live API (later)']]){const o=el('option','',label);o.value=value;mode.append(o);}mode.value=config.mode;modeLabel.append(mode);row.append(modeLabel);
     for(const key of ['provider','model']){const label=el('label','',key==='provider'?'Provider':'Model');const input=el('input');input.name=`${id}-${key}`;input.value=config[key]||'';input.placeholder=key==='provider'?'Provider name':'Model ID';input.maxLength=100;label.append(input);row.append(label);}
     mode.addEventListener('change',()=>{title.querySelector('span').textContent=mode.value==='live'?'Live selected · not connected':'Demo fallback ready';});fields.append(row);
@@ -299,7 +360,7 @@ function openSettings(){
   $('#ai-settings').showModal();
 }
 $('#settings-form').addEventListener('submit',e=>{
-  e.preventDefault();const data=new FormData(e.currentTarget);settings=Object.fromEntries(featureNames.map(([id])=>[id,id==='speech'?{mode:'browser',provider:'Browser speech recognition',model:'en-US'}:{mode:data.get(`${id}-mode`),provider:data.get(`${id}-provider`).trim(),model:data.get(`${id}-model`).trim()}]));
+  e.preventDefault();const data=new FormData(e.currentTarget);settings=Object.fromEntries(featureNames.map(([id])=>[id,id==='voice'?{mode:'recorded',provider:'ElevenLabs',model:voiceoverAssets.model}:id==='speech'?{mode:'browser',provider:'Browser speech recognition',model:'en-US'}:{mode:data.get(`${id}-mode`),provider:data.get(`${id}-provider`).trim(),model:data.get(`${id}-model`).trim()}]));
   try{localStorage.setItem('curio-ai-settings',JSON.stringify(settings));$('#ai-settings').close();announce('AI settings saved on this device.');}catch{$('#settings-feedback').textContent='Settings applied for this visit. This browser could not save them for later.';}
 });
 $('.dialog-close').addEventListener('click',()=>$('#ai-settings').close());
@@ -316,11 +377,16 @@ $('#restart-demo').addEventListener('click',()=>message('Start over?','This clea
 window.addEventListener('popstate',()=>{const id=location.hash.slice(1);if(frames.some(f=>f[0]===id))go(id);});
 function resize(){const width=window.visualViewport?.width||innerWidth;const height=window.visualViewport?.height||innerHeight;const scale=Math.min(width/1180,height/820);stage.style.transform=`scale(${scale})`;$('#stage-wrap').style.width=`${1180*scale}px`;$('#stage-wrap').style.height=`${820*scale}px`;$('#demo-viewport').style.minHeight=`${height}px`;}
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
-const session=new DeviceSession('ipad',()=>{},(status,error)=>{const b=$('#tv-status');b.dataset.status=status;b.textContent={connected:'TV connected',waiting:'Waiting for TV',reconnecting:'TV reconnecting…',ended:'TV not connected'}[status]||'TV not connected';if(error)$('#pairing-feedback').textContent=error;});
+const session=new DeviceSession('ipad',data=>{if(session.room){for(const timer of revealTimers)clearTimeout(timer);revealTimers=[];watchStoryReveal();setRevealPhase(data.reveal);}},(status,error)=>{const b=$('#tv-status');b.dataset.status=status;b.textContent={connected:'TV connected',waiting:'Waiting for TV',reconnecting:'TV reconnecting…',ended:'TV not connected'}[status]||'TV not connected';if(error)$('#pairing-feedback').textContent=error;});
 $('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEventListener('click',pairingDialog);$('#pairing-close').addEventListener('click',()=>$('#tv-pairing').close());
-$('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);$('#tv-pairing').close();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
+$('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);$('#tv-pairing').close();watchStoryReveal();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored)syncSoon(true);});
-window.addEventListener('pagehide',()=>{camera.stop();story.leave();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();});
+window.addEventListener('pagehide',()=>{narration.stop();camera.stop();story.leave();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();});
+const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
+voiceToggle.addEventListener('click',()=>{voiceoverEnabled=!voiceoverEnabled;narration.setEnabled(voiceoverEnabled);voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));try{localStorage.setItem('curio-voiceover',voiceoverEnabled?'on':'off');}catch{}});
+$('#curio-voice-replay').addEventListener('click',()=>{if(story.value.mic!=='idle')story.typeInstead();narration.replay();});
+document.addEventListener('pointerdown',()=>narration.unlock(),{capture:true});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')narration.unlock();},{capture:true});
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

@@ -10,7 +10,7 @@ Work only in this checkout and its `codex/claude-motion-exploration` branch. Ano
 
 Curio helps children aged 7–9 turn a photographed object into a character and build a story. The demo uses an iPad for input/drawing and a laptop-connected TV for the story scene. TV pairing already works through a token-scoped relay.
 
-Story questions, scene images, and captions currently follow a Wizard of Oz script. Audience members will read a prepared script. Voice recognition is real browser speech recognition, displays interim words as they are recognized, and accepts actual speech independently of the sample answer. **Type instead**, to the left of the mic, provides keyboard input. Keep these input behaviors intact.
+Story questions, scene images, and captions currently follow a Wizard of Oz script. Audience members will read a prepared script. Voice recognition is real browser speech recognition and displays literal interim words. The local WOZ prototype now replaces a successful, non-empty completed recording with the preset answer for that question and current character name. Silence or errors do not fill a preset. Keep this completion behavior intact. **Type instead**, to the left of the mic, provides keyboard input. Keep these input behaviors intact.
 
 The visual language is warm paper, watercolor and handmade shapes, Curio lime, Lateef story text, and League Spartan interface text. Motion should make attention shifts and object continuity understandable while feeling playful and calm. Avoid flashing, constant bouncing, oversized zooms, or decorative effects that compete with the child's character and story.
 

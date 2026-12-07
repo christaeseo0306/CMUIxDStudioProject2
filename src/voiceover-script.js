@@ -1,0 +1,38 @@
+import { storySteps, storyScenes } from './story-flow.js';
+
+// Only Curio's lines: never narrate the participant's answers.
+const setup = {
+  'onboarding-find': 'Find something in your room. A toy, a sock, a spoon. Anything!',
+  'onboarding-draw': 'Bring it to life. Add eyes, a smile, a hat.',
+  'onboarding-story': 'Answer questions, build its story. Say anything, your story grows.',
+  'onboarding-book': 'Watch it become a book! Turn the pages and watch it move.',
+  intro: 'Every story needs a hero! Look around. Who could be the main character of your story?',
+  camera: 'Find your main character!',
+  cutout: 'Shall we bring it to life?',
+  draw: 'Add eyes, a smile, a hat.',
+  reveal: 'Say hi to your hero!',
+  name: 'Let’s give it a name!',
+  send: 'Swipe Kylie up to the TV screen.',
+  'story-choice': 'Kylie is ready. How do you want to start your story?',
+  'look-tv': 'Look at your TV!'
+};
+export const voiceoverLines = [
+  ...Object.entries(setup).map(([id,text])=>({id,text})),
+  ...storySteps.filter(step=>step.prompt).map(step=>({id:step.id,text:step.prompt.replaceAll('\n',' ')})),
+  ...storyScenes.map((scene,index)=>({id:`scene-${index}`,text:scene.caption.replaceAll('\n',' ')}))
+];
+export const neutralVoiceoverText = text => text.replaceAll('Kylie’s','your hero’s').replaceAll("Kylie's","your hero's").replaceAll('Kylie','your hero');
+export function voiceoverVariants(){
+  return voiceoverLines.flatMap(line=>line.text.includes('Kylie')?[line,{id:`${line.id}-neutral`,text:neutralVoiceoverText(line.text)}]:[line]);
+}
+export function voiceoverCue({screen,name='',story}){
+  if(screen==='detected')return {key:'camera',id:'camera'};
+  if(screen==='drawn')screen='draw';
+  if(screen==='name-filled')screen='name';
+  const step=storySteps.find(step=>step.id===screen);
+  const id=step?.kind==='reveal'?(story?.tvMode==='scene'?`scene-${step.scene}`:'look-tv'):screen;
+  const line=voiceoverLines.find(line=>line.id===id);
+  if(!line)return null;
+  const neutral=line.text.includes('Kylie')&&name.trim().toLowerCase()!=='kylie';
+  return {key:`${screen}:${id}:${neutral}`,id:`${id}${neutral?'-neutral':''}`};
+}

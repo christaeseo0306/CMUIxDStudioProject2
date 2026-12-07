@@ -3,3 +3,7 @@ node_modules/
 .preview/
 dist/
 sync-server/dist/
+
+.env.local
+
+.env.*.local

@@ -10,6 +10,21 @@
 #tv-connection { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 12px; font-size: 14px; color: #555; z-index: 10; }
 #tv-connection span { margin-right: auto; padding: 8px 12px; border-radius: 999px; background: #fffd; }
 #tv-connection button,#tv-connection a { padding: 8px 12px; border: 1px solid #ddd; border-radius: 999px; background: #fffd; color: inherit; font-size: 14px; text-decoration: none; }
-.tv-arriving { animation: tv-character-enter .85s cubic-bezier(.16,.8,.22,1) both; }
-@keyframes tv-character-enter { from { transform: translateY(900px); } to { transform: translateY(0); } }
+.tv-arriving { transform-origin: 50% 54%; animation: tv-character-enter 1.05s linear both; }
+@keyframes tv-character-enter {
+  0% { transform: translateY(900px) rotate(8deg) scale(.84,1.13); animation-timing-function: cubic-bezier(.16,.8,.22,1); }
+  56% { transform: translateY(-34px) rotate(-4deg) scale(1.02,.98); animation-timing-function: ease-in; }
+  72% { transform: translateY(20px) rotate(2deg) scale(1.08,.91); animation-timing-function: ease-out; }
+  87% { transform: translateY(-8px) rotate(-1deg) scale(.99,1.02); animation-timing-function: ease-in-out; }
+  100% { transform: translateY(0) rotate(0) scale(1); }
+}
 @media(prefers-reduced-motion: reduce) { .tv-arriving { animation: none; } }
+
+.tv-reveal-character { position: absolute; left: 630.003px; top: 289.008px; width: 615.493px; height: 588.925px; display: grid; place-items: center; }
+.tv-reveal-character-art { transform: rotate(17.61deg); }
+.tv-reveal-overlay { position: absolute; inset: 0; background: rgb(0 0 0 / 24%); }
+.tv-reveal-sheet { position: absolute; left: 460px; top: 403px; width: 1000px; height: 274.111px; }
+.tv-reveal-paper { position: absolute; left: -13.89px; top: -8.333px; }
+.tv-reveal-message { position: absolute; left: 959.5px; top: 509px; transform: translateX(-50%); margin: 0; color: #4d541f; font: 600 56px/64px var(--font-body); text-align: center; white-space: nowrap; }
+.tv-handoff-waiting { display: grid; place-items: center; }
+.tv-handoff-waiting p { margin: 0; max-width: 1600px; color: #4d541f; font: 600 56px/64px var(--font-body); text-align: center; }

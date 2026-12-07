@@ -55,3 +55,20 @@ test('every story step reaches the paired TV, while invalid story payloads are r
     assert.equal((await c.call(path,'PUT',ipad.writeToken,{...value,story:{...value.story,...change}})).status,400);
   }
 });
+
+test('only the TV can report the current reveal, and late phases cannot undo completion',async()=>{
+  const c=client(),{tv,ipad}=await pair(c),room=`/api/rooms/${tv.code}`;
+  const story=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
+  const value={screen:story.step,name:'Kylie',phase:'setup',handoffId:'',character:null,story};
+  await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,value);
+  const update={reveal:{id:story.revealId,phase:'drawing'}};
+  assert.equal((await c.call(`${room}/presence`,'POST',ipad.writeToken,update)).status,403);
+  assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,{reveal:{id:'stale',phase:'complete'}})).status,409);
+  assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,update)).status,200);
+  for(const phase of ['complete','caption'])assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,{reveal:{id:story.revealId,phase}})).status,200);
+  const status=await(await c.call(room,'GET',ipad.writeToken)).json();assert.equal(status.reveal.phase,'complete');assert.equal(status.reveal.id,story.revealId);assert.equal(status.tvOnline,true);
+  await c.call(`${room}/presence`,'POST',tv.readToken);assert.equal((await(await c.call(room,'GET',ipad.writeToken)).json()).reveal.phase,'complete');
+  const next=revealStoryScene(enterStoryStep(story,'story-attempt'));await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,{...value,screen:next.step,story:next});
+  assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,update)).status,409);
+  assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,{reveal:{id:next.revealId,phase:'invalid'}})).status,400);
+});

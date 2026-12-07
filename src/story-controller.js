@@ -2,8 +2,8 @@ import { newStory, isStory, getStoryStep, storySteps, storyText, enterStoryStep,
 import { LiveSpeechRecognition } from './speech-recognition.js';
 
 export class StoryController {
-  constructor({onChange,onNavigate,name,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
-    this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.storage=storage;this.value=newStory();
+  constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
+    this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.canProceed=canProceed;this.scriptedSpeech=scriptedSpeech;this.storage=storage;this.value=newStory();
     try{const saved=JSON.parse(storage.getItem('curio-story-demo'));if(isStory(saved))this.value={...saved,mic:'idle'};}catch{}
     this.draft=null;this.speechMessage='';
     this.speech=speechFactory({onTranscript:result=>this.transcript(result.text),onEnd:text=>this.finishSpeech(text),onError:(message,text)=>this.finishSpeech(text,message)});
@@ -21,11 +21,11 @@ export class StoryController {
   }
   leave(){this.cancel();this.draft=null;this.speechMessage='';this.value.mic='idle';this.save();}
   restart(){this.cancel();this.draft=null;this.speechMessage='';this.value=newStory();this.save();}
-  next(){const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
+  next(){if(!this.canProceed())return;const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
   listen(){
     if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading')return;
     if(this.value.mic==='listening'){this.value.mic='loading';this.speechMessage='Finishing…';this.changed();this.speech.stop();return;}
-    this.cancel();this.prefix=(this.value.answers[this.value.step]||'').trim();this.draft=this.prefix;this.speechMessage='Listening… tap the mic when you’re done.';this.value.mic='listening';this.changed();this.speech.start();
+    this.cancel();this.previousAnswer=(this.value.answers[this.value.step]||'').trim();this.prefix=this.scriptedSpeech?'':this.previousAnswer;this.draft=this.prefix;this.speechMessage='Listening… tap the mic when you’re done.';this.value.mic='listening';this.changed();this.speech.start();
   }
   transcript(text){
     if(!['listening','loading'].includes(this.value.mic))return;
@@ -35,9 +35,13 @@ export class StoryController {
   }
   finishSpeech(text='',error=''){
     if(!['listening','loading'].includes(this.value.mic))return;
-    const answer=[this.prefix,text||''].filter(Boolean).join(' ').trim();
+    const spoken=text.trim(),step=getStoryStep(this.value.step);
+    const transcript=[this.prefix,spoken].filter(Boolean).join(' ').trim();
+    // Keep interim speech literal; only a successful completion follows the WOZ script.
+    const preset=this.scriptedSpeech&&!error&&spoken&&step?.kind==='question'?storyText(step.answer,this.name()):null;
+    const answer=preset??(transcript||this.previousAnswer||'');
     this.draft=null;this.value.answers[this.value.step]=answer.slice(0,300);this.value.mic='idle';
-    this.speechMessage=answer.length>300?'Answer limit reached (300 characters). Review or edit your answer.':error||(!answer?'I didn’t hear any words. Tap the microphone and try again.':'Review your words, then tap Next.');
+    this.speechMessage=error||(!spoken?'I didn’t hear any words. Tap the microphone and try again.':answer.length>300?'Answer limit reached (300 characters). Review or edit your answer.':'Review your answer, then tap Next.');
     this.changed();
   }
   editAnswer(text){

@@ -1,7 +1,7 @@
 const STORY_STAGES=['story-choice','story-intro','story-see','story-why','story-setting','story-action','story-boat','story-attempt','story-uh-oh','story-wave','story-setback','story-retry','story-reach','story-result','story-ending'];
 const STORY_QUESTIONS=['story-see','story-why','story-action','story-boat','story-retry','story-result'];
 function isStory(value){
-  return value&&STORY_STAGES.includes(value.step)&&['idle','listening','loading'].includes(value.mic)&&['ipad','question','loading','scene'].includes(value.tvMode)&&Number.isInteger(value.tvScene)&&value.tvScene>=-1&&value.tvScene<5&&value.answers&&typeof value.answers==='object'&&!Array.isArray(value.answers)&&Object.entries(value.answers).every(([id,text])=>STORY_QUESTIONS.includes(id)&&typeof text==='string'&&text.length<=300);
+  return value&&(value.revealId===undefined||(typeof value.revealId==='string'&&value.revealId.length<=64))&&STORY_STAGES.includes(value.step)&&['idle','listening','loading'].includes(value.mic)&&['ipad','question','loading','scene'].includes(value.tvMode)&&Number.isInteger(value.tvScene)&&value.tvScene>=-1&&value.tvScene<5&&value.answers&&typeof value.answers==='object'&&!Array.isArray(value.answers)&&Object.entries(value.answers).every(([id,text])=>STORY_QUESTIONS.includes(id)&&typeof text==='string'&&text.length<=300);
 }
 const FRONTEND = 'https://curio-design-system.zippycup4096.chatgpt.site';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -40,6 +40,20 @@ function validateSnapshot(value) {
   if(!value.screen.startsWith('story-')&&value.story!==undefined)return false;
   return typeof value.handoffId==='string'&&value.handoffId.length<=64;
 }
+async function readPresence(bucket,code){
+  const object=await bucket.get(`rooms/${code}/presence`);if(!object)return {seen:0,reveal:null,etag:null};
+  try{const value=JSON.parse(await object.text());return typeof value==='number'?{seen:value,reveal:null,etag:object.etag}:{...value,etag:object.etag};}catch{return {seen:0,reveal:null,etag:object.etag};}
+}
+async function recordPresence(bucket,code,reveal){
+  const ranks={error:-1,drawing:0,caption:1,complete:2};
+  for(let i=0;i<4;i++){
+    const previous=await readPresence(bucket,code);
+    const latest=reveal&&!(previous.reveal?.id===reveal.id&&ranks[previous.reveal.phase]>ranks[reveal.phase])?reveal:previous.reveal;
+    const result=await bucket.put(`rooms/${code}/presence`,JSON.stringify({seen:Date.now(),reveal:latest}),{onlyIf:previous.etag?{etagMatches:previous.etag}:{etagDoesNotMatch:'*'}});
+    if(result)return true;
+  }
+  return false;
+}
 export default {
   async fetch(request,env) {
     const url=new URL(request.url);
@@ -76,11 +90,19 @@ export default {
       if(route==='presence'&&request.method==='POST'){
         const digest=await hash(request.headers.get('Authorization').replace(/^Bearer /,''));
         if(digest!==room.readerHash)return response(request,{error:'TV access required.'},403);
-        await env.SESSIONS.put(`rooms/${code}/presence`,String(Date.now()));return response(request,{paired:!!room.writerHash});
+        const update=request.body?await body(request):{};
+        const reveal=update.reveal;
+        if(reveal!==undefined){
+          if(!reveal||typeof reveal.id!=='string'||!reveal.id||reveal.id.length>64||!['drawing','caption','complete','error'].includes(reveal.phase))return response(request,{error:'Invalid reveal update.'},400);
+          const snapshot=await env.SESSIONS.get(`rooms/${code}/snapshot`);const value=snapshot?await snapshot.json():null;
+          if(value?.snapshot?.story?.revealId!==reveal.id||value.snapshot.story.tvMode!=='scene')return response(request,{error:'This reveal is no longer active.'},409);
+        }
+        if(!await recordPresence(env.SESSIONS,code,reveal))return response(request,{error:'Please retry the TV update.'},503);
+        return response(request,{paired:!!room.writerHash});
       }
       if(!route&&request.method==='GET'){
-        const presence=await env.SESSIONS.get(`rooms/${code}/presence`);const seen=presence?Number(await presence.text()):0;
-        return response(request,{paired:!!room.writerHash,tvOnline:Date.now()-seen<15000,expires:room.expires});
+        const presence=await readPresence(env.SESSIONS,code);
+        return response(request,{paired:!!room.writerHash,tvOnline:Date.now()-presence.seen<15000,expires:room.expires,reveal:presence.reveal});
       }
       if(route==='snapshot'&&request.method==='PUT'){
         if(!await authorized(request,room,true))return response(request,{error:'iPad access required.'},403);

@@ -46,3 +46,13 @@ test('leaving a question cancels a late scripted answer; reload resumes the reve
   const restored=new StoryController(options);restored.enter('story-setting',{resume:true});
   assert.equal(restored.value.tvMode,'scene');assert.equal(restored.value.tvScene,0);
 });
+
+test('a reveal has a unique stable ID and the next question waits for the TV completion gate',()=>{
+  let story=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
+  const id=story.revealId;assert.ok(id);assert.equal(revealStoryScene(story).revealId,id);
+  story=revealStoryScene(enterStoryStep(story,'story-setting'));assert.notEqual(story.revealId,id);
+  let ready=false;const navigation=[];
+  const controller=new StoryController({name:()=> 'Kylie',storage:{getItem:()=>null,setItem:()=>{}},onChange:()=>{},onNavigate:id=>navigation.push(id),canProceed:()=>ready});
+  controller.enter('story-setting');controller.reveal();controller.next();assert.deepEqual(navigation,[]);
+  ready=true;controller.next();assert.deepEqual(navigation,['story-action']);controller.leave();
+});

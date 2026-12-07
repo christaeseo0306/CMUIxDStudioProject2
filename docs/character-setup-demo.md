@@ -46,3 +46,21 @@ Reduced-motion users receive an immediate exit instead of the movement animation
 After completing the drawing, the reveal/name/send screens now use the existing Curio-style illustrated cup (`ca973.png`). The TV receives the same illustration on handoff. Raw photo/strokes remain available when returning to drawing. The replacement is scripted for the demo and does not call an image-generation API.
 
 TV waits on the supplied “Look at your iPad!” card during reveal/naming/send until the character arrives. Crayon selection/deselection uses a subtle spring motion, and hand-drawn crayon strokes have deterministic grain; pencil remains solid. Reduced motion is supported. These updates have been verified locally and are not published, per the user's latest instruction.
+
+### Character reveal confetti asset (local only)
+
+The reveal now uses the supplied transparent `assets/animations/curio-confetti-burst.gif` in place of the two static confetti crops and their CSS pop animation. The full GIF surrounds the illustrated character, with the prompt above it. Decorative confetti is hidden when reduced motion is requested. The local preview server serves GIF files as `image/gif`, and the build includes the original animation. This change has not been published.
+
+### TV reveal and swipe waiting (local only)
+
+- On iPad character reveal, the TV matches Figma `89:2759`: bottom crayon background, illustrated cup, 24% dim overlay, and the original `693c1.svg` paper with “Look at your iPad!”. Naming still uses the existing character-free waiting screen.
+- On the iPad swipe-up screen, the TV has a plain cream background with only “Waiting for [character name] to come up”. The character remains hidden while departing and enters from below when the handoff arrives.
+- Verified both TV layouts through a paired local iPad preview and an actual upward swipe. These changes have not been published.
+
+### Swipe guidance and handoff motion (local only)
+
+The up arrow bounces and the hand demonstrates a repeating upward swipe with fading trails. During a drag, the character follows upward with a slight tilt; short or canceled gestures settle back without sending. A confirmed swipe triggers an 820 ms wind-up and accelerating exit, followed by a 1.05 s TV entrance with overshoot and a soft bounce. The arrow remains a keyboard-accessible send alternative and is disabled once sending starts. Reduced motion keeps static guidance and an immediate handoff. Browser selection is suppressed within the swipe screen. Verified a short gesture, upward swipe, TV entrance, and transition into story choice through paired local previews; physical iPad testing is still needed.
+
+### Fixed onboarding controls
+
+Skip, the Next arrow, and the pagination dots are in a shared layer above the sliding onboarding content. Their positions stay fixed in either swipe direction; the pagination artwork updates to the active slide. The final book introduction retains its existing call to action.

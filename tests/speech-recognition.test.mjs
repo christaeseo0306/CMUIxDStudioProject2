@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LiveSpeechRecognition } from '../src/speech-recognition.js';
 import { StoryController } from '../src/story-controller.js';
-import { nextStoryStep } from '../src/story-flow.js';
+import { nextStoryStep, storySteps, storyText } from '../src/story-flow.js';
 
 class Recognition {
   static instances=[];
@@ -15,10 +15,10 @@ class Recognition {
   error(error){this.onerror?.({error});}
 }
 const latest=()=>Recognition.instances.at(-1);
-function controller(){
+function controller({scriptedSpeech=false,name='Kylie'}={}){
   const saved=new Map(),storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)};
   const changes=[],navigation=[];
-  const value=new StoryController({storage,name:()=> 'Kylie',onChange:kind=>changes.push(kind),onNavigate:id=>navigation.push(id),speechFactory:callbacks=>new LiveSpeechRecognition({...callbacks,Recognition})});
+  const value=new StoryController({storage,scriptedSpeech,name:()=>name,onChange:kind=>changes.push(kind),onNavigate:id=>navigation.push(id),speechFactory:callbacks=>new LiveSpeechRecognition({...callbacks,Recognition})});
   value.enter('story-see');return {value,saved,changes,navigation};
 }
 test('interim words appear immediately, are replaced by revisions, and combine with final segments without duplication',()=>{
@@ -64,4 +64,40 @@ test('Type instead retains partial words, stops the microphone, and supports an 
 test('a second microphone session appends new words, and navigation discards late speech',()=>{
   const {value}=controller();value.listen();latest().result(['she',true]);latest().end();value.listen();latest().result(['was playing']);assert.equal(value.draft,'she was playing');
   const late=latest().onresult;value.enter('story-why');late({results:[[{transcript:'wrong'}]]});assert.equal(value.value.answers['story-why'],undefined);assert.equal(value.draft,null);
+});
+
+test('WOZ keeps words literal until completion, then uses the preset for each question and current character name',()=>{
+  const {value,saved}=controller({scriptedSpeech:true,name:'Milo'});
+  for(const step of storySteps.filter(step=>step.kind==='question')){
+    value.enter(step.id);value.listen();const engine=latest();
+    engine.result(['she']);assert.equal(value.draft,'she');assert.equal(value.value.answers[step.id],undefined);
+    engine.result(['she likes the moon',true]);assert.equal(value.draft,'she likes the moon');
+    assert.equal(value.value.answers[step.id],undefined);
+    value.listen();assert.equal(value.value.mic,'loading');assert.equal(engine.stopped,true);
+    engine.end();
+    assert.equal(value.value.mic,'idle');assert.equal(value.draft,null);
+    assert.equal(value.value.answers[step.id],storyText(step.answer,'Milo'));
+    assert.equal(JSON.parse(saved.get('curio-story-demo')).answers[step.id],storyText(step.answer,'Milo'));
+    assert.notEqual(nextStoryStep(value.value),step.id);value.cancel();
+  }
+});
+test('WOZ also maps a natural speech stop, and rerecording starts with fresh live words',()=>{
+  const {value}=controller({scriptedSpeech:true});value.enter('story-why');value.listen();latest().result(['she']);latest().end();
+  assert.equal(value.value.answers['story-why'],'She was playing around next to the flood');
+  value.listen();assert.equal(value.draft,'');latest().result(['she is here']);assert.equal(value.draft,'she is here');latest().end();
+  assert.equal(value.value.answers['story-why'],'She was playing around next to the flood');
+});
+test('WOZ silence and microphone errors never fill a preset answer',()=>{
+  const {value}=controller({scriptedSpeech:true});value.listen();latest().end();
+  assert.equal(value.value.answers['story-see'],'');assert.match(value.speechMessage,/didn’t hear/);assert.equal(nextStoryStep(value.value),'story-see');
+  value.listen();latest().error('not-allowed');assert.equal(value.value.answers['story-see'],'');assert.match(value.speechMessage,/blocked/);
+  value.listen();latest().result(['partial words']);latest().error('network');assert.equal(value.value.answers['story-see'],'partial words');assert.match(value.speechMessage,/connection/);
+  value.editAnswer('Keep this answer');value.listen();latest().end();assert.equal(value.value.answers['story-see'],'Keep this answer');
+});
+test('WOZ Type instead preserves the live draft and typing stays editable; canceled speech cannot fill another question',()=>{
+  const {value}=controller({scriptedSpeech:true});value.listen();const engine=latest();engine.result(['she']);const late=engine.onend;
+  value.typeInstead();value.editAnswer('My own typed answer');late();
+  assert.equal(value.value.answers['story-see'],'My own typed answer');
+  value.listen();latest().result(['unrelated']);const afterNavigation=latest().onend;
+  value.enter('story-why');afterNavigation();assert.equal(value.value.answers['story-why'],undefined);assert.equal(value.value.answers['story-see'],'My own typed answer');
 });

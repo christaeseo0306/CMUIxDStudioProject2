@@ -1,3 +1,4 @@
+import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
 import { getStoryStep, storyScenes, storyText, nextStoryStep } from './story-flow.js';
@@ -53,9 +54,9 @@ export function renderStoryIPad(target,story,name,actions){
   if(reveal){
     const ready=story.tvMode==='scene';
     const cover=overlay(ready?'Look at your TV!':'Look at your TV!\nWe’re creating image for you.');
-    cover.setAttribute('aria-busy',String(!ready));
+    cover.setAttribute('aria-busy',String(!ready||actions.canContinueReveal?.()===false));
     if(!ready){const loading=createVoiceButton({state:'loading'});loading.element.classList.add('story-loading-dots');cover.querySelector('.story-overlay-sheet').append(loading.element);}
-    if(ready&&nextStoryStep(story)!==story.step){const next=createNextButton({onClick:actions.next});next.classList.add('story-reveal-next');next.setAttribute('aria-label','Continue on iPad');cover.append(next);}
+    if(ready&&nextStoryStep(story)!==story.step){const next=createNextButton({disabled:actions.canContinueReveal?.()===false,onClick:actions.next});next.classList.add('story-reveal-next');next.setAttribute('aria-label','Continue on iPad');cover.append(next);}
     if(ready&&step.id==='story-ending')cover.querySelector('p').textContent='Your story is ready!\nLook at your TV!';
     target.append(cover);
   }
@@ -76,22 +77,38 @@ export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
 }
 
+export function renderTVCharacterReveal(){
+  const frame=node('div','story-tv tv-character-reveal');frame.dataset.nodeId='89:2759';frame.dataset.state='character-reveal';
+  frame.append(art('c6841.png',2053,1540,'story-tv-start-background'));
+  const hero=node('div','tv-reveal-character');
+  const image=art('ca973.png',500,459.14,'tv-reveal-character-art');image.style.height='459.14px';image.alt='Your character in the Curio art style';hero.append(image);frame.append(hero);
+  const cover=node('div','tv-reveal-overlay'),sheet=node('div','tv-reveal-sheet');
+  const paper=art('693c1.svg',1027.78,301.889,'tv-reveal-paper');paper.removeAttribute('width');paper.removeAttribute('height');sheet.append(paper);
+  cover.append(sheet,node('p','tv-reveal-message','Look at your iPad!'));frame.append(cover);
+  return frame;
+}
+export function renderTVHandoffWaiting(name){
+  const frame=node('div','story-tv tv-handoff-waiting');frame.dataset.state='handoff-waiting';
+  frame.append(node('p','',`Waiting for ${name||'your character'} to come up`));
+  return frame;
+}
 export function renderTVSetupWaiting(){
   const frame=node('div','story-tv');frame.dataset.nodeId='456:8571';frame.dataset.state='character-setup-waiting';
   frame.append(art('c6841.png',2053,1540,'story-tv-start-background'),overlay('Look at your iPad!',{tv:true}));
   return frame;
 }
-export function renderStoryTV(story,name,character,{progressStage,progressMotion=false}={}){
+export function renderStoryTV(story,name,character,{progressStage,progressMotion=false,imageReveal=false,onRevealPhase}={}){
   const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
   const scene=storyScenes[story.tvScene];
   if(scene){
     const progress=createStoryProgress({stage:progressStage??scene.stage,motion:progressMotion});frame.storyProgress=progress;
     frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'),progress.element);
     const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
-    const image=art(scene.image,1287.037,723.958,'story-scene-image');image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';
+    const image=imageReveal?node('div','story-scene-image'):art(scene.image,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';
     page.append(holes,image);frame.append(page);
     for(const side of ['left','right','top','bottom'])frame.append(node('div',`story-scene-fade story-fade-${side}`));
     const caption=node('div','story-scene-caption');caption.append(art('1e332.svg',1220,180,'story-caption-paper'),node('p','',storyText(scene.caption,name)));frame.append(caption);
+    if(imageReveal)frame.storyReveal=attachStoryReveal(frame,image,caption,{imageUrl:new URL(`../assets/figma/${scene.image}`,import.meta.url).href,onPhase:onRevealPhase});
   }else{
     const bg=art('c6841.png',2053,1540,'story-tv-start-background');frame.append(bg);
     if(character){const hero=node('img','story-tv-character');hero.src=character;hero.alt=name||'Your character';frame.append(hero);}
