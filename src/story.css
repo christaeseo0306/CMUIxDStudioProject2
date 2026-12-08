@@ -23,14 +23,14 @@
 .story-answer-controls[hidden] { display: none; }
 .story-card-next,.story-reveal-next { position: absolute; left: 1055px; top: 700px; }
 .story-overlay { position: absolute; inset: 0; background: #0000003d; display: grid; place-items: center; z-index: 5; }
-.story-overlay-sheet { position: relative; width: 900px; height: 160px; border: 0; background: none; padding: 0; display: block; color: inherit; }
-.story-overlay-sheet .curio-bubble-text { width: 720px; }
+.story-overlay-sheet { position: relative; width: 720px; height: 205px; border: 0; background: none; padding: 0; display: block; color: inherit; }
+.story-overlay-sheet .curio-bubble-text { width: 620px; }
 .story-overlay-sheet .curio-bubble-text p { white-space: normal; }
 .story-tv { position: absolute; inset: 0; width: 1920px; height: 1080px; background: #fffdf8; overflow: hidden; }
 .story-tv-start-background { position: absolute; left: -65px; top: -460px; transform: rotate(180deg); }
 .story-tv-sample-character { position: absolute; left: 710px; top: 354px; transform: rotate(17.61deg); }
 .story-tv-character { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: contain; }
-.story-tv-overlay .story-overlay-sheet { width: 1260px; height: 224px; }
+.story-tv-overlay .story-overlay-sheet { width: 1008px; height: 287px; }
 .story-tv-overlay .story-overlay-sheet > .curio-bubble { transform: scale(1.4); transform-origin: top left; }
 .story-scene-page { position: absolute; left: 260px; top: 220px; width: 1400px; height: 760px; background: #fff5e4; }
 .story-scene-image { position: absolute; left: 85.6515px; top: 22.92px; width: 1287.037px; height: 723.958px; object-fit: cover; }

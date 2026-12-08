@@ -43,14 +43,22 @@
 .curio-input { width: calc(100% - 64px); margin: 0 32px; height: 96px; padding: 0 12px; border: 0; background: transparent; position: relative; font: 400 48px/normal var(--font-story); text-align: center; color: #4d541f; }
 .curio-input::placeholder { color: #4d541f; opacity: .8; }
 .curio-input-with-next { width: 596px; } .curio-input-with-next .curio-input-paper { width: 480px; }
-.curio-bubble { position: relative; width: 720px; height: 160px; display: flex; align-items: center; justify-content: center; }
+.curio-bubble { position: relative; isolation: isolate; width: 720px; height: 160px; display: flex; align-items: center; justify-content: center; }
 .curio-bubble-long { width: 900px; }
-.curio-bubble-shape { position: absolute; left: -10px; top: -6px; pointer-events: none; }
-.curio-bubble-text { position: relative; text-align: center; font: 400 56px/.8 var(--font-story); color: #000; }
+.curio-bubble-shape { position: absolute; z-index: 0; left: -10px; top: -6px; pointer-events: none; }
+.curio-bubble-text { position: relative; z-index: 1; text-align: center; font: 400 56px/.8 var(--font-story); color: #000; }
 .curio-bubble-text p { margin: 0; white-space: nowrap; }
 .curio-bubble-long .curio-bubble-text { max-width: 720px; }
 .curio-bubble,.story-prompt,.scene-bubble,.camera-bubble,.tv-handoff-heading { transform-origin: center; animation: curio-bubble-pop 560ms ease-out both; }
 .bubble-no-enter { animation: none !important; }
+.curio-bubble:not([data-paper-state="ready"]) { visibility: hidden; animation: none; }
+.curio-cloud { height: 205px; opacity: 0; animation: none; }
+.curio-cloud .curio-bubble-text { max-width: 620px; }
+.curio-cloud-paper { position: absolute; z-index: 0; left: -10px; top: -6px; overflow: visible; pointer-events: none; }
+.cloud-overlay { background: transparent !important; }
+.cloud-scrim { position: absolute; inset: 0; background: #0009; opacity: 0; pointer-events: none; }
+.bubble-text-line { display: block; }
+.story-prompt[data-motion="a7"] { animation: none; }
 @keyframes curio-bubble-pop {
   0% { opacity: 0; scale: .78; translate: 0 12px; }
   55% { opacity: 1; scale: 1.045; translate: 0 -3px; }

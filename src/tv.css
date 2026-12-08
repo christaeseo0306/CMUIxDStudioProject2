@@ -38,3 +38,5 @@
 .tv-handoff-heading { position: absolute; left: 460px; top: 122px; width: 1000px; height: 274.111px; display: grid; place-items: center; }
 .tv-handoff-bubble { width: 1027.78px; height: 301.889px; position: absolute; left: -13.89px; top: -8.33px; }
 .tv-handoff-heading h1 { position: relative; max-width: 920px; margin: 0; color: #4d541f; text-align: center; font: 600 56px/64px var(--font-body); overflow-wrap: anywhere; }
+
+#tv-connection #tv-voice-status { margin-right: 0; }

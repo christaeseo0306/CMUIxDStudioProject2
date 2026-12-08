@@ -31,7 +31,7 @@ export function updateBookNarration(target,{complete,status}){
   const revealing=status==='revealing';target.classList.toggle('book-is-revealing',revealing);
   let attention=target.querySelector('.tv-attention');
   if(revealing&&!attention){attention=createTVAttention();attention.dataset.nodeId='548:6129';target.append(attention);}
-  else if(!revealing)attention?.remove();
+  else if(!revealing){attention?.bubbleMotion?.destroy();attention?.remove();}
   for(const child of target.children)if(!child.classList.contains('tv-attention'))child.inert=revealing;
   const messages={revealing:'Look at your TV. Your book is coming!',loading:'Loading Curio’s voice…',playing:'Curio is reading this page…',blocked:'Tap Play voiceover to begin.',muted:'Tap Play voiceover to turn Curio’s voice on.',error:'The voiceover could not play. Tap Play voiceover to try again.',missing:'The voiceover could not load. Tap Play voiceover to try again.',ready:'Tap Play voiceover to read this page.'};
   target.querySelector('.book-narration-status').textContent=complete?'Finished reading. You can turn the page.':messages[status]||messages.ready;

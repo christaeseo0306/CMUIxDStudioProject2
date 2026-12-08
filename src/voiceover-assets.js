@@ -164,12 +164,12 @@ export const voiceoverAssets = {
       "file": "scene-2-neutral-91606861414e80dc.mp3"
     },
     "scene-3": {
-      "text": "Safe at last! Kylie and her friend returned home together.",
-      "file": "scene-3-48d5ef1c8c947a79.mp3"
+      "text": "Safe at last, Kylie jumped for joy. “I did it!” she cheered.",
+      "file": "scene-3-692224aba3fd1df6.mp3"
     },
     "scene-3-neutral": {
-      "text": "Safe at last! your hero and her friend returned home together.",
-      "file": "scene-3-neutral-0711297fd91c883d.mp3"
+      "text": "Safe at last, your hero jumped for joy. “I did it!” she cheered.",
+      "file": "scene-3-neutral-6d4d463e04fbfde9.mp3"
     },
     "book-cover": {
       "text": "Kylie and the Kitchen Sea",

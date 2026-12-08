@@ -1,4 +1,4 @@
-import { SavedVoiceover } from './voiceover-player.js';
+import { RoutedVoiceover } from './routed-voiceover.js';
 import { voiceoverCue } from './voiceover-script.js';
 import { voiceoverAssets } from './voiceover-assets.js';
 import { paintDrawing } from './crayon-brush.js';
@@ -34,11 +34,11 @@ let revealState={id:'',phase:'complete',room:''},revealTimers=[];
 let bookReadKey='',bookReadComplete=false,narrationStatus='ready';
 let celebrationKey='',celebrationComplete=true;
 let voiceoverEnabled=true;try{voiceoverEnabled=localStorage.getItem('curio-voiceover')!=='off';}catch{}
-const narration=new SavedVoiceover({enabled:voiceoverEnabled,onComplete:cue=>{if(cue.key===celebrationKey){celebrationComplete=true;followNarration();}if(cue.key===bookReadKey){bookReadComplete=true;refreshBookVoice();}},onStatus:status=>{
+const narration=new RoutedVoiceover({enabled:voiceoverEnabled,onCommand:()=>syncSoon(true),onComplete:cue=>{if(cue.key===celebrationKey){celebrationComplete=true;followNarration();}if(cue.key===bookReadKey){bookReadComplete=true;refreshBookVoice();}},onStatus:status=>{
   if(narration?.cue?.key===celebrationKey&&['error','missing','muted','blocked'].includes(status))celebrationComplete=true;
   narrationStatus=status;if(['loading','playing'].includes(status)&&narration.key===bookReadKey)bookReadComplete=false;
   $('#curio-voice-status').dataset.cue=narration.cue?.id||'';
-  const messages={ready:'Ready',loading:'Loading Curio’s voice…',playing:'Curio is speaking',muted:'Curio’s voice is off',blocked:'Tap anywhere to enable Curio’s voice',missing:'Voiceover has not been generated for this screen',error:'Voiceover could not play. Tap Replay to try again.'};
+  const messages={ready:'Ready',loading:'Loading Curio’s voice…',playing:'Curio is speaking',muted:'Curio’s voice is off',blocked:narration.remote?'Click Enable TV sound on the laptop':'Tap anywhere to enable Curio’s voice',missing:'Voiceover has not been generated for this screen',error:'Voiceover could not play. Tap Replay to try again.'};
   $('#curio-voice-status').textContent=messages[status]||'';refreshBookVoice();
 }});
 function followNarration(){
@@ -110,8 +110,7 @@ function next(x=1079.2,y=700,{disabled=false,onClick=advance}={}) { const b=crea
 function heading(title,subtitle) { const h=el('h1','scene-heading',title); screen.append(h); if(subtitle) screen.append(el('p','scene-subtitle',subtitle)); }
 function homeIndicator() { screen.append(el('div','home-indicator')); }
 function bubble(text,x=230,y=80,variant='default',asset) {
-  const b=createCuriousBubble({variant,lines:[text]}); b.classList.add('scene-bubble'); pos(b,x,y);
-  if(asset){const old=b.querySelector('img'); const m=figmaAssets[asset];old.replaceWith(imageAsset(asset,m.width,m.height,'curio-bubble-shape'));}
+  const b=createCuriousBubble({variant,lines:[text],asset}); b.classList.add('scene-bubble'); pos(b,x,y);
   screen.append(b); return b;
 }
 function cameraBubble(text,x=275,y=36,small=false) {
@@ -366,7 +365,7 @@ async function characterImage(){
 }
 function syncSoon(immediate=false){
   clearTimeout(syncTimer);if(!session?.room)return;const generation=++syncGeneration;
-  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
+  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,voice:narration.command,...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
 function revealCanContinue(){return !story.value.revealId||(revealState.id===story.value.revealId&&revealState.phase==='complete');}
@@ -430,13 +429,13 @@ $('#restart-demo').addEventListener('click',()=>message('Start over?','This clea
 window.addEventListener('popstate',()=>{const id=location.hash.slice(1);if(frames.some(f=>f[0]===id))go(id);});
 function resize(){const width=window.visualViewport?.width||innerWidth;const height=window.visualViewport?.height||innerHeight;const scale=Math.min(width/1180,height/820);stage.style.transform=`scale(${scale})`;$('#stage-wrap').style.width=`${1180*scale}px`;$('#stage-wrap').style.height=`${820*scale}px`;$('#demo-viewport').style.minHeight=`${height}px`;}
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);resize();
-const session=new DeviceSession('ipad',data=>{if(session.room){for(const timer of revealTimers)clearTimeout(timer);revealTimers=[];watchStoryReveal();setRevealPhase(data.reveal);}},(status,error)=>{const b=$('#tv-status');b.dataset.status=status;b.textContent={connected:'TV connected',waiting:'Waiting for TV',reconnecting:'TV reconnecting…',ended:'TV not connected'}[status]||'TV not connected';if(error)$('#pairing-feedback').textContent=error;});
+const session=new DeviceSession('ipad',data=>{if(session.room){for(const timer of revealTimers)clearTimeout(timer);revealTimers=[];narration.setRemote(true);narration.receive(data.voice);watchStoryReveal();setRevealPhase(data.reveal);}},(status,error)=>{const b=$('#tv-status');b.dataset.status=status;b.textContent={connected:'TV connected',waiting:'Waiting for TV',reconnecting:'TV reconnecting…',ended:'TV not connected'}[status]||'TV not connected';if(status==='ended')narration.setRemote(false);if(error)$('#pairing-feedback').textContent=error;});
 $('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEventListener('click',pairingDialog);$('#pairing-close').addEventListener('click',()=>$('#tv-pairing').close());
-$('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);$('#tv-pairing').close();watchStoryReveal();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
+$('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);narration.setRemote(true);$('#tv-pairing').close();watchStoryReveal();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
-session.restore().then(restored=>{if(restored)syncSoon(true);});
-window.addEventListener('pagehide',()=>{narration.stop();camera.stop();story.leave();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&getStoryStep(state.screen)&&story.value.book&&!bookVoiceState().complete&&voiceoverEnabled)narration.replay();});
+session.restore().then(restored=>{if(restored){narration.setRemote(true);syncSoon(true);}});
+window.addEventListener('pagehide',()=>{screen?.bubbleMotion?.destroy();narration.stop();camera.stop();story.leave();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!narration.remote)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&!narration.remote&&getStoryStep(state.screen)&&story.value.book&&!bookVoiceState().complete&&voiceoverEnabled)narration.replay();});
 const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
 voiceToggle.addEventListener('click',()=>setCurioVoice(!voiceoverEnabled));
 $('#curio-voice-replay').addEventListener('click',replayCurioVoice);

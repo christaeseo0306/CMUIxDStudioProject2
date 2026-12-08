@@ -3,11 +3,18 @@
 ## Connect the two screens
 
 1. Connect the laptop to the TV and open [Curio TV Stage](https://curio-design-system.zippycup4096.chatgpt.site/tv.html). Move that browser window onto the TV and use fullscreen.
-2. On the iPad, open [Curio Character Setup](https://curio-design-system.zippycup4096.chatgpt.site/demo.html) in Safari.
-3. Tap **TV not connected** (or **Demo controls → Connect TV**) and enter the eight-character code displayed on the TV.
-4. Keep both pages open and connected to the internet. The iPad should show **TV connected**. The devices do not depend on the same browser or browser storage.
+2. On the laptop, click **Enable TV sound** once. In macOS **System Settings → Sound → Output**, select the TV/HDMI device and check the TV volume. The iPad cannot unlock audio on the laptop’s behalf.
+3. On the iPad, open [Curio Character Setup](https://curio-design-system.zippycup4096.chatgpt.site/demo.html) in Safari.
+4. Tap **TV not connected** (or **Demo controls → Connect TV**) and enter the eight-character code displayed on the TV.
+5. Keep both pages open and connected to the internet. The iPad should show **TV connected**. The devices do not depend on the same browser or browser storage.
 
 The session service relays stage, name, and the current composed character image. The TV follows setup progress and displays the image with the child's drawings. After the upward gesture finishes on the iPad, the character enters the TV frame from below.
+
+## Voice output
+
+When paired, prepared voiceovers play only in the laptop’s TV page, so HDMI carries them to the TV speakers. The iPad stays silent. With no paired TV, the iPad plays the same recordings locally. **Replay voice** on the iPad requests a replay on the current output device. A book’s Next button waits for the TV’s actual audio completion report, not a timer. If audio is blocked or fails, use the laptop’s **Enable TV sound** button to retry; the page stays locked.
+
+Keep both browsers visible and the devices awake. Pairing or network loss is shown on the iPad; explicitly disconnect to return to local iPad audio. Refresh both pages after a deployment before rehearsal.
 
 ## Use the camera
 

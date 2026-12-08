@@ -1,3 +1,5 @@
+import { animateNewBubbles } from './bubble-motion.js';
+import { figmaAssets } from './figma-assets.js';
 const base = new URL('../assets/figma/', import.meta.url);
 const file = name => new URL(name, base).href;
 export function imageAsset(name, width, height, className = '') {
@@ -18,15 +20,15 @@ export function createButton({ label = 'Create', size = 'small', variant = 'prim
 // Shared cross-device attention message, Figma 548:6043 / 548:6129.
 export function createTVAttention({onNext}={}) {
   const cover=element('div','tv-attention');
-  const bubble=createCuriousBubble({lines:['Look at your TV!']});
-  bubble.classList.add('tv-attention-bubble');
-  bubble.querySelector('img').replaceWith(imageAsset('03db7.svg',740,225,'curio-bubble-shape'));
+  const bubble=createCuriousBubble({lines:['Look at your TV!'],asset:'03db7.svg'});
+  bubble.classList.add('tv-attention-bubble','curio-cloud');
   bubble.setAttribute('role','status');cover.append(bubble);
   if(onNext){
     const next=createNextButton({textured:true,onClick:onNext});next.classList.add('tv-attention-next');
     const hint=element('p','tv-attention-tooltip');hint.id='handoff-ready-tooltip';hint.setAttribute('role','tooltip');hint.textContent='Press when you’re ready';
     next.setAttribute('aria-describedby',hint.id);cover.append(next,hint);
   }
+  queueMicrotask(()=>{if(cover.isConnected&&!bubble.bubbleMotion)animateNewBubbles(cover);});
   return cover;
 }
 export function createVoiceButton({ state = 'idle', onClick } = {}) {
@@ -67,10 +69,22 @@ export function createInputField({ withNext = false, label = 'Character name', o
   wrap.addEventListener('submit', event => { event.preventDefault(); if (input.value.trim()) onSubmit?.(input.value.trim()); });
   return { element: wrap, input, next };
 }
-export function createCuriousBubble({ variant = 'default', lines } = {}) {
+export function createCuriousBubble({ variant = 'default', lines, asset } = {}) {
   const long = variant === 'long'; const bubble = element('div', `curio-bubble${long ? ' curio-bubble-long' : ''}`); bubble.dataset.nodeId = long ? '370:2379' : '370:2375';
-  bubble.append(imageAsset(long ? '44d02.svg' : 'c8f3c.svg', long ? 920 : 740, 180, 'curio-bubble-shape'));
+  const filename=asset||(long?'44d02.svg':'c8f3c.svg'),meta=figmaAssets[filename];
+  const paper=imageAsset(filename,meta.width,meta.height,'curio-bubble-shape');paper.decoding='sync';
+  bubble.dataset.paperState='loading';bubble.append(paper);
   const text = element('div', 'curio-bubble-text');
   for (const line of lines ?? ["Let's give it a name!", long ? "Let's give it a name!Let's give it a name!" : "Let's give it a name!"]) { const p = document.createElement('p'); p.textContent = line; text.append(p); }
-  bubble.append(text); return bubble;
+  bubble.append(text);
+  // Keep paper and text together, including on a cold cache or slow iPad connection.
+  bubble.paperReady=(async()=>{
+    try{await paper.decode();}
+    catch{
+      paper.src=filename==='44d02.svg'?file('a6586.svg'):`${file(filename)}?retry=1`;
+      try{await paper.decode();}catch{bubble.dataset.paperState='error';return false;}
+    }
+    bubble.dataset.paperState='ready';return true;
+  })();
+  return bubble;
 }

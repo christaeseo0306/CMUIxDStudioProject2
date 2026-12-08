@@ -86,3 +86,19 @@ test('the paired iPad sends every completed book page through the existing prote
     assert.equal(received.story.book.page,page);assert.equal(received.story.book.turnId,story.book.turnId);
   }
 });
+
+test('only the TV can report the active voice request; stale audio cannot unlock a new book turn',async()=>{
+ const c=client(),{tv,ipad}=await pair(c),room=`/api/rooms/${tv.code}`;
+ const voice={requestId:'turn-1',enabled:true,cue:{key:'book:turn1',id:'scene-3'}};
+ const value={screen:'name',name:'Kylie',phase:'setup',handoffId:'',character:null,voice};
+ assert.equal((await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,value)).status,200);
+ const update={voice:{requestId:'turn-1',status:'complete'}};
+ assert.equal((await c.call(`${room}/presence`,'POST',ipad.writeToken,update)).status,403);
+ assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,update)).status,200);
+ await c.call(`${room}/presence`,'POST',tv.readToken,{voice:{requestId:'turn-1',status:'playing'}});
+ assert.equal((await(await c.call(room,'GET',ipad.writeToken)).json()).voice.status,'complete');
+ value.voice={...voice,requestId:'turn-2'};await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,value);
+ assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,update)).status,409);
+ assert.equal((await c.call(`${room}/presence`,'POST',tv.readToken,{voice:{requestId:'turn-2',status:'invented'}})).status,400);
+ assert.equal((await c.call(`${room}/snapshot`,'PUT',ipad.writeToken,{...value,voice:{...voice,cue:{key:'x',id:'https://other.test/audio'}}})).status,400);
+});

@@ -32,24 +32,29 @@ async function authorized(request,room,writer=false) {
   if(!supplied)return false;
   const digest=await hash(supplied);return writer?digest===room.writerHash:digest===room.writerHash||digest===room.readerHash;
 }
+function isVoiceCommand(voice){
+  return voice===null||voice&&typeof voice.requestId==='string'&&voice.requestId.length>0&&voice.requestId.length<=64&&typeof voice.enabled==='boolean'&&(voice.cue===null||voice.cue&&typeof voice.cue.key==='string'&&voice.cue.key.length<=256&&typeof voice.cue.id==='string'&&/^[a-z0-9-]{1,80}$/.test(voice.cue.id));
+}
 function validateSnapshot(value) {
   const stages=['demo-home','home','onboarding-find','onboarding-draw','onboarding-story','onboarding-book','intro','camera','detected','cutout','draw','drawn','reveal','name','name-filled','send',...STORY_STAGES];
   if(!value||!stages.includes(value.screen)||typeof value.name!=='string'||value.name.length>24||!['setup','departing','arrived'].includes(value.phase))return false;
   if(value.character!==null&&value.character!==undefined&&(!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value.character)||value.character.length>800000))return false;
   if(value.screen.startsWith('story-')&&(!isStory(value.story)||value.story.step!==value.screen))return false;
   if(!value.screen.startsWith('story-')&&value.story!==undefined)return false;
+  if(value.voice!==undefined&&!isVoiceCommand(value.voice))return false;
   return typeof value.handoffId==='string'&&value.handoffId.length<=64;
 }
 async function readPresence(bucket,code){
   const object=await bucket.get(`rooms/${code}/presence`);if(!object)return {seen:0,reveal:null,etag:null};
   try{const value=JSON.parse(await object.text());return typeof value==='number'?{seen:value,reveal:null,etag:object.etag}:{...value,etag:object.etag};}catch{return {seen:0,reveal:null,etag:object.etag};}
 }
-async function recordPresence(bucket,code,reveal){
+async function recordPresence(bucket,code,reveal,voice){
   const ranks={error:-1,drawing:0,caption:1,complete:2};
   for(let i=0;i<4;i++){
     const previous=await readPresence(bucket,code);
     const latest=reveal&&!(previous.reveal?.id===reveal.id&&ranks[previous.reveal.phase]>ranks[reveal.phase])?reveal:previous.reveal;
-    const result=await bucket.put(`rooms/${code}/presence`,JSON.stringify({seen:Date.now(),reveal:latest}),{onlyIf:previous.etag?{etagMatches:previous.etag}:{etagDoesNotMatch:'*'}});
+    const latestVoice=voice&&!(previous.voice?.requestId===voice.requestId&&previous.voice.status==='complete')?voice:previous.voice||null;
+    const result=await bucket.put(`rooms/${code}/presence`,JSON.stringify({seen:Date.now(),reveal:latest,voice:latestVoice}),{onlyIf:previous.etag?{etagMatches:previous.etag}:{etagDoesNotMatch:'*'}});
     if(result)return true;
   }
   return false;
@@ -97,12 +102,18 @@ export default {
           const snapshot=await env.SESSIONS.get(`rooms/${code}/snapshot`);const value=snapshot?await snapshot.json():null;
           if(value?.snapshot?.story?.revealId!==reveal.id||value.snapshot.story.tvMode!=='scene')return response(request,{error:'This reveal is no longer active.'},409);
         }
-        if(!await recordPresence(env.SESSIONS,code,reveal))return response(request,{error:'Please retry the TV update.'},503);
+        const voice=update.voice;
+        if(voice!==undefined){
+          if(!voice||typeof voice.requestId!=='string'||voice.requestId.length>64||!['ready','loading','playing','blocked','muted','missing','error','complete'].includes(voice.status))return response(request,{error:'Invalid voice update.'},400);
+          const snapshot=await env.SESSIONS.get(`rooms/${code}/snapshot`),value=snapshot?await snapshot.json():null;
+          if(value?.snapshot?.voice?.requestId!==voice.requestId)return response(request,{error:'This voice cue is no longer active.'},409);
+        }
+        if(!await recordPresence(env.SESSIONS,code,reveal,voice))return response(request,{error:'Please retry the TV update.'},503);
         return response(request,{paired:!!room.writerHash});
       }
       if(!route&&request.method==='GET'){
         const presence=await readPresence(env.SESSIONS,code);
-        return response(request,{paired:!!room.writerHash,tvOnline:Date.now()-presence.seen<15000,expires:room.expires,reveal:presence.reveal});
+        return response(request,{paired:!!room.writerHash,tvOnline:Date.now()-presence.seen<15000,expires:room.expires,reveal:presence.reveal,voice:presence.voice||null});
       }
       if(route==='snapshot'&&request.method==='PUT'){
         if(!await authorized(request,room,true))return response(request,{error:'iPad access required.'},403);

@@ -1,3 +1,4 @@
+import { animateNewBubbles } from './bubble-motion.js';
 import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
@@ -13,7 +14,8 @@ function paper(text,{white=false,top=187,intro=false}={}){
 function overlay(text,{tv=false,onClose}={}){
   const cover=node('div','story-overlay'+(tv?' story-tv-overlay':''));
   const sheet=node(onClose?'button':'div','story-overlay-sheet');if(onClose){sheet.type='button';sheet.setAttribute('aria-label','Dismiss message');sheet.onclick=onClose;}
-  sheet.append(createCuriousBubble({variant:'long',lines:text.split('\n')}));cover.append(sheet);return cover;
+  const cloud=createCuriousBubble({lines:text.split('\n'),asset:'03db7.svg'});cloud.classList.add('curio-cloud');
+  sheet.append(cloud);cover.append(sheet);queueMicrotask(()=>{if(cover.isConnected&&!cloud.bubbleMotion)animateNewBubbles(cover);});return cover;
 }
 export function renderStoryIPad(target,story,name,actions){
   const step=getStoryStep(story.step);target.classList.add('story-ipad');target.dataset.nodeId=step.node;
