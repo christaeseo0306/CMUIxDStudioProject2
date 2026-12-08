@@ -67,7 +67,7 @@ export function renderBookTV(story,name){
     const scene=storyScenes[design.scene],file=design.image||storySceneImage(scene,story);
     if(file){const image=imageAsset(file,3405.558,1702.827,'book-page-art'+(design.image?' book-page-art-approved':''));image.alt='Story illustration';if(!design.image)Object.assign(image.style,{left:`${design.crop[0]}%`,top:`${design.crop[1]}%`});sheet.append(image);}
     sheet.append(node('div','book-gutter-shade'));
-    const caption=node('div','book-page-caption');placed(caption,design.captionAt[0]-218.6,design.captionAt[1]-87);
+    const caption=node('div','book-page-caption');caption.dataset.corner=design.captionCorner;
     caption.append(asset('2e2b8.svg',810,245,'book-caption-paper',-10,-6),node('p','',storyText(design.caption||scene.caption,name).replaceAll('\n',' ')));sheet.append(caption);
   }
   return frame;

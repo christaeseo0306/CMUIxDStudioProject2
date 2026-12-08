@@ -15,6 +15,9 @@
 .book-cover-title h1 { position: absolute; left: 374px; top: 39px; transform: translateX(-50%); margin: 0; color: #4d541fcc; font: 400 86px/normal var(--font-story); white-space: nowrap; }
 .book-title-paper,.book-caption-paper { position: absolute; }
 .book-page-caption { position: absolute; width: 790px; height: 225px; padding: 13px 48px; display: grid; place-items: center; }
+.book-page-caption[data-corner="bottom-right"] { right: 40px; bottom: 40px; }
+.book-page-caption[data-corner="bottom-left"] { left: 40px; bottom: 40px; }
+.book-page-caption[data-corner="top-left"] { left: 40px; top: 40px; }
 .book-page-caption p { position: relative; margin: 0; color: #4d541fcc; text-align: center; font: 400 48px/1 var(--font-story); }
 .book-end-sheet { background: #fef4e4; }
 .book-end-decoration { position: absolute; opacity: .6; object-fit: cover; }
