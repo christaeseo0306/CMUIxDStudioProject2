@@ -10,6 +10,7 @@ import { storySteps, getStoryStep } from './story-flow.js';
 import { StoryController } from './story-controller.js';
 import { renderStoryIPad, updateStorySpeech } from './story-ui.js';
 import { updateBookNarration } from './book-ui.js';
+import { BOOK_REVEAL_DURATION,BOOK_REVEAL_CALM_DURATION } from './book-reveal.js';
 
 const $ = selector => document.querySelector(selector);
 const frames = [
@@ -37,6 +38,7 @@ const narration=new SavedVoiceover({enabled:voiceoverEnabled,onComplete:cue=>{if
 }});
 function followNarration(){
   if(story.value.book&&getStoryStep(state.screen)){
+    if(bookIsRevealing()){narration.stop();return;}
     const cue=voiceoverCue({screen:state.screen,name:state.name||'Kylie',story:story.value});
     if(bookReadKey!==cue.key){bookReadKey=cue.key;bookReadComplete=false;}
     narration.follow(cue);return;
@@ -48,8 +50,10 @@ function followNarration(){
 
 function bookVoiceState(){
   const cue=getStoryStep(state.screen)&&story.value.book?voiceoverCue({screen:state.screen,name:state.name||'Kylie',story:story.value}):null;
-  return {complete:!!cue&&cue.key===bookReadKey&&bookReadComplete,status:narrationStatus};
+  return {complete:!bookIsRevealing()&&!!cue&&cue.key===bookReadKey&&bookReadComplete,status:bookIsRevealing()?'revealing':narrationStatus};
 }
+function bookIsOpening(){return !!story.value.book&&story.value.book.page===0&&story.value.book.turnId===story.value.revealId;}
+function bookIsRevealing(){return bookIsOpening()&&!revealCanContinue();}
 function refreshBookVoice(){if(getStoryStep(state.screen)&&story.value.book&&screen)updateBookNarration(screen,bookVoiceState());}
 function setCurioVoice(enabled){
   voiceoverEnabled=enabled;narration.setEnabled(enabled);const toggle=$('#curio-voice-toggle');toggle.textContent=`Curio voice: ${enabled?'On':'Off'}`;toggle.setAttribute('aria-pressed',String(enabled));
@@ -361,16 +365,17 @@ function setRevealPhase(update){
   const next=screen.querySelector('.story-reveal-next');if(next)next.disabled=!revealCanContinue();
   $('#next-screen').disabled=!canAdvanceStory();
   if(getStoryStep(state.screen)?.kind==='reveal'){screen.querySelector('.story-overlay')?.setAttribute('aria-busy',String(!revealCanContinue()));followNarration();}
+  refreshBookVoice();
   if(update.phase==='complete')session.watchReveal('');
 }
 function watchStoryReveal(){
-  const id=!story.value.book&&getStoryStep(state.screen)?.kind==='reveal'&&story.value.tvMode==='scene'?story.value.revealId||'':'';
+  const id=(bookIsOpening()||!story.value.book&&getStoryStep(state.screen)?.kind==='reveal'&&story.value.tvMode==='scene')?story.value.revealId||'':'';
   const room=session.room?.code||'';
   if(revealState.id===id&&revealState.room===room)return;
   for(const timer of revealTimers)clearTimeout(timer);revealTimers=[];
   revealState={id,room,phase:id?'drawing':'complete'};session.watchReveal(id);
   if(id&&!room){
-    revealTimers=[setTimeout(()=>setRevealPhase({id,phase:'caption'}),2600),setTimeout(()=>setRevealPhase({id,phase:'complete'}),3200)];
+    revealTimers=bookIsOpening()?[setTimeout(()=>setRevealPhase({id,phase:'complete'}),matchMedia('(prefers-reduced-motion: reduce)').matches?BOOK_REVEAL_CALM_DURATION:BOOK_REVEAL_DURATION)]:[setTimeout(()=>setRevealPhase({id,phase:'caption'}),2600),setTimeout(()=>setRevealPhase({id,phase:'complete'}),3200)];
   }
 }
 function canAdvanceStory(){const step=getStoryStep(state.screen);return !story.value.book&&step.kind!=='choice'&&(step.kind!=='question'||(!!story.value.answers[step.id]?.trim()&&story.value.mic==='idle'))&&(step.kind!=='reveal'||(story.value.tvMode==='scene'&&revealCanContinue()));}

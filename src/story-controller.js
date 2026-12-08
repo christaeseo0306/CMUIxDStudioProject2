@@ -40,7 +40,7 @@ export class StoryController {
   }
   startBook({preview=false}={}){
     if(this.value.step!=='story-ending'||(!preview&&(this.value.book||!this.canProceed())))return;
-    this.cancel();this.value=revealStoryScene(this.value);this.value.book=createBook();this.changed();
+    this.cancel();this.value=revealStoryScene(this.value);this.value.book=createBook();this.value.revealId=this.value.book.turnId;this.changed();
   }
   turnBook(direction){if(!this.value.book||(direction===1&&!this.canAdvanceBook()))return;const book=turnBook(this.value.book,direction);if(book===this.value.book)return;this.value.book=book;this.changed();}
   reopenBook(){if(!this.value.book||!this.canAdvanceBook())return;this.value.book=reopenBook(this.value.book);this.changed();}

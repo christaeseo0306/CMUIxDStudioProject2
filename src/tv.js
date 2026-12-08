@@ -4,10 +4,12 @@ import { isStory, storyScenes, storyProgressStage } from './story-flow.js';
 import { renderStoryTV, renderTVSetupWaiting, renderTVCharacterReveal, renderTVHandoffWaiting } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
+import { createBookReveal } from './book-reveal.js';
+import { storyText } from './story-flow.js';
 const scene=document.querySelector('#tv-scene'),status=document.querySelector('#tv-connection-status');
 const node=(tag,className,text='')=>{const n=document.createElement(tag);n.className=className;n.textContent=text;return n;};
 let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='',progressTimer,activeProgress,lastRevealScene=-1,lastRevealStage=0,lastImageRevealId='';
-function replaceScene(next){scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
+function replaceScene(next){scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
 function cancelProgress(){clearTimeout(progressTimer);activeProgress=null;}
 function revealProgress(progress,stage){
   clearTimeout(progressTimer);
@@ -46,8 +48,17 @@ async function update(data){
     if(value.story.book){
       const key=JSON.stringify(['book',value.story.book,value.name,value.story.sampleArtwork]);if(key===lastStoryKey)return;lastStoryKey=key;cancelProgress();dimensions(true);
       const previous=scene.firstElementChild,next=renderBookTV(value.story,value.name||'Kylie');
-      if(previous?.classList.contains('book-tv')&&previous.dataset.bookPage!==String(value.story.book.page))next.bookTransition=animateBookTurn(previous,next,value.story.book.direction);
-      replaceScene(next);return;
+      const opening=value.story.book.page===0&&value.story.book.turnId===value.story.revealId;
+      if(opening){
+        const lastPage=previous?.querySelector('.story-scene-page')?previous:renderStoryTV({...value.story,book:null,tvMode:'scene',tvScene:3},value.name||'Kylie',value.character,{progressComplete:true});
+        next.bookReveal=createBookReveal(next,{previous:lastPage,title:storyText('Kylie and the Kitchen Sea',value.name||'Kylie'),characterName:value.name||'Kylie',onDone:()=>{if(next.isConnected)session.reportReveal(value.story.revealId,'complete');}});
+      }else if(previous?.classList.contains('book-tv')&&previous.dataset.bookPage!==String(value.story.book.page))next.bookTransition=animateBookTurn(previous,next,value.story.book.direction);
+      replaceScene(next);
+      if(opening){
+        if(session.revealState?.id===value.story.revealId&&session.revealState.phase==='complete')next.bookReveal.settle();
+        else{session.reportReveal(value.story.revealId,'drawing');next.bookReveal.play();}
+      }
+      return;
     }
     const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.story.revealId,value.story.sampleArtwork,value.name,value.character]);
     if(key===lastStoryKey)return;lastStoryKey=key;cancelProgress();dimensions(true);
@@ -83,4 +94,4 @@ function resize(){const width=visualViewport?.width||innerWidth,height=visualVie
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});
 
-window.addEventListener('pagehide',()=>{cancelProgress();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});
+window.addEventListener('pagehide',()=>{cancelProgress();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});

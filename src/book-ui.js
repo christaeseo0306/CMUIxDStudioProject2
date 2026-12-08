@@ -29,9 +29,10 @@ export function renderBookIPad(target,story,name,actions){
 
 export function updateBookNarration(target,{complete,status}){
   const next=target.querySelector('.book-forward');if(!next)return;next.disabled=!complete;
-  const messages={loading:'Loading Curio’s voice…',playing:'Curio is reading this page…',blocked:'Tap Play voiceover to begin.',muted:'Tap Play voiceover to turn Curio’s voice on.',error:'The voiceover could not play. Tap Play voiceover to try again.',missing:'The voiceover could not load. Tap Play voiceover to try again.',ready:'Tap Play voiceover to read this page.'};
+  const messages={revealing:'Look at your TV. Your book is coming!',loading:'Loading Curio’s voice…',playing:'Curio is reading this page…',blocked:'Tap Play voiceover to begin.',muted:'Tap Play voiceover to turn Curio’s voice on.',error:'The voiceover could not play. Tap Play voiceover to try again.',missing:'The voiceover could not load. Tap Play voiceover to try again.',ready:'Tap Play voiceover to read this page.'};
   target.querySelector('.book-narration-status').textContent=complete?'Finished reading. You can turn the page.':messages[status]||messages.ready;
   target.querySelector('.book-voice-replay .curio-button-label').textContent=complete||status==='playing'?'Replay voice':'Play voiceover';
+  target.querySelector('.book-voice-replay').disabled=status==='revealing';
   target.querySelector('.book-ipad-hint').textContent=complete?'Swipe left or right to turn the pages.':'Next unlocks when Curio finishes reading.';
 }
 
@@ -72,7 +73,7 @@ export function renderBookTV(story,name){
 // Fold the departing sheet around its spine, revealing the next page underneath.
 export function animateBookTurn(previous,next,direction){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return {destroy(){}};
-  const old=previous?.querySelector('.book-sheet'),incoming=next.querySelector('.book-sheet');if(!old||!incoming)return {destroy(){}};
+  const old=previous?.querySelector('.book-reveal-volume')||previous?.querySelector('.book-sheet'),incoming=next.querySelector('.book-sheet');if(!old||!incoming)return {destroy(){}};
   const leaf=old.cloneNode(true);leaf.setAttribute('aria-hidden','true');leaf.classList.add('book-turning-leaf');next.append(leaf);
   next.classList.add(direction===1?'book-turn-forward':'book-turn-back');
   let timer;const cleanup=()=>{clearTimeout(timer);leaf.remove();next.classList.remove('book-turn-forward','book-turn-back');};

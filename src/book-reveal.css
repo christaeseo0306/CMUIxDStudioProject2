@@ -1,0 +1,21 @@
+@font-face { font-family: 'Crimson Pro'; src: url('../assets/fonts/crimson-pro-variable.ttf') format('truetype'); font-style: normal; font-weight: 200 900; font-display: swap; }
+@font-face { font-family: 'Nunito'; src: url('../assets/fonts/nunito-variable.ttf') format('truetype'); font-style: normal; font-weight: 200 1000; font-display: swap; }
+.book-tv.book-reveal { background: #fffcf4; perspective: none; }
+.book-reveal-background { position: absolute; left: 0; top: 0; opacity: .18; pointer-events: none; }
+.book-reveal-layer,.book-reveal-last-page,.book-reveal-old-path { position: absolute; inset: 0; }
+.book-reveal-last-page { z-index: 5; }
+.book-reveal-old-path { z-index: 20; pointer-events: none; }
+.book-reveal-shadow { position: absolute; left: 960px; top: 880px; width: 1320px; height: 80px; margin-left: -660px; border-radius: 50%; z-index: 9; opacity: 0; background: radial-gradient(closest-side,rgba(110,80,40,.38),transparent); }
+.book-reveal-volume { position: absolute; left: 265px; top: 162px; width: 1390px; height: 755px; z-index: 10; opacity: 0; transform-origin: 50% 100%; filter: drop-shadow(0 18px 26px rgba(120,90,40,.2)); }
+.book-reveal-cover-source { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform: translateX(5px) scale(.981322) translate(-260px,-237.338px); transform-origin: 0 0; }
+.book-reveal-cover-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.book-reveal-puff { position: absolute; border-radius: 50%; z-index: 11; pointer-events: none; background: radial-gradient(circle at 40% 40%,#fff 0,#f1e6cf 55%,#f1e6cf00 72%); }
+.book-reveal-twinkle { position: absolute; width: 56px; height: 56px; z-index: 40; pointer-events: none; }
+.book-reveal-twinkle svg { width: 100%; height: 100%; }
+.book-reveal-paper { position: absolute; left: 50%; z-index: 30; transform: translateX(-50%); filter: drop-shadow(0 6px 14px rgba(90,70,30,.18)); font-family: 'Crimson Pro',var(--font-story); font-weight: 600; }
+.book-reveal-paper > div { width: 100%; height: 100%; padding: 30px; background: #fff; display: grid; place-items: center; text-align: center; white-space: pre-line; color: #5e6b3b; clip-path: polygon(2% 9%,28% 3%,52% 7%,78% 1%,98% 5%,96% 42%,100% 74%,97% 95%,72% 99%,44% 94%,14% 99%,1% 92%,3% 56%,0 24%); }
+.book-reveal-congrats { top: 345px; width: 1110px; height: 420px; font-size: 60px; line-height: 1.7; }
+.book-reveal-title { top: 232px; width: 900px; height: 180px; font-size: 68px; line-height: 1.15; }
+.book-reveal-hint { position: absolute; left: 50%; top: 858px; z-index: 30; transform: translateX(-50%); text-align: center; color: #6c6b5c; font: 600 25px/normal 'Nunito',var(--font-body); }
+.book-reveal-hint svg { display: block; width: 70px; height: 70px; margin: 0 auto 4px; }
+.book-reveal-fx { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 60; pointer-events: none; }
