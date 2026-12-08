@@ -66,3 +66,14 @@ The up arrow bounces and the hand demonstrates a repeating upward swipe with fad
 Skip, the Next arrow, and the pagination dots are in a shared layer above the sliding onboarding content. Their positions stay fixed in either swipe direction; the pagination artwork updates to the active slide. The final book introduction retains its existing call to action.
 
 The shared onboarding controls also include a textured back arrow at the bottom left, matching the Next button. It is fixed during slides and present on all four onboarding screens. Back from the first onboarding screen returns to Start; Back from the book screen returns to the story introduction slide.
+
+
+### Name confirmation and handoff update (December 2026)
+
+Name entry now opens Figma `486:10247`: “What a nice name, [name], is it?” with Keep looking and Yes, this one! Keep looking preserves the name for editing; Yes proceeds to swipe-up. This visual confirmation does not replay the old name-entry voiceover.
+
+The TV remains on “Waiting for [name] to come up” until the iPad departure finishes. Arrival uses Figma `548:6038`, including its original bottom celebration artwork, cup, and Curious bubble: “[name] is ready for an adventure!” The iPad uses the dimmed “Look at your TV!” popup from `548:6043`. There is no automatic advance: Next on the iPad continues to story choice.
+
+While the TV plays the book creation motion, the iPad shows the same Curious popup from `548:6129`, with underlying book controls inert. The actual TV completion signal removes the popup, then existing narration completion unlocks the forward control. No book thumbnail is added to the iPad. The Figma status bar and placeholder share/navigation notes are not web UI.
+
+Verified with paired browser previews, successful name re-edit/confirmation/manual advance, and a 1366×1024 browser viewport. Physical iPad Safari camera/microphone/audio permissions and TV network connectivity still need an on-device rehearsal.

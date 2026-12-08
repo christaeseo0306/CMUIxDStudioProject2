@@ -34,7 +34,8 @@ export function voiceoverVariants(){
 export function voiceoverCue({screen,name='',story}){
   if(screen==='detected')return {key:'camera',id:'camera'};
   if(screen==='drawn')screen='draw';
-  if(screen==='name-filled')screen='name';
+  // Confirmation is visual: don't repeat the instruction to enter a name.
+  if(screen==='name-filled')return null;
   const step=storySteps.find(step=>step.id===screen);
   const book=step?.id==='story-ending'?story?.book:null;
   const id=book?bookVoiceoverIds[book.page]:step?.kind==='reveal'?(story?.tvMode==='scene'?`scene-${step.scene}`:'look-tv'):screen;

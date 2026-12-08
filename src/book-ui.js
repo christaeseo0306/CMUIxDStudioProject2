@@ -1,4 +1,4 @@
-import { imageAsset,createCuriousBubble,createButton,createNextButton } from './components.js';
+import { imageAsset,createCuriousBubble,createButton,createNextButton,createTVAttention } from './components.js';
 import { createStoryProgress } from './story-progress.js';
 import { bookPages,BOOK_END,bookPosition } from './book-flow.js';
 import { storyScenes,storyText,storySceneImage } from './story-flow.js';
@@ -22,13 +22,18 @@ export function renderBookIPad(target,story,name,actions){
   const replay=createButton({label:'Play voiceover',size:'small',variant:'secondary',onClick:actions.replayVoice});replay.classList.add('book-voice-replay');
   target.append(status,replay);updateBookNarration(target,actions.narration());
   let start;
-  target.addEventListener('pointerdown',event=>{if(event.target.closest('button,a'))return;start={x:event.clientX,y:event.clientY};target.setPointerCapture(event.pointerId);});
+  target.addEventListener('pointerdown',event=>{if(event.target.closest('button,a,.tv-attention')||target.classList.contains('book-is-revealing'))return;start={x:event.clientX,y:event.clientY};target.setPointerCapture(event.pointerId);});
   target.addEventListener('pointerup',event=>{if(!start)return;const dx=event.clientX-start.x,dy=Math.abs(event.clientY-start.y);start=null;if(Math.abs(dx)<Math.max(40,target.getBoundingClientRect().width*.08)||Math.abs(dx)<dy*1.3)return;dx<0?actions.next():actions.previous();});
   target.addEventListener('pointercancel',()=>{start=null;});
 }
 
 export function updateBookNarration(target,{complete,status}){
   const next=target.querySelector('.book-forward');if(!next)return;next.disabled=!complete;
+  const revealing=status==='revealing';target.classList.toggle('book-is-revealing',revealing);
+  let attention=target.querySelector('.tv-attention');
+  if(revealing&&!attention){attention=createTVAttention();attention.dataset.nodeId='548:6129';target.append(attention);}
+  else if(!revealing)attention?.remove();
+  for(const child of target.children)if(!child.classList.contains('tv-attention'))child.inert=revealing;
   const messages={revealing:'Look at your TV. Your book is coming!',loading:'Loading Curio’s voice…',playing:'Curio is reading this page…',blocked:'Tap Play voiceover to begin.',muted:'Tap Play voiceover to turn Curio’s voice on.',error:'The voiceover could not play. Tap Play voiceover to try again.',missing:'The voiceover could not load. Tap Play voiceover to try again.',ready:'Tap Play voiceover to read this page.'};
   target.querySelector('.book-narration-status').textContent=complete?'Finished reading. You can turn the page.':messages[status]||messages.ready;
   target.querySelector('.book-voice-replay .curio-button-label').textContent=complete||status==='playing'?'Replay voice':'Play voiceover';

@@ -32,3 +32,9 @@
 .tv-reveal-character-art { transform: rotate(17.61deg); }
 .tv-handoff-waiting { display: grid; place-items: center; }
 .tv-handoff-waiting p { margin: 0; max-width: 1600px; color: #4d541f; font: 600 56px/64px var(--font-body); text-align: center; }
+.tv-handoff-background { position: absolute; left: 0; top: -359px; }
+.tv-handoff-character { position: absolute; left: 593.996px; top: 225px; width: 730.629px; height: 699.09px; display: grid; place-items: center; }
+.tv-handoff-art { width: 593.534px; height: 545.044px; transform: rotate(17.61deg); }
+.tv-handoff-heading { position: absolute; left: 460px; top: 122px; width: 1000px; height: 274.111px; display: grid; place-items: center; }
+.tv-handoff-bubble { width: 1027.78px; height: 301.889px; position: absolute; left: -13.89px; top: -8.33px; }
+.tv-handoff-heading h1 { position: relative; max-width: 920px; margin: 0; color: #4d541f; text-align: center; font: 600 56px/64px var(--font-body); overflow-wrap: anywhere; }

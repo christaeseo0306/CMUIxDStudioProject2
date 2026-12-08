@@ -15,6 +15,16 @@ export function createButton({ label = 'Create', size = 'small', variant = 'prim
   if (variant === 'primary') button.append(texture(size === 'large'));
   button.append(text); if (onClick) button.addEventListener('click', onClick); return button;
 }
+// Shared cross-device attention message, Figma 548:6043 / 548:6129.
+export function createTVAttention({onNext}={}) {
+  const cover=element('div','tv-attention');
+  const bubble=createCuriousBubble({lines:['Look at your TV!']});
+  bubble.classList.add('tv-attention-bubble');
+  bubble.querySelector('img').replaceWith(imageAsset('03db7.svg',740,225,'curio-bubble-shape'));
+  bubble.setAttribute('role','status');cover.append(bubble);
+  if(onNext){const next=createNextButton({textured:true,onClick:onNext});next.classList.add('tv-attention-next');cover.append(next);}
+  return cover;
+}
 export function createVoiceButton({ state = 'idle', onClick } = {}) {
   const wrap = element('div', 'curio-voice'); wrap.dataset.nodeId = '370:2334';
   const outer = imageAsset('5882d.svg', 144, 144, 'curio-pulse curio-pulse-outer');

@@ -1,5 +1,11 @@
 // Intrinsic dimensions of original Figma assets. SVG contents are unchanged.
 export const figmaAssets = {
+  "42eb7.svg":{"width":56,"height":56},
+  "6fc25.svg":{"width":59.3929,"height":64.4001},
+  "a6586.svg":{"width":920,"height":180},
+  "03db7.svg":{"width":740,"height":225},
+  "0c4d1.svg":{"width":1027.78,"height":301.889},
+  "aebca.png":{"width":3838,"height":2879},
 "26448.png":{"width": 1096, "height": 1435},"462bb.svg":{"width": 324.795, "height": 324.795},"fe239.png":{"width": 467, "height": 71},"446aa.png":{"width": 1349, "height": 1166},"dd32a.png":{"width": 261, "height": 160},"6bda7.svg":{"width": 117.38, "height": 20.2666},"6c682.svg":{"width": 117.38, "height": 20.2666},"edde5.png":{"width": 1349, "height": 1166},"59c24.svg":{"width": 367.944, "height": 89.5},"9838c.svg":{"width": 126.543, "height": 49.7984},"9e0a4.svg":{"width": 93.3567, "height": 45.0},"15ab0.svg":{"width": 86.0, "height": 54.2727},"cea82.png":{"width": 1534, "height": 1025},"ce9c7.png":{"width": 1774, "height": 887},
   "ba30a.png": {
     "width": 1254,

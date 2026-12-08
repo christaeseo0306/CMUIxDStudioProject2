@@ -2,7 +2,7 @@ import { SavedVoiceover } from './voiceover-player.js';
 import { voiceoverCue } from './voiceover-script.js';
 import { voiceoverAssets } from './voiceover-assets.js';
 import { paintDrawing } from './crayon-brush.js';
-import { createButton, createNextButton, createInputField, createCuriousBubble, imageAsset } from './components.js';
+import { createButton, createNextButton, createInputField, createCuriousBubble, createTVAttention, imageAsset } from './components.js';
 import { figmaAssets } from './figma-assets.js';
 import { CameraController } from './camera.js';
 import { DeviceSession } from './session-client.js';
@@ -21,7 +21,7 @@ const frames = [
   ['intro','Find my character','375:2578'], ['camera','Camera','375:2589'], ['detected','Cup detected','375:2603'],
   ['cutout','Confirm cutout','375:2621'], ['draw','Start drawing','388:4315'], ['drawn','Drawing complete','388:4496'],
   ['reveal','Character reveal','388:4797'], ['name','Name your character','388:4862'],
-  ['name-filled','Name entered','388:4906'], ['send','Swipe character up','388:4946'],
+  ['name-filled','Confirm name','486:10247'], ['send','Swipe character up','548:6011'],
   ...storySteps.map(step=>[step.id,step.label,step.node])
 ];
 const featureNames = [['recognition','Object recognition'],['cutout','Background removal'],['character','Character transformation'],['speech','Speech recognition'],['story','Story engine'],['scene','Scene generation'],['voice','Narration / AI voice']];
@@ -196,8 +196,10 @@ function sendCharacter(){
   sendTimer=setTimeout(()=>{
     // Keep the local event and paired TV in step with the completed launch.
     window.dispatchEvent(new CustomEvent('curio:character-handoff',{detail:{name:state.name,source:'ipad',sample:state.sample,strokes:structuredClone(state.strokes)}}));
-    state.phase='arrived';syncSoon(true);
-    screenTimer=setTimeout(()=>{if(state.screen==='send')go('story-choice');},1600);
+    state.phase='arrived';syncSoon(true);screen.classList.add('handoff-arrived');screen.dataset.nodeId='548:6043';
+    const cover=createTVAttention({onNext:()=>{if(state.phase==='arrived')go('story-choice');}});
+    screen.append(cover);$('#next-screen').disabled=false;cover.querySelector('button').focus({preventScroll:true});
+    announce('Look at your TV! Press Next on the iPad when you’re ready.');
   },duration);
 }
 function render(){
@@ -250,17 +252,22 @@ function render(){
       const target=textButton('',313,238,()=>go('name'),'hero-hit-area');target.setAttribute('aria-label','Continue to name your character');
       screenTimer=setTimeout(()=>{if(state.screen==='reveal')go('name');},3500);break;
     }
-    case 'name':case 'name-filled':{
+    case 'name':{
       // Render the hero first so it never covers the prompt or input.
       hero();bubble("Let's give it a name!",230,80,'default','45b65.svg');
-      const field=createInputField({withNext:true,onSubmit:name=>{state.name=name;save();go('send');}});field.element.classList.add('name-field');
+      const field=createInputField({withNext:true,onSubmit:name=>{state.name=name;save();go('name-filled');}});field.element.classList.add('name-field');
       const old=field.element.querySelector('.curio-input-shape');old.replaceWith(imageAsset('fa8b9.svg',500,116,'curio-input-shape'));
       field.input.value=state.name;field.next.disabled=!state.name.trim();field.input.addEventListener('input',()=>{state.name=field.input.value;save();screen.dataset.nodeId=state.name.trim()?'388:4906':'388:4862';});screen.append(field.element);break;
     }
+    case 'name-filled':{
+      hero();bubble(`What a nice name, ${state.name||'Kylie'}, is it?`,140,80,'long','a6586.svg');
+      button('Keep looking',191,651,'large','secondary',()=>go('name'));
+      button('Yes, this one!',617,651,'large','primary',()=>go('send'));break;
+    }
     case 'send':{
-      hero();bubble(`Swipe ${state.name||'your hero'} up to the TV Screen`,140,80,'long','4c815.svg');
-      const b=textButton('',530,630,sendCharacter,'send-button');b.setAttribute('aria-label','Send character up');b.append(imageAsset('484ce.svg',56,56));screen.append(el('p','swipe-label','Swipe up!'));
-      for(const [top,file,gesture]of [[580,'42b34.svg','trail-far'],[604,'42b34.svg','trail-near'],[641.03,'564a8.svg','lead']]){const h=layer(606,top,109,109,screen,'swipe-hand');h.dataset.gesture=gesture;h.setAttribute('aria-hidden','true');const inner=el('div');inner.append(imageAsset(file,59.3929,64.4001));h.append(inner);}
+      hero();bubble(`Swipe ${state.name||'your hero'} up to the TV Screen`,140,80,'long','a6586.svg');
+      const b=textButton('',530,630,sendCharacter,'send-button');b.setAttribute('aria-label','Send character up');b.append(imageAsset('42eb7.svg',56,56));screen.append(el('p','swipe-label','Swipe up!'));
+      for(const [top,file,gesture]of [[580,'6fc25.svg','trail-far'],[604,'6fc25.svg','trail-near'],[641.03,'6fc25.svg','lead']]){const h=layer(606,top,109,109,screen,'swipe-hand');h.dataset.gesture=gesture;h.setAttribute('aria-hidden','true');const inner=el('div');inner.append(imageAsset(file,59.3929,64.4001));h.append(inner);}
       let start;
       const resetGesture=()=>{start=null;screen.classList.remove('swipe-dragging');for(const property of ['--swipe-x','--swipe-y','--swipe-tilt'])screen.style.removeProperty(property);};
       const follow=e=>{
@@ -369,7 +376,12 @@ function watchStoryReveal(){
   }
 }
 function canAdvanceStory(){const step=getStoryStep(state.screen);return !story.value.book&&step.kind!=='choice'&&(step.kind!=='question'||(!!story.value.answers[step.id]?.trim()&&story.value.mic==='idle'))&&(step.kind!=='reveal'||(story.value.tvMode==='scene'&&revealCanContinue()));}
-function advance(){if(getStoryStep(state.screen)){story.next();return;}const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);}
+function advance(){
+  if(getStoryStep(state.screen)){story.next();return;}
+  if(state.screen==='send'){if(state.phase==='arrived')go('story-choice');return;}
+  if(state.screen==='name'){if(!state.name.trim())return;state.name=state.name.trim();save();}
+  const index=frames.findIndex(f=>f[0]===state.screen);if(index<frames.length-1)go(frames[index+1][0]);
+}
 function openSettings(){
   const fields=$('#settings-fields');fields.replaceChildren();$('#settings-feedback').textContent='';
   for(const [id,name]of featureNames){

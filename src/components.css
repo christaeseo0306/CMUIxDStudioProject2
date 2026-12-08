@@ -49,6 +49,9 @@
 .curio-bubble-text { position: relative; text-align: center; font: 400 56px/.8 var(--font-story); color: #000; }
 .curio-bubble-text p { margin: 0; white-space: nowrap; }
 .curio-bubble-long .curio-bubble-text { max-width: 720px; }
+.tv-attention { position: absolute; inset: 0; z-index: 8; background: rgb(0 0 0 / 24%); }
+.tv-attention-bubble { position: absolute; left: 230px; top: 308px; height: 205px; }
+.tv-attention-next { position: absolute; left: 1079.2px; top: 700px; }
 .curio-next:disabled, .curio-button:disabled { opacity: .35; cursor: default; }
 .curio-voice-button:disabled { cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--border-default); outline-offset: 6px; }

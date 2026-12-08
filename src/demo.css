@@ -90,11 +90,15 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .name-field { position: absolute; left: 292px; top: 684px; z-index: 2; }
 .name-field .curio-input-shape { top: -6px; }
 .name-field .curio-input { color: #000; opacity: .8; }
+.screen[data-screen="name-filled"] .hero-object { left: 361.55px; top: 224.45px; width: 457.27px; height: 437.531px; }
+.screen[data-screen="name-filled"] .hero-object > div { width: 371.466px; height: 341.125px; }
+.screen[data-screen="name-filled"] .scene-bubble p,.screen[data-screen="send"] .scene-bubble p { white-space: normal; overflow-wrap: anywhere; }
+.screen.sending > .scene-bubble { visibility: hidden; }
 .send-button { position: absolute; left: 530px; top: 630px; width: 120px; height: 120px; border: 0; border-radius: 60px; background: transparent; padding: 32px; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 25%)); }
 .swipe-label { position: absolute; left: 0; width: 1180px; top: 760px; text-align: center; color: #6b6b6b; font: 500 26px/normal var(--font-body); margin: 0; }
 .swipe-hand { position: absolute; left: 606px; top: 580px; width: 109px; height: 109px; display: grid; place-items: center; pointer-events: none; opacity: 0; }
 .swipe-hand > div { width: 77.28px; height: 77.28px; transform: rotate(-49.18deg); position: relative; }
-.swipe-hand img { position: absolute; left: 8.5px; top: 6.3px; }
+.swipe-hand img { width: 59.3929px; height: 64.4001px; position: absolute; left: 8.5px; top: 6.3px; }
 .screen[data-screen="send"] { touch-action: pan-x; user-select: none; -webkit-user-select: none; }
 .screen[data-screen="send"] .hero-visual { transform: translate(var(--swipe-x,0px),var(--swipe-y,0px)) rotate(var(--swipe-tilt,0deg)); transform-origin: 50% 72%; transition: transform .24s cubic-bezier(.2,.8,.3,1); }
 .screen.swipe-dragging .hero-visual { transition: none; }
@@ -106,6 +110,10 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .screen.sending .send-button { pointer-events: none; }
 .screen.sending .send-button,.screen.sending .swipe-hand,.screen.sending .swipe-label { opacity: 0; transition: opacity .14s; animation: none; }
 .screen.sending .send-button img { animation: none; }
+.screen.handoff-arrived .send-button,.screen.handoff-arrived .swipe-label { opacity: 1; }
+.screen.handoff-arrived .swipe-hand[data-gesture="lead"] { opacity: 1; }
+.screen.handoff-arrived .swipe-hand[data-gesture^="trail"] { opacity: .2; }
+
 @keyframes swipe-arrow-bounce {
   0%,14%,58%,100% { transform: translateY(0) scale(1); }
   28% { transform: translateY(-14px) scale(1.07); }

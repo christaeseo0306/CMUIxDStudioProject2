@@ -70,3 +70,9 @@ test('each book page uses its own turn cue while sharing the prepared story reco
     assert.equal(voiceoverCue({screen:'home',name:'Kylie',story:state}),null);
   }
 });
+
+
+test('name confirmation does not repeat the instruction to enter a name',()=>{
+  assert.equal(voiceoverCue({screen:'name-filled',name:'Kylie'}),null);
+  assert.equal(voiceoverCue({screen:'name',name:'Kylie'}).id,'name');
+});

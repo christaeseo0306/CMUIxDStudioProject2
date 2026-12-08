@@ -90,6 +90,14 @@ export function renderTVHandoffWaiting(name){
   frame.append(node('p','',`Waiting for ${name||'your character'} to come up`));
   return frame;
 }
+export function renderTVHandoffArrival(name,{animate=true}={}){
+  const frame=node('div','story-tv tv-handoff-arrival');frame.dataset.nodeId='548:6038';frame.dataset.state='handoff-arrived';
+  frame.append(art('aebca.png',1919,1439,'tv-handoff-background'));
+  const hero=node('div',`tv-handoff-character${animate?' tv-arriving':''}`);
+  const image=art('ca973.png',593.534,545.044,'tv-handoff-art');image.alt=name||'Your character';hero.append(image);frame.append(hero);
+  const heading=node('div','tv-handoff-heading');heading.append(art('0c4d1.svg',1027.78,301.889,'tv-handoff-bubble'),node('h1','',`${name||'Your hero'} is ready for an adventure!`));
+  frame.append(heading);return frame;
+}
 export function renderTVSetupWaiting(){
   const frame=node('div','story-tv');frame.dataset.nodeId='456:8571';frame.dataset.state='character-setup-waiting';
   frame.append(art('c6841.png',2053,1540,'story-tv-start-background'),overlay('Look at your iPad!',{tv:true}));

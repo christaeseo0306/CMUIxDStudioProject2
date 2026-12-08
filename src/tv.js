@@ -1,7 +1,7 @@
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
 import { isStory, storyScenes, storyProgressStage } from './story-flow.js';
-import { renderStoryTV, renderTVSetupWaiting, renderTVCharacterReveal, renderTVHandoffWaiting } from './story-ui.js';
+import { renderStoryTV, renderTVSetupWaiting, renderTVCharacterReveal, renderTVHandoffWaiting, renderTVHandoffArrival } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
 import { createBookReveal } from './book-reveal.js';
@@ -48,6 +48,11 @@ async function update(data){
     cancelProgress();lastStoryKey='';lastRevealScene=-1;lastRevealStage=0;dimensions(true);
     const next=value.screen==='reveal'?renderTVCharacterReveal():value.screen==='send'?renderTVHandoffWaiting(value.name):renderTVSetupWaiting();
     replaceScene(next);return;
+  }
+  if(value.screen==='send'&&value.phase==='arrived'){
+    const key=JSON.stringify(['handoff-arrived',value.handoffId,value.name]);if(key===lastStoryKey)return;
+    lastStoryKey=key;cancelProgress();lastRevealScene=-1;lastRevealStage=0;dimensions(true);
+    replaceScene(renderTVHandoffArrival(value.name,{animate:value.handoffId!==lastHandoff}));lastHandoff=value.handoffId;return;
   }
   if(value.screen.startsWith('story-')&&isStory(value.story)){
     if(value.story.book){
