@@ -25,19 +25,23 @@ async function update(data){
   status.textContent=`TV ${session.room.code.slice(0,4)}-${session.room.code.slice(4)} · ${data.paired?'iPad connected':'waiting for iPad'}`;
   if(!data.snapshot){waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
   const value=data.snapshot;
+  const drawing=['draw','drawn'].includes(value.screen);
   if(session.revealState?.id!==value.story?.revealId)session.revealState=null;
-  if(['demo-home','home','intro'].includes(value.screen)||value.screen.startsWith('onboarding-')){
+  if(drawing||['demo-home','home','intro'].includes(value.screen)||value.screen.startsWith('onboarding-')){
     cancelProgress();lastRevealScene=-1;lastRevealStage=0;
     const onboarding=value.screen.startsWith('onboarding-');
-    if(lastStoryKey==='onboarding-waiting'){scene.firstElementChild?.setOnboarding?.(onboarding);return;}
-    lastStoryKey='onboarding-waiting';dimensions();
-    const next=node('div','tv-onboarding-waiting');next.dataset.state='onboarding-waiting';
+    const waitingKey=drawing?'drawing-waiting':'onboarding-waiting';
+    if(lastStoryKey===waitingKey){scene.firstElementChild?.setOnboarding?.(onboarding);return;}
+    lastStoryKey=waitingKey;dimensions();
+    const next=node('div','tv-onboarding-waiting');next.dataset.state=waitingKey;
     const logo=node('div','tv-onboarding-logo');logo.setAttribute('role','img');logo.setAttribute('aria-label','Curio');
     logo.append(imageAsset('3bd5b.svg',490.81,137.5),imageAsset('b7336.svg',396.473,86.6872));
-    const message=node('h1','','Waiting for you to create your own story…');
+    const message=node('h1','',drawing?'Your hero is taking shape…':'Waiting for you to create your own story…');
     const video=node('video','tv-onboarding-video');video.src=new URL('../assets/animations/curio-logo.mp4',import.meta.url).href;
     video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-label','Curio logo animation');
-    video.hidden=true;next.append(logo,message,video);replaceScene(next);
+    video.hidden=true;next.append(logo,message,video);
+    if(drawing)next.append(node('p','tv-drawing-hint','Keep creating on your iPad'));
+    replaceScene(next);
     next.setOnboarding=enabled=>{
       if(enabled&&!next.onboardingVideo)next.onboardingVideo=createOnboardingVideo(video,{showVideo:playing=>{video.hidden=!playing;logo.hidden=playing;message.hidden=playing;next.dataset.videoPlaying=String(playing);}});
       else if(!enabled&&next.onboardingVideo){next.onboardingVideo.destroy();next.onboardingVideo=null;}
