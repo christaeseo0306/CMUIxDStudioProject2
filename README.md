@@ -2,6 +2,16 @@
 
 A dependency-free web design system and interactive iPad Character Setup demo for Curio.
 
+## Share the prototype
+
+Anyone with these links can open the prototype without logging in.
+
+- [iPad prototype — start here](https://curio-design-system.zippycup4096.chatgpt.site/demo)
+- [TV screen — open on the laptop connected to your TV](https://curio-design-system.zippycup4096.chatgpt.site/tv)
+- [Design system and motion previews](https://curio-design-system.zippycup4096.chatgpt.site/)
+
+To connect the two screens, open the TV link first, then select **Connect TV** on the iPad and enter the code shown on the TV.
+
 [Story Building Demo](docs/story-building-demo.md) implements the Figma Wizard of Oz questions, live speech transcription, optional typing, big-wave setback and retry, and paired TV reveals. [Start story building directly](https://curio-design-system.zippycup4096.chatgpt.site/demo.html#story-choice).
 
 [Open the shared design system](https://curio-design-system.zippycup4096.chatgpt.site) — public, no login required. [Try Story progress motion](https://curio-design-system.zippycup4096.chatgpt.site/#progress) with clickable stages, playback, replay, timing, and reduced-motion controls.
