@@ -1,3 +1,4 @@
+import {StoryMusic} from './background-music.js';
 import {SavedVoiceover} from './voiceover-player.js';
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
@@ -12,12 +13,14 @@ const scene=document.querySelector('#tv-scene'),status=document.querySelector('#
 const node=(tag,className,text='')=>{const n=document.createElement(tag);n.className=className;n.textContent=text;return n;};
 let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='',progressTimer,activeProgress,lastRevealScene=-1,lastRevealStage=0,lastImageRevealId='';
 let voiceCommand=null;
+const music=new StoryMusic();document.body.append(...music.elements);
 const voiceStatus=document.querySelector('#tv-voice-status'),voiceButton=document.querySelector('#tv-voice-enable');
 const narration=new SavedVoiceover({onStatus:status=>{
+  music.setDucking('voice',['loading','playing'].includes(status));
   voiceStatus.textContent={ready:'TV voice ready',loading:'Loading TV voice…',playing:'Curio is speaking on TV',blocked:'Click Enable TV sound',muted:'Voice is off on iPad',missing:'Voice recording unavailable',error:'Voice could not play. Click Enable TV sound.'}[status]||'';
   voiceStatus.dataset.state=status;
-  voiceButton.disabled=['loading','playing','muted'].includes(status);
-  voiceButton.textContent=['blocked','error','missing'].includes(status)?'Enable TV sound':narration?.unlocked?'TV sound enabled':'Enable TV sound';
+  voiceButton.disabled=['loading','playing'].includes(status);
+  voiceButton.textContent=['blocked','error','missing'].includes(status)?'Enable TV sound':(narration?.unlocked||music.unlocked)?'TV sound enabled':'Enable TV sound';
   if(voiceCommand)session.reportVoice({requestId:voiceCommand.requestId,status});
 },onComplete:()=>{voiceStatus.dataset.state='complete';voiceButton.disabled=true;if(voiceCommand)session.reportVoice({requestId:voiceCommand.requestId,status:'complete'});}});
 function followVoice(command){
@@ -28,7 +31,7 @@ function followVoice(command){
   narration.follow(command.cue?{...command.cue,key:command.requestId}:null);
   if(!command.cue)session.reportVoice({requestId:command.requestId,status:'ready'});
 }
-voiceButton.addEventListener('click',async()=>{const retry=!narration.pending;await narration.unlock();voiceButton.textContent=narration.unlocked?'TV sound enabled':'Enable TV sound';if(retry&&narration.unlocked&&narration.cue&&!narration.source&&!narration.pending)narration.replay();});
+voiceButton.addEventListener('click',async()=>{const retry=!narration.pending;const musicReady=music.unlock();await narration.unlock();await musicReady;voiceButton.textContent=(narration.unlocked||music.unlocked)?'TV sound enabled':'Enable TV sound';if(retry&&narration.unlocked&&narration.cue&&!narration.source&&!narration.pending)narration.replay();});
 function replaceScene(next){animateNewBubbles(next,scene.firstElementChild);scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
 function cancelProgress(){clearTimeout(progressTimer);activeProgress=null;}
 function revealProgress(progress,stage){
@@ -38,13 +41,13 @@ function revealProgress(progress,stage){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&activeProgress?.element.dataset.revealTarget!==undefined){revealProgress(activeProgress,Number(activeProgress.element.dataset.revealTarget));}});
 function dimensions(story=false){stageWidth=story?1920:1180;stageHeight=story?1080:820;Object.assign(document.querySelector('#stage').style,{width:`${stageWidth}px`,height:`${stageHeight}px`});resize();}
-const session=new DeviceSession('tv',update,(state,error)=>{if(state==='reconnecting')status.textContent='Connection interrupted · reconnecting…';if(state==='ended'){followVoice(null);waiting('Session ended',error||'Create a new session to connect your iPad.',true);status.textContent='Not connected';}});
+const session=new DeviceSession('tv',update,(state,error)=>{if(state==='reconnecting')status.textContent='Connection interrupted · reconnecting…';if(state==='ended'){music.setTrack(null);followVoice(null);waiting('Session ended',error||'Create a new session to connect your iPad.',true);status.textContent='Not connected';}});
 function waiting(title,text,retry=false){cancelProgress();lastRevealScene=-1;lastRevealStage=0;dimensions();lastStoryKey='';replaceScene();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
 async function update(data){
   const version=++renderVersion;
   status.textContent=`TV ${session.room.code.slice(0,4)}-${session.room.code.slice(4)} · ${data.paired?'iPad connected':'waiting for iPad'}`;
-  if(!data.snapshot){followVoice(null);waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
-  const value=data.snapshot;followVoice(value.voice);
+  if(!data.snapshot){music.setTrack(null);followVoice(null);waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
+  const value=data.snapshot;music.setTrack(['intro','story'].includes(value.music)?value.music:null);music.setDucking('microphone',!!value.story&&value.story.mic!=='idle');followVoice(value.voice);
   const drawing=['draw','drawn'].includes(value.screen);
   if(session.revealState?.id!==value.story?.revealId)session.revealState=null;
   if(drawing||['demo-home','home','intro'].includes(value.screen)||value.screen.startsWith('onboarding-')){
@@ -129,4 +132,6 @@ function resize(){const width=visualViewport?.width||innerWidth,height=visualVie
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});
 
-window.addEventListener('pagehide',()=>{narration.stop();scene.firstElementChild?.bubbleMotion?.destroy();cancelProgress();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});
+window.addEventListener('pagehide',()=>{music.destroy();narration.stop();scene.firstElementChild?.bubbleMotion?.destroy();cancelProgress();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});
+
+document.addEventListener('visibilitychange',()=>music.setVisible(!document.hidden));

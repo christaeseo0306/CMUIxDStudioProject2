@@ -50,12 +50,13 @@ function questionMotion(card){
   ready(card,control).then(ok=>{
     if(!ok)return;
     const lines=splitLines(card.querySelector('p'));
+    card.dataset.motionReady='true';card.dispatchEvent(new CustomEvent('curio:question-ready',{bubbles:true}));
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){control.play(card,[{opacity:0},{opacity:1}],{duration:300});return;}
     const rect=card.getBoundingClientRect(),scale=rect.height/card.offsetHeight||1;
     const mic=card.closest('.screen,.story-ipad')?.querySelector('.curio-voice-button'),micRect=mic?.getBoundingClientRect();
     const dy=micRect?.height?(micRect.top+micRect.height/2-rect.bottom)/scale:700-(card.offsetTop+card.offsetHeight);
     control.play(card,[{opacity:0,transform:`translateY(${dy}px) scale(.08)`},{opacity:1,offset:.2},{opacity:1,transform:'translateY(-6px) scale(1.05)',offset:.72},{opacity:1,transform:'none'}],{duration:1280,easing:easeOut});
-    lines.forEach((line,i)=>control.play(line,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:1040,delay:960+i*840,easing:'cubic-bezier(.65,0,.35,1)'}));
+    lines.forEach((line,i)=>control.play(line,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:1040,delay:i*840,easing:'cubic-bezier(.65,0,.35,1)'}));
   });
   return control;
 }

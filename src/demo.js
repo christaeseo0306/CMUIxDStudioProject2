@@ -1,3 +1,4 @@
+import {StoryMusic,musicTrackFor} from './background-music.js';
 import { RoutedVoiceover } from './routed-voiceover.js';
 import { voiceoverCue } from './voiceover-script.js';
 import { voiceoverAssets } from './voiceover-assets.js';
@@ -34,14 +35,20 @@ let revealState={id:'',phase:'complete',room:''},revealTimers=[];
 let bookReadKey='',bookReadComplete=false,narrationStatus='ready';
 let celebrationKey='',celebrationComplete=true;
 let voiceoverEnabled=true;try{voiceoverEnabled=localStorage.getItem('curio-voiceover')!=='off';}catch{}
-const narration=new RoutedVoiceover({enabled:voiceoverEnabled,onCommand:()=>syncSoon(true),onComplete:cue=>{if(cue.key===celebrationKey){celebrationComplete=true;followNarration();}if(cue.key===bookReadKey){bookReadComplete=true;refreshBookVoice();}},onStatus:status=>{
+const music=new StoryMusic();document.body.append(...music.elements);
+const narration=new RoutedVoiceover({enabled:voiceoverEnabled,onCommand:()=>{updateMusic();syncSoon(true);},onComplete:cue=>{if(cue.key===celebrationKey){celebrationComplete=true;followNarration();}if(cue.key===bookReadKey){bookReadComplete=true;refreshBookVoice();}},onStatus:status=>{
   if(narration?.cue?.key===celebrationKey&&['error','missing','muted','blocked'].includes(status))celebrationComplete=true;
+  music.setDucking('voice',['loading','playing'].includes(status));
   narrationStatus=status;if(['loading','playing'].includes(status)&&narration.key===bookReadKey)bookReadComplete=false;
   $('#curio-voice-status').dataset.cue=narration.cue?.id||'';
   const messages={ready:'Ready',loading:'Loading Curio’s voice…',playing:'Curio is speaking',muted:'Curio’s voice is off',blocked:narration.remote?'Click Enable TV sound on the laptop':'Tap anywhere to enable Curio’s voice',missing:'Voiceover has not been generated for this screen',error:'Voiceover could not play. Tap Replay to try again.'};
   $('#curio-voice-status').textContent=messages[status]||'';refreshBookVoice();
 }});
+function updateMusic(){music.setTrack(musicTrackFor(state.screen,story.value));music.setOutputEnabled(!narration.remote);music.setDucking('microphone',story.value.mic!=='idle');}
 function followNarration(){
+  updateMusic();
+  const prompt=screen?.querySelector('.story-prompt[data-motion="a7"]');
+  if(prompt&&prompt.dataset.motionReady!=='true')return;
   if(story.value.book&&getStoryStep(state.screen)){
     if(bookIsRevealing()){
       if(revealState.phase==='caption'){
@@ -225,8 +232,8 @@ function render(){
   $('#sample-drawing').hidden=!['draw','drawn'].includes(state.screen);
   $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
   $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
-  watchStoryReveal();followNarration();
-  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage}),book:{next:()=>story.turnBook(1),previous:()=>story.turnBook(-1),reopen:()=>story.reopenBook(),replayVoice:replayCurioVoice,narration:bookVoiceState}});animateNewBubbles(screen,previousScreen);announce(getStoryStep(state.screen).label);syncSoon();return;}
+  watchStoryReveal();if(!getStoryStep(state.screen)?.prompt||getStoryStep(state.screen)?.kind==='intro')followNarration();else{updateMusic();if(previousScreen?.dataset.screen!==state.screen)narration.follow(null);}
+  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage}),book:{next:()=>story.turnBook(1),previous:()=>story.turnBook(-1),reopen:()=>story.reopenBook(),replayVoice:replayCurioVoice,narration:bookVoiceState}});screen.addEventListener('curio:question-ready',()=>{if(screen.isConnected)followNarration();},{once:true});animateNewBubbles(screen,previousScreen);if(!screen.querySelector('.story-prompt[data-motion="a7"]'))followNarration();announce(getStoryStep(state.screen).label);syncSoon();return;}
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
@@ -365,7 +372,7 @@ async function characterImage(){
 }
 function syncSoon(immediate=false){
   clearTimeout(syncTimer);if(!session?.room)return;const generation=++syncGeneration;
-  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,voice:narration.command,...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
+  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,voice:narration.command,music:musicTrackFor(state.screen,story.value),...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
 function revealCanContinue(){return !story.value.revealId||(revealState.id===story.value.revealId&&revealState.phase==='complete');}
@@ -434,12 +441,12 @@ $('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEven
 $('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);narration.setRemote(true);$('#tv-pairing').close();watchStoryReveal();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored){narration.setRemote(true);syncSoon(true);}});
-window.addEventListener('pagehide',()=>{screen?.bubbleMotion?.destroy();narration.stop();camera.stop();story.leave();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!narration.remote)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&!narration.remote&&getStoryStep(state.screen)&&story.value.book&&!bookVoiceState().complete&&voiceoverEnabled)narration.replay();});
+window.addEventListener('pagehide',()=>{screen?.bubbleMotion?.destroy();music.destroy();narration.stop();camera.stop();story.leave();});
+document.addEventListener('visibilitychange',()=>{music.setVisible(!document.hidden);if(document.hidden&&!narration.remote)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&!narration.remote&&getStoryStep(state.screen)&&story.value.book&&!bookVoiceState().complete&&voiceoverEnabled)narration.replay();});
 const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
 voiceToggle.addEventListener('click',()=>setCurioVoice(!voiceoverEnabled));
 $('#curio-voice-replay').addEventListener('click',replayCurioVoice);
-document.addEventListener('pointerdown',()=>narration.unlock(),{capture:true});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')narration.unlock();},{capture:true});
+document.addEventListener('pointerdown',()=>{music.unlock();narration.unlock();},{capture:true});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){music.unlock();narration.unlock();}},{capture:true});
 if(new URLSearchParams(location.search).has('sampleArt'))story.setSampleArtwork(new URLSearchParams(location.search).get('sampleArt')==='1');
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

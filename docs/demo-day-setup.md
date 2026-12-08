@@ -14,6 +14,8 @@ The session service relays stage, name, and the current composed character image
 
 When paired, prepared voiceovers play only in the laptop’s TV page, so HDMI carries them to the TV speakers. The iPad stays silent. With no paired TV, the iPad plays the same recordings locally. **Replay voice** on the iPad requests a replay on the current output device. A book’s Next button waits for the TV’s actual audio completion report, not a timer. If audio is blocked or fails, use the laptop’s **Enable TV sound** button to retry; the page stays locked.
 
+The supplied Story Playground music loops quietly from the first app screen. At the story-choice screen ("Now, how do you want to start your story?"), it crossfades into the supplied option 2 track, which loops through the final question. It fades out after the last answer is confirmed, before the finished book. Normal music gain is 15%; narration and microphone input lower it to 3%, with a smooth return afterward. Music uses the same device routing as the voice. The first tap on an unpaired iPad, or **Enable TV sound** on the laptop, starts audio.
+
 Keep both browsers visible and the devices awake. Pairing or network loss is shown on the iPad; explicitly disconnect to return to local iPad audio. Refresh both pages after a deployment before rehearsal.
 
 ## Use the camera
