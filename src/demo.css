@@ -23,7 +23,8 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .screen.exit-next { animation: onboarding-exit-next .38s cubic-bezier(.22,.7,.25,1) both; }
 .screen.exit-previous { animation: onboarding-exit-previous .38s cubic-bezier(.22,.7,.25,1) both; }
 .screen[data-screen="demo-home"], .screen[data-screen="home"] { background: white; }
-.screen[data-screen="name"], .screen[data-screen="name-filled"],.screen[data-screen="send"] { border-radius: 24px; }
+.screen[data-screen="name"], .screen[data-screen="name-filled"] { border-radius: 24px; }
+.screen[data-screen="send"] { border-radius: 0; }
 .scene-art, .scene-layer { position: absolute; pointer-events: none; }
 .scene-art { display: block; object-fit: cover; }
 .scene-heading { position: absolute; left: 0; width: 1180px; top: 117px; margin: 0; font: 400 60px/72px var(--font-story); text-align: center; white-space: nowrap; }

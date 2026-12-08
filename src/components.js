@@ -22,7 +22,11 @@ export function createTVAttention({onNext}={}) {
   bubble.classList.add('tv-attention-bubble');
   bubble.querySelector('img').replaceWith(imageAsset('03db7.svg',740,225,'curio-bubble-shape'));
   bubble.setAttribute('role','status');cover.append(bubble);
-  if(onNext){const next=createNextButton({textured:true,onClick:onNext});next.classList.add('tv-attention-next');cover.append(next);}
+  if(onNext){
+    const next=createNextButton({textured:true,onClick:onNext});next.classList.add('tv-attention-next');
+    const hint=element('p','tv-attention-tooltip');hint.id='handoff-ready-tooltip';hint.setAttribute('role','tooltip');hint.textContent='Press when you’re ready';
+    next.setAttribute('aria-describedby',hint.id);cover.append(next,hint);
+  }
   return cover;
 }
 export function createVoiceButton({ state = 'idle', onClick } = {}) {

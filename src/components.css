@@ -51,7 +51,11 @@
 .curio-bubble-long .curio-bubble-text { max-width: 720px; }
 .tv-attention { position: absolute; inset: 0; z-index: 8; background: rgb(0 0 0 / 24%); }
 .tv-attention-bubble { position: absolute; left: 230px; top: 308px; height: 205px; }
-.tv-attention-next { position: absolute; left: 1079.2px; top: 700px; }
+.tv-attention-next { position: absolute; right: 48px; bottom: 48px; }
+.tv-attention-tooltip { position: absolute; right: 164px; bottom: 96px; transform: translateY(50%); margin: 0; padding: 16px 20px; border-radius: 12px; background: #fffdf8; color: var(--text-primary); box-shadow: var(--shadow-button); font: 400 26px/1.2 var(--font-body); white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; animation: handoff-tooltip-appear .24s ease-out 10s forwards; }
+.tv-attention-tooltip::after { content: ''; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); border: 9px solid transparent; border-left-color: #fffdf8; border-right: 0; }
+@keyframes handoff-tooltip-appear { from { opacity: 0; visibility: visible; } to { opacity: 1; visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .tv-attention-tooltip { animation-duration: .01s; } }
 .curio-next:disabled, .curio-button:disabled { opacity: .35; cursor: default; }
 .curio-voice-button:disabled { cursor: default; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--border-default); outline-offset: 6px; }
