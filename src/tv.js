@@ -1,7 +1,7 @@
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
 import { isStory, storyScenes, storyProgressStage } from './story-flow.js';
-import { renderStoryTV, renderTVSetupWaiting, renderTVCharacterReveal, renderTVHandoffWaiting, renderTVHandoffArrival } from './story-ui.js';
+import { renderStoryTV, renderTVSetupWaiting, renderTVHandoffWaiting, renderTVHandoffArrival } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
 import { createBookReveal } from './book-reveal.js';
@@ -50,7 +50,8 @@ async function update(data){
   }
   if(['reveal','name','name-filled'].includes(value.screen)||(value.screen==='send'&&value.phase!=='arrived')){
     cancelProgress();lastStoryKey='';lastRevealScene=-1;lastRevealStage=0;dimensions(true);
-    const next=value.screen==='reveal'?renderTVCharacterReveal():value.screen==='send'?renderTVHandoffWaiting(value.name):renderTVSetupWaiting();
+    // The hero stays on the iPad through reveal and naming, until the swipe finishes.
+    const next=value.screen==='send'?renderTVHandoffWaiting(value.name):renderTVSetupWaiting();
     replaceScene(next);return;
   }
   if(value.screen==='send'&&value.phase==='arrived'){

@@ -77,14 +77,6 @@ export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
 }
 
-export function renderTVCharacterReveal(){
-  const frame=node('div','story-tv tv-character-reveal');frame.dataset.nodeId='89:2759';frame.dataset.state='character-reveal';
-  frame.append(art('c6841.png',2053,1540,'story-tv-start-background'));
-  const hero=node('div','tv-reveal-character');
-  const image=art('ca973.png',500,459.14,'tv-reveal-character-art');image.style.height='459.14px';image.alt='Your character in the Curio art style';hero.append(image);frame.append(hero);
-  frame.append(overlay('Look at your iPad!',{tv:true}));
-  return frame;
-}
 export function renderTVHandoffWaiting(name){
   const frame=node('div','story-tv tv-handoff-waiting');frame.dataset.state='handoff-waiting';
   frame.append(node('p','',`Waiting for ${name||'your character'} to come up`));

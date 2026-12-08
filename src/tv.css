@@ -29,8 +29,6 @@
 }
 @media(prefers-reduced-motion: reduce) { .tv-arriving { animation: none; } }
 
-.tv-reveal-character { position: absolute; left: 630.003px; top: 289.008px; width: 615.493px; height: 588.925px; display: grid; place-items: center; }
-.tv-reveal-character-art { transform: rotate(17.61deg); }
 .tv-handoff-waiting { display: grid; place-items: center; }
 .tv-handoff-waiting p { margin: 0; max-width: 1600px; color: #4d541f; font: 600 56px/64px var(--font-body); text-align: center; }
 .tv-handoff-background { position: absolute; left: 0; top: -359px; }
