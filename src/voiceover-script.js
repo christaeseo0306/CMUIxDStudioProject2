@@ -39,7 +39,7 @@ export function voiceoverCue({screen,name='',story}){
   if(screen==='name-filled')return null;
   const step=storySteps.find(step=>step.id===screen);
   const book=step?.id==='story-ending'?story?.book:null;
-  const id=book?bookVoiceoverIds[book.page]:step?.kind==='reveal'?(story?.tvMode==='scene'?`scene-${step.scene}`:'look-tv'):screen;
+  const id=book?bookVoiceoverIds[book.page]:step?.kind==='reveal'?(story?.tvMode==='scene'?(step.voice||`scene-${step.scene}`):'look-tv'):screen;
   const line=voiceoverLines.find(line=>line.id===id);
   if(!line)return null;
   const neutral=line.text.includes('Kylie')&&name.trim().toLowerCase()!=='kylie';

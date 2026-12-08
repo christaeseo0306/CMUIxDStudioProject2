@@ -1,8 +1,8 @@
 import { animateNewBubbles } from './bubble-motion.js';
 import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
-import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
-import { getStoryStep, storyScenes, storySceneFor, storySceneImage, storyProgressStage, storyText, nextStoryStep } from './story-flow.js';
+import { createCuriousBubble, createVoiceButton, createNextButton, createDownArrow, imageAsset } from './components.js';
+import { getStoryStep, storySceneFor, storySceneImage, storyProgressStage, storyText } from './story-flow.js';
 import { renderBookIPad } from './book-ui.js';
 
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
@@ -32,55 +32,54 @@ export function renderStoryIPad(target,story,name,actions){
       picture.append(still,image);b.append(picture,node('strong','',title),node('span','',description));b.onclick=action;cards.append(b);
     }target.append(cards);return;
   }
-  const reveal=step.kind==='reveal';
-  // Reuse the actual last question beneath the loading overlay, rather than the copied placeholder in Figma.
-  const question=reveal?actions.previousQuestion():step;
-  const top=step.kind==='intro'?222:(step.advanced&&step.kind==='narration')?266:['story-see','story-why'].includes(question?.id)?222:187;
-  if(step.advanced)target.append(node('p','story-advanced','Advance Question'));
-  if(question?.prompt)target.append(paper(storyText(question.prompt,name),{top,intro:step.kind==='intro',white:step.kind==='intro'}));
-  if(question?.kind==='question'){
-    const answer=story.answers[question.id];
-    if(answer)target.dataset.nodeId=question.answerNode||question.node;
-    const transcript=node('p','story-answer');transcript.setAttribute('aria-label','Live transcript');transcript.setAttribute('aria-live','off');
-    const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=2;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
-    const status=node('p','story-speech-status');status.setAttribute('role','status');
-    target.append(transcript,input,status);target.dataset.questionId=question.id;
-    const area=node('div','story-answer-controls');area.hidden=reveal;
-    const spacer=node('span','story-control-spacer');spacer.setAttribute('aria-hidden','true');
-    const voice=createVoiceButton({state:reveal?'loading':story.mic,onClick:actions.voice});
-    target.storyVoice=voice;
-    voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Start listening');
-    voice.button.disabled=reveal||story.mic==='loading';
-    const next=createNextButton({disabled:reveal||!answer||story.mic!=='idle',onClick:actions.next});next.setAttribute('aria-label','Confirm answer and continue');
-    area.append(spacer,voice.element,next);target.append(area);
-    if(!reveal){const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};area.prepend(type);}
-    updateStorySpeech(target,story,actions.speechState());
-  }else if(!reveal){
-    const next=createNextButton({onClick:actions.next});next.classList.add('story-card-next');next.setAttribute('aria-label','Continue story');target.append(next);
+  target.classList.add('story-building-ipad');
+  const progress=createStoryProgress({stage:storyProgressStage(story),motion:true,compact:true});target.storyProgress=progress;target.append(progress.element);
+  const question=step.kind==='question'?step:actions.previousQuestion?.();
+  const transcript=node('p','story-answer');transcript.setAttribute('aria-label','Live transcript');transcript.setAttribute('aria-live','off');
+  const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=3;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
+  target.append(transcript,input);target.dataset.questionId=question?.id||'';
+  const waiting=node('div','story-tv-status'),icon=node('img','story-monitor-icon');icon.src=new URL('../assets/icons/monitor.svg',import.meta.url).href;icon.width=24;icon.height=24;icon.alt='';
+  waiting.append(icon,node('p','','Creating your idea onto TV'));target.append(waiting);
+  const status=node('p','story-speech-status');status.setAttribute('role','status');target.append(status);
+  const area=node('div','story-answer-controls'),voice=createVoiceButton({onClick:actions.voice});target.storyVoice=voice;
+  const next=createNextButton({onClick:actions.next});next.setAttribute('aria-label',step.id==='story-ending'?'Open finished storybook':step.kind==='question'?'Confirm answer and continue':'Continue story');
+  area.append(voice.element,next);target.append(area);
+  if(step.kind==='question'){
+    const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{if(!target.storyPresentation?.micEnabled)return;actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};area.prepend(type);
   }
-  if(reveal){
-    const ready=story.tvMode==='scene';
-    const message=ready?(step.id==='story-ending'?'Your story is ready!\nLook at your TV!':'Look at your TV!'):'Look at your TV!\nWe’re creating image for you.';
-    const cover=overlay(message);
-    cover.setAttribute('aria-busy',String(!ready||actions.canContinueReveal?.()===false));
-    if(ready&&(nextStoryStep(story)!==story.step||step.id==='story-ending')){const next=createNextButton({disabled:actions.canContinueReveal?.()===false,onClick:actions.next});next.classList.add('story-reveal-next');next.setAttribute('aria-label',step.id==='story-ending'?'Open finished storybook':'Continue on iPad');cover.append(next);}
-    target.append(cover);
-  }
+  const replay=node('button','story-voice-retry','Play voiceover');replay.type='button';replay.onclick=actions.replayVoice;target.append(replay);
+  target.storyActions=actions;updateStorySpeech(target,story,actions.speechState?.()||{});updateStoryPresentation(target,story,actions.presentation?.()||{});
+}
+
+export function updateStoryPresentation(target,story,presentation={}){
+  const voice=target.storyVoice;if(!voice)return;target.storyPresentation=presentation;
+  const step=getStoryStep(story.step),busy=presentation.busy!==false;
+  target.dataset.readState=presentation.readComplete?'complete':'waiting';target.setAttribute('aria-busy',String(busy));
+  target.querySelector('.story-tv-status').hidden=!busy;
+  const transcript=target.querySelector('.story-answer:not(textarea)'),input=target.querySelector('.story-answer-input');
+  if(busy){transcript.hidden=true;input.hidden=true;}else if(input.hidden)transcript.hidden=false;
+  voice.button.disabled=!presentation.micEnabled;
+  const next=target.querySelector('.story-answer-controls .curio-next');next.hidden=!presentation.showArrow;next.disabled=!presentation.canAdvance;
+  const type=target.querySelector('.story-type-instead');if(type){type.hidden=busy;type.disabled=!presentation.micEnabled;}
+  const status=target.querySelector('.story-speech-status'),retry=target.querySelector('.story-voice-retry');
+  const problem=['blocked','error','missing','muted'].includes(presentation.status)&&!presentation.readComplete;
+  if(problem)status.textContent=presentation.status==='blocked'?'Enable TV sound on the laptop, or tap Play voiceover.':presentation.status==='muted'?'Turn Curio’s voice on to continue.':'The voiceover could not play. Try again.';
+  else if(busy)status.textContent='';
+  retry.hidden=!problem;
+  input.readOnly=!presentation.micEnabled;
+  if(step.id==='story-ending')target.storyProgress.setComplete(!!presentation.canAdvance);
 }
 
 export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   const transcript=target.querySelector('.story-answer:not(textarea)'),input=target.querySelector('.story-answer-input');if(!input)return;
   const text=draft??story.answers[target.dataset.questionId]??'';
-  if(input.value!==text)input.value=text;
-  transcript.textContent=text?`“${text}”`:'';
-  for(const field of [input,transcript])field.style.fontSize=text.length>180?'26px':text.length>90?'36px':'48px';
-  input.readOnly=story.mic!=='idle'||getStoryStep(story.step)?.kind==='reveal';
-  target.querySelector('.story-speech-status').textContent=message||(getStoryStep(story.step)?.kind==='question'&&!text?'Tap the microphone and start speaking.':'');
-  const voice=target.storyVoice;const reveal=getStoryStep(story.step)?.kind==='reveal';
-  voice.setState(reveal?'loading':story.mic);voice.button.disabled=reveal||story.mic==='loading';
-  voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Start listening');
-  target.querySelector('.story-answer-controls .curio-next').disabled=reveal||!text.trim()||story.mic!=='idle';
+  if(input.value!==text)input.value=text;transcript.textContent=text?`“${text}”`:'';
+  for(const field of [input,transcript])field.style.fontSize=text.length>180?'40px':text.length>90?'48px':'56px';
+  target.querySelector('.story-speech-status').textContent=message;
+  const reveal=getStoryStep(story.step)?.kind==='reveal',voice=target.storyVoice;
+  voice.setState(reveal?'idle':story.mic);voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Start listening');
   const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
+  if(target.storyActions)updateStoryPresentation(target,story,target.storyActions.presentation());
 }
 
 export function renderTVHandoffWaiting(name){
@@ -106,28 +105,45 @@ export function renderTVSetupWaiting(){
   frame.append(art('c6841.png',2053,1540,'story-tv-start-background'),overlay('Look at your iPad!',{tv:true}));
   return frame;
 }
-export function renderStoryTV(story,name,character,{progressStage,progressMotion=false,progressComplete=false,imageReveal=false,onRevealPhase}={}){
-  const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
-  const scene=storySceneFor(story);
-  const progress=createStoryProgress({stage:progressStage??storyProgressStage(story),motion:progressMotion,complete:progressComplete});frame.storyProgress=progress;frame.append(progress.element);
-  if(scene){
-    const imageFile=storySceneImage(scene,story);
-    frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'));
-    const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
-    let image=null;page.append(holes);
-    if(imageFile){image=imageReveal?node('div','story-scene-image'):art(imageFile,1287.037,723.958,'story-scene-image');image.style.objectFit='contain';image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
-    frame.append(page);
-    if(imageFile&&!scene.image)frame.append(node('p','story-sample-label','Sample artwork · animation preview'));
-    for(const side of ['left','right','top','bottom'])frame.append(node('div',`story-scene-fade story-fade-${side}`));
-    const caption=node('div','story-scene-caption');caption.append(art('1e332.svg',1220,180,'story-caption-paper'),node('p','',storyText(scene.caption,name)));frame.append(caption);
+export function renderStoryTV(story,name,character,{imageReveal=false,onRevealPhase}={}){
+  const frame=node('div','story-tv story-building-tv');frame.dataset.storyStep=story.step;
+  const step=getStoryStep(story.step),scene=storySceneFor(story);
+  if(step?.prompt){
+    frame.append(art('970b4.png',1920,1081,'story-tv-scene-background'));
+    const panel=node('div','tv-question-panel');
+    const card=paper(storyText(step.prompt,name),{white:step.kind==='intro',intro:step.kind==='intro'});card.className='tv-question-card';card.style.removeProperty('top');panel.append(card);
+    const hint=node('div','tv-answer-hint');hint.hidden=true;hint.append(node('p','','please answer using mic'),createDownArrow());panel.append(hint);frame.append(panel);frame.dataset.nodeId='109:1984';
+    frame.dataset.question=String(step.kind==='question');return frame;
+  }
+  if(scene&&step?.kind==='reveal'){
+    const imageFile=storySceneImage(scene,story);frame.dataset.nodeId='109:1953';
+    frame.append(art('970b4.png',1920,1081,'story-tv-scene-background'));
+    const content=node('div','tv-scene-content');frame.append(content);
+    const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<16;i++)holes.append(node('i'));page.append(holes);
+    let image=null;
+    if(imageFile){image=imageReveal?node('div','story-scene-image'):art(imageFile,1626.48,894.5,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));if(image.tagName==='IMG')image.alt='Story illustration';page.append(image);}
+    content.append(page);for(const side of ['left','right','top','bottom'])content.append(node('div',`story-scene-fade story-fade-${side}`));
+    const caption=node('div','story-scene-caption');caption.append(node('p','',storyText(scene.caption,name)));content.append(caption);
     if(imageReveal)frame.storyReveal=attachStoryReveal(frame,image,caption,{imageUrl:imageFile?new URL(`../assets/figma/${imageFile}`,import.meta.url).href:null,onPhase:onRevealPhase});
   }else{
-    const bg=art('c6841.png',2053,1540,'story-tv-start-background');frame.append(bg);
+    frame.append(art('c6841.png',2053,1540,'story-tv-start-background'));
     if(character){const hero=node('img','story-tv-character');hero.src=character;hero.alt=name||'Your character';frame.append(hero);}
-    else{const hero=art('ca973.png',500,459,'story-tv-sample-character');hero.alt=name||'Kylie';frame.append(hero);}
+    frame.append(overlay('Look at your iPad!',{tv:true}));
   }
-  frame.append(progress.element);
-  if((story.tvMode==='question'||story.tvMode==='ipad')&&story.step!=='story-wave')frame.append(overlay(scene?'Answer questions on your iPad!':'Look at your iPad!',{tv:true}));
-  // During generation hold the last approved image. Only scene-ready switches the image and caption.
   return frame;
+}
+export function updateTVQuestionNarration(frame,status){
+  if(!frame?.querySelector('.tv-question-panel'))return;
+  if(status==='playing'||status==='complete')frame.dataset.promptStarted='true';
+  const hint=frame.querySelector('.tv-answer-hint');hint.hidden=frame.dataset.question!=='true'||frame.dataset.promptStarted!=='true';
+  frame.dataset.narration=status;
+}
+export function animateStoryQuestionTransition(previous,next){
+  const panel=next.querySelector('.tv-question-panel');if(!panel)return {destroy(){}};
+  let outgoing,timer;
+  const previousContent=previous?.querySelector('.tv-scene-content,.tv-question-panel');
+  if(previousContent){outgoing=previousContent.cloneNode(true);outgoing.classList.add('story-question-outgoing');outgoing.setAttribute('aria-hidden','true');next.insertBefore(outgoing,panel);}
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)next.classList.add('story-question-entering');
+  const cleanup=()=>{clearTimeout(timer);outgoing?.remove();next.classList.remove('story-question-entering');};timer=setTimeout(cleanup,750);
+  return {destroy:cleanup};
 }

@@ -46,7 +46,7 @@ The shared site is a published snapshot. Pushing to GitHub alone does not update
 
 ## Reuse
 
-- `src/story-progress.js` and `src/story-progress.css`: shared TV progress component; `src/progress-playground.js` adds Design System motion controls.
+- `src/story-progress.js` and `src/story-progress.css`: shared iPad story progress component; `src/progress-playground.js` adds Design System motion controls.
 - `src/tokens.css`: original color scales, semantic aliases, typography, radii, spacing, and shadows.
 - `src/components.css`: styles at the original Figma component sizes.
 - `src/components.js`: DOM component factories: `createButton`, `createVoiceButton`, `createButtonArea`, `createInputField`, and `createCuriousBubble`.

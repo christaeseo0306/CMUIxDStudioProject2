@@ -33,7 +33,7 @@ test('back navigation removes future TV scenes and keeps confirmed answers',()=>
   let story=enterStoryStep(newStory(),'story-ending');story=revealStoryScene(story);
   story.answers['story-see']='A friend';story=enterStoryStep(story,'story-why');
   assert.equal(story.tvScene,-1);assert.equal(story.tvMode,'ipad');assert.equal(story.answers['story-see'],'A friend');
-  story=enterStoryStep(story,'story-retry');assert.equal(story.tvScene,1);assert.equal(story.tvMode,'question');
+  story=enterStoryStep(story,'story-retry');assert.equal(story.tvScene,4);assert.equal(story.tvMode,'question');
 });
 test('leaving a question cancels a late scripted answer; reload resumes the revealed scene',t=>{
   t.mock.timers.enable({apis:['setTimeout']});
@@ -98,7 +98,7 @@ test('old blank-image sessions gain the sample and a fresh reveal without losing
 });
 
 test('question groups and TV reveals use the same four story stages, ending before Book Preview',()=>{
-  const groups=[['story-see','story-why','story-setting'],['story-action','story-boat','story-attempt'],['story-uh-oh','story-wave','story-retry','story-reach'],['story-result','story-ending']];
+  const groups=[['story-see','story-why','story-setting'],['story-action','story-boat','story-attempt'],['story-uh-oh','story-wave','story-setback','story-retry','story-reach'],['story-result','story-ending']];
   for(const [stage,ids] of groups.entries())for(const step of ids)assert.equal(storyProgressStage({step}),stage,step);
   assert.deepEqual(storyScenes.map(scene=>scene.stage),[0,1,2,3]);
 });

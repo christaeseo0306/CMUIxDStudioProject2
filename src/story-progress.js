@@ -2,13 +2,13 @@ import { imageAsset } from './components.js';
 
 export const progressLabels=['The beginning','First try','Try again','The end'];
 const node=(tag,className)=>{const n=document.createElement(tag);n.className=className;return n;};
-export function createStoryProgress({stage=0,onSelect,motion=false,duration=650,reducedMotion=false,complete=false}={}){
+export function createStoryProgress({stage=0,onSelect,motion=false,duration=650,reducedMotion=false,complete=false,compact=false}={}){
   const last=progressLabels.length-1;
-  const element=node('ol','story-path-progress');element.setAttribute('aria-label','Story progress');element.dataset.motion=String(motion);
+  const element=node('ol','story-path-progress');element.setAttribute('aria-label','Story progress');element.dataset.motion=String(motion);element.dataset.compact=String(compact);
   const track=node('div','story-progress-track'),fill=node('div','story-progress-fill');fill.append(imageAsset('8d312.png',660,20));element.append(track,fill);
   const inactive=['','77288.svg','dc389.svg','9ad17.svg'],icons=['f061a.svg','b84a9.svg','d87d0.svg','3d49a.svg'];
   const items=progressLabels.map((label,i)=>{
-    const item=node('li','story-progress-step');item.style.left=`${16+i*660/last}px`;
+    const item=node('li','story-progress-step');item.style.left=`${16+i*(compact?495:660)/last}px`;
     const control=node(onSelect?'button':'div','story-progress-control');
     if(onSelect){control.type='button';control.setAttribute('aria-label',label);control.onclick=()=>onSelect(i);}
     const symbol=node('div','story-progress-symbol'),text=node('span','story-progress-label');text.textContent=label;

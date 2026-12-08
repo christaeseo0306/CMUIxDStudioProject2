@@ -1,0 +1,41 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {StoryNarrationGate,StoryContinuation,storyControlState} from '../src/story-presentation.js';
+import {newStory,enterStoryStep,revealStoryScene} from '../src/story-flow.js';
+import {StoryController} from '../src/story-controller.js';
+import {voiceoverCue} from '../src/voiceover-script.js';
+test('the microphone and next arrow wait for actual current-question narration; an answer is still required',()=>{
+ const story=enterStoryStep(newStory(),'story-see'),gate=new StoryNarrationGate();gate.enter('question-1');gate.request({key:'question-1'});
+ let state=storyControlState(story,{readComplete:gate.complete});assert.equal(state.micEnabled,false);assert.equal(state.showArrow,false);
+ assert.equal(gate.finish({key:'old-question'}),false);assert.equal(gate.complete,false);
+ gate.finish({key:'question-1'});state=storyControlState(story,{readComplete:gate.complete});assert.equal(state.micEnabled,true);assert.equal(state.showArrow,true);assert.equal(state.canAdvance,false);
+ story.answers['story-see']='Floating';assert.equal(storyControlState(story,{readComplete:gate.complete}).canAdvance,true);
+ gate.status({key:'question-1'},'playing');assert.equal(gate.complete,false);gate.enter('question-2');assert.equal(gate.finish({key:'question-1'}),false);
+});
+test('the setback retains both narration cards, reveals its illustration, and reads its matching saved caption',()=>{
+ let story=enterStoryStep(newStory(),'story-wave');assert.equal(storyControlState(story,{readComplete:true}).autoAdvance,true);
+ story=revealStoryScene(enterStoryStep(story,'story-setback'));
+ assert.equal(story.tvScene,4);assert.equal(voiceoverCue({screen:story.step,name:'Kylie',story}).id,'book-setback');
+ assert.equal(storyControlState(story,{readComplete:true,revealComplete:false}).autoAdvance,false);
+ assert.equal(storyControlState(story,{readComplete:true,revealComplete:true}).autoAdvance,true);
+});
+test('continuation pauses after actual completion, never queues twice, and cancels on replay or navigation',()=>{
+ const timers=new Map();let id=0,advances=0;const continuation=new StoryContinuation({setTimer:(fn,ms)=>{timers.set(++id,{fn,ms});return id;},clearTimer:id=>timers.delete(id)});
+ continuation.update('scene-a',false,()=>advances++);assert.equal(timers.size,0);
+ continuation.update('scene-a',true,()=>advances++);continuation.update('scene-a',true,()=>advances++);assert.equal(timers.size,1);assert.equal(timers.get(id).ms,800);
+ continuation.update('scene-a',false,()=>advances++);assert.equal(timers.size,0);assert.equal(advances,0);
+ continuation.update('scene-b',true,()=>advances++);const pending=timers.get(id);timers.delete(id);pending.fn();assert.equal(advances,1);
+ continuation.update('scene-c',true,()=>advances++);continuation.cancel();assert.equal(timers.size,0);
+});
+test('scene continuation requires both image completion and narration; the final scene waits for opening the book',()=>{
+ const story=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
+ const generating=storyControlState(story,{imageGenerating:true});assert.equal(generating.busy,false);assert.equal(generating.micEnabled,false);assert.equal(generating.showArrow,false);
+ assert.equal(storyControlState(story,{readComplete:true,revealComplete:false}).autoAdvance,false);
+ assert.equal(storyControlState(story,{readComplete:false,revealComplete:true}).autoAdvance,false);
+ assert.equal(storyControlState(story,{readComplete:true,revealComplete:true}).autoAdvance,true);
+ const end=revealStoryScene(enterStoryStep(story,'story-ending'));const state=storyControlState(end,{readComplete:true,revealComplete:true});assert.equal(state.autoAdvance,false);assert.equal(state.canAdvance,true);assert.equal(state.showArrow,true);
+});
+test('controller cannot start speech or fill a scripted answer before the narration gate opens',()=>{
+ let ready=false,starts=0;const controller=new StoryController({storage:{getItem:()=>null,setItem(){}},name:()=> 'Kylie',onChange(){},onNavigate(){},canListen:()=>ready,speechFactory:()=>({start(){starts++;},stop(){},cancel(){}})});
+ controller.enter('story-see');controller.listen();controller.fillAnswer();assert.equal(starts,0);assert.equal(controller.value.mic,'idle');
+ ready=true;controller.listen();assert.equal(starts,1);assert.equal(controller.value.mic,'listening');controller.leave();
+});

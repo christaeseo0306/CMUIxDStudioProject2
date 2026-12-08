@@ -13,6 +13,7 @@ export const storySteps = [
   {id:'story-attempt',stage:1,label:'TV reveal · Sponge boat',node:'94:1563',kind:'reveal',scene:1},
   {id:'story-uh-oh',stage:2,label:'Try again · Uh-oh',node:'94:1578',kind:'narration',advanced:true,prompt:'Uh-oh, something happened to Kylie'},
   {id:'story-wave',stage:2,label:'Try again · Another big wave',node:'94:1572',kind:'narration',advanced:true,prompt:'Let’s say… another big wave pushes Kylie’s sponge away!'},
+  {id:'story-setback',stage:2,label:'TV reveal · The big wave',node:'94:1572',kind:'reveal',scene:4,voice:'book-setback'},
   {id:'story-retry',stage:2,label:'Try again · Paddle toward safety',node:'94:1702',answerNode:'94:1709',kind:'question',advanced:true,prompt:'What could Kylie do differently to get to safety?',answer:'She grabs a floating spoon and uses it to paddle'},
   {id:'story-reach',stage:2,label:'TV reveal · The floating spoon',node:'94:1747',kind:'reveal',scene:2},
   {id:'story-result',stage:3,label:'The end · Kylie celebrates',node:'94:1756',kind:'question',prompt:'What happens after Kylie reaches safety?',answer:'Kylie jumps for joy and cheers, “I did it!”'},
@@ -25,8 +26,8 @@ export const storyScenes = [
   {node:'94:1717',stage:2,image:'Kylie4.png',caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
   {node:'94:1763',stage:3,image:'Kylie5.png',caption:'Safe at last, Kylie jumped for joy.\n“I did it!” she cheered.',questions:['story-result']}
 ];
-export const setbackScene={node:'94:1572',stage:2,image:'Kylie3png.png',caption:'Another big wave swept Kylie’s sponge away!',questions:[]};
-export const storySceneFor=story=>['story-wave','story-retry'].includes(story.step)?setbackScene:storyScenes[story.tvScene];
+export const setbackScene={node:'94:1572',stage:2,image:'Kylie3png.png',caption:'But Kylie’s first try didn’t work.',questions:[]};
+export const storySceneFor=story=>story.tvScene===4||['story-wave','story-setback','story-retry'].includes(story.step)?setbackScene:storyScenes[story.tvScene];
 // Keep the sample visible for new and older paired sessions until final artwork is supplied.
 export const sampleStoryImage = '52892.png';
 export const storySceneImage = (scene,story={}) => scene.image || (story.artworkRevision!==STORY_ARTWORK_REVISION||story.sampleArtwork!==false?sampleStoryImage:null);
@@ -35,7 +36,7 @@ export const getStoryStep = id => storySteps.find(step=>step.id===id);
 export const storyProgressStage = story => getStoryStep(story.step)?.stage??0;
 export const newStory = () => ({revision:STORY_REVISION,artworkRevision:STORY_ARTWORK_REVISION,sampleArtwork:true,step:'story-choice',mic:'idle',answers:{},tvScene:-1,tvMode:'ipad',revealId:''});
 export function isStory(value){
-  if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>=storyScenes.length)return false;
+  if(!value||!getStoryStep(value.step)||!['idle','listening','loading'].includes(value.mic)||!['ipad','question','loading','scene'].includes(value.tvMode)||!Number.isInteger(value.tvScene)||value.tvScene < -1||value.tvScene>storyScenes.length)return false;
   if(value.book!==undefined&&value.book!==null&&(!isBook(value.book)||value.step!=='story-ending'||value.tvMode!=='scene'))return false;
   if(value.artworkRevision!==undefined&&(!Number.isInteger(value.artworkRevision)||value.artworkRevision<1))return false;
   if(value.sampleArtwork!==undefined&&typeof value.sampleArtwork!=='boolean')return false;

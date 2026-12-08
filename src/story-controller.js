@@ -3,8 +3,8 @@ import { LiveSpeechRecognition } from './speech-recognition.js';
 import { createBook, turnBook, reopenBook } from './book-flow.js';
 
 export class StoryController {
-  constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,canAdvanceBook=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
-    this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.canProceed=canProceed;this.canAdvanceBook=canAdvanceBook;this.scriptedSpeech=scriptedSpeech;this.storage=storage;this.value=newStory();
+  constructor({onChange,onNavigate,name,scriptedSpeech=false,canProceed=()=>true,canListen=()=>true,canAdvanceBook=()=>true,storage=globalThis.sessionStorage,speechFactory=callbacks=>new LiveSpeechRecognition(callbacks)}){
+    this.onChange=onChange;this.onNavigate=onNavigate;this.name=name;this.canProceed=canProceed;this.canListen=canListen;this.canAdvanceBook=canAdvanceBook;this.scriptedSpeech=scriptedSpeech;this.storage=storage;this.value=newStory();
     try{const saved=JSON.parse(storage.getItem('curio-story-demo'));if(isStory(saved)&&saved.revision===STORY_REVISION)this.value={...saved,mic:'idle'};}catch{}
     // Upgrade the former opt-in setting without losing the participant’s story answers.
     if(this.value.artworkRevision!==STORY_ARTWORK_REVISION){
@@ -46,7 +46,7 @@ export class StoryController {
   reopenBook(){if(!this.value.book||!this.canAdvanceBook())return;this.value.book=reopenBook(this.value.book);this.changed();}
   next(){if(!this.canProceed())return;if(this.value.step==='story-ending'){this.startBook();return;}const id=nextStoryStep(this.value);if(id!==this.value.step)this.onNavigate(id);}
   listen(){
-    if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading')return;
+    if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading'||this.value.mic==='idle'&&!this.canListen())return;
     if(this.value.mic==='listening'){this.value.mic='loading';this.speechMessage='Finishing…';this.changed();this.speech.stop();return;}
     this.cancel();this.previousAnswer=(this.value.answers[this.value.step]||'').trim();this.prefix=this.scriptedSpeech?'':this.previousAnswer;this.draft=this.prefix;this.speechMessage='Listening… tap the mic when you’re done.';this.value.mic='listening';this.changed();this.speech.start();
   }
@@ -76,7 +76,7 @@ export class StoryController {
     this.cancel();this.draft=null;this.value.mic='idle';this.value.answers[this.value.step]=text.slice(0,300);this.speechMessage='';this.changed('transcript');this.save();
   }
   fillAnswer(){
-    const step=getStoryStep(this.value.step);if(step?.kind!=='question')return;
+    const step=getStoryStep(this.value.step);if(step?.kind!=='question'||!this.canListen())return;
     this.cancel();this.draft=null;this.speechMessage='';this.value.mic='loading';this.changed();
     this.schedule(()=>{this.value.answers[step.id]=storyText(step.answer,this.name());this.value.mic='idle';this.changed();},450);
   }

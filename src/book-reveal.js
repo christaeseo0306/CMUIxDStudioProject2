@@ -1,5 +1,4 @@
-import { imageAsset } from './components.js';
-import { createStoryProgress } from './story-progress.js';
+import { imageAsset,createDownArrow } from './components.js';
 
 export const BOOK_REVEAL_DURATION = 11070;
 export const BOOK_REVEAL_CONGRATS_AT = 3310;
@@ -29,17 +28,16 @@ export function createBookRevealTimeline({onBeat,onDone=()=>{},clock=globalThis,
 const node=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n;};
 const svgNS='http://www.w3.org/2000/svg';
 function star(color){const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','-10 -10 20 20');const path=document.createElementNS(svgNS,'path');path.setAttribute('fill',color);path.setAttribute('d','M0-10C1-2 2-1 10 0 2 1 1 2 0 10-1 2-2 1-10 0-2-1-1-2 0-10Z');svg.append(path);return svg;}
-function arrow(){const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 24 24');for(const [key,value] of Object.entries({fill:'none',stroke:'#1E1E1E','stroke-width':'2.6','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(key,value);const path=document.createElementNS(svgNS,'path');path.setAttribute('d','M12 4v15M5.5 12.5L12 19l6.5-6.5');svg.append(path);return svg;}
+
 
 // coverSrc is optional: the app supplies its existing cover, spine, and page stack together.
 export function createBookReveal(frame,{previous,title,characterName='Kylie',coverSrc,cover,onDone=()=>{},onCelebrate=()=>{},onSound,calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,clock=globalThis,random=Math.random}={}){
   const coverTemplate=cover||node('div','book-reveal-cover-source');
   if(!cover)for(const item of frame.querySelectorAll('.book-page-stack,.book-cover-spine,.book-spine-texture,.book-cover-sheet'))coverTemplate.append(item.cloneNode(true));
   coverTemplate.querySelector('.book-cover-title')?.remove();
-  const pageTemplate=node('div','book-reveal-last-page');
+  const pageTemplate=node('div','book-reveal-last-page story-building-tv');
   for(const item of previous?.querySelectorAll('.story-scene-page,.story-scene-fade,.story-scene-caption')||[])pageTemplate.append(item.cloneNode(true));
-  const progressTemplate=previous?.querySelector('.story-path-progress')?.cloneNode(true)||createStoryProgress({stage:3,complete:true}).element;
-  let layer,canvas,ctx,book,shadow,page,path,congrats,badge,hint,parts=[],raf=0,lastTick=0,frameRemainder=0,animations=new Set(),destroyed=false;
+  let layer,canvas,ctx,book,shadow,page,congrats,badge,hint,parts=[],raf=0,lastTick=0,frameRemainder=0,animations=new Set(),destroyed=false;
   const sound=name=>{onSound?.(name);frame.dispatchEvent(new CustomEvent('reveal-sound',{bubbles:true,detail:name}));};
   function animate(element,keyframes,options={}){
     const animation=element.animate(keyframes,{duration:600,easing:EASE.out,fill:'forwards',...options});animations.add(animation);
@@ -53,14 +51,14 @@ export function createBookReveal(frame,{previous,title,characterName='Kylie',cov
   }
   function paper(cls,text){const outer=node('div',`book-reveal-paper ${cls}`),inner=node('div','');inner.textContent=text;outer.append(inner);layer.append(outer);return outer;}
   function makeHint(animateIn=true){
-    hint=node('div','book-reveal-hint');hint.append(arrow(),document.createTextNode('look at iPad to view your story'));layer.append(hint);
+    hint=node('div','book-reveal-hint');hint.append(createDownArrow(),document.createTextNode('look at iPad to view your story'));layer.append(hint);
     if(animateIn){animate(hint,[{opacity:0,transform:'translate(-50%,20px)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:500});animate(hint.querySelector('svg'),[{transform:'translateY(0)'},{transform:'translateY(14px)'}],{duration:600,iterations:Infinity,direction:'alternate',easing:'ease-in-out',fill:'none'});}
   }
   function build(){
     frame.classList.add('book-reveal');frame.dataset.revealPhase='start';frame.setAttribute('aria-busy','true');
     const background=imageAsset('970b4.png',1920,1081,'book-reveal-background');
     layer=node('div','book-reveal-layer');canvas=node('canvas','book-reveal-fx');canvas.width=1920;canvas.height=1080;canvas.setAttribute('aria-hidden','true');ctx=canvas.getContext('2d');frame.append(background,layer,canvas);
-    page=pageTemplate.cloneNode(true);path=node('div','book-reveal-old-path');path.append(progressTemplate.cloneNode(true));layer.append(page,path);
+    page=pageTemplate.cloneNode(true);layer.append(page);
     shadow=node('div','book-reveal-shadow');book=node('div','book-reveal-volume');
     if(coverSrc){const image=node('img','book-reveal-cover-image');image.src=coverSrc;image.alt=title;book.append(image);}else book.append(coverTemplate.cloneNode(true));
     layer.append(shadow,book);
@@ -92,10 +90,9 @@ export function createBookReveal(frame,{previous,title,characterName='Kylie',cov
   function beat(name){
     frame.dataset.revealPhase=name;
     if(name==='start'||name==='calm-start'){
-      build();if(name==='calm-start'){page.remove();path.remove();shadow.remove();book.style.opacity='1';animate(book,[{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:500});}return;
+      build();if(name==='calm-start'){page.remove();shadow.remove();book.style.opacity='1';animate(book,[{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'none'}],{duration:500});}return;
     }
     if(name==='exit'){
-      animate(path,[{transform:'none',opacity:1},{transform:'translateY(-230px)',opacity:0}],{duration:600,easing:EASE.in});
       animate(page,[{transform:'none'},{transform:'translateY(1000px) rotate(4deg)'}],{duration:700,easing:EASE.in});
     }else if(name==='shadow'){
       sound('whoosh-rise');animate(shadow,[{transform:'scale(.12)',opacity:.15},{transform:'scale(.35)',opacity:.4,offset:.35},{transform:'scale(.30)',opacity:.35,offset:.5},{transform:'scale(.80)',opacity:.75}],{duration:1300,easing:'ease-in'});
@@ -128,7 +125,7 @@ export function createBookReveal(frame,{previous,title,characterName='Kylie',cov
   let finished;
   function play(){if(destroyed)return Promise.resolve(false);timeline.cancel();clear();finished=timeline.play();return finished;}
   function settle(){
-    if(destroyed)return;timeline.cancel();clear();build();page.remove();path.remove();
+    if(destroyed)return;timeline.cancel();clear();build();page.remove();
     book.style.opacity='1';shadow.style.opacity='1';badge=paper('book-reveal-title',title);makeHint(false);
     frame.dataset.revealPhase='done';frame.dataset.particleCount='0';frame.setAttribute('aria-busy','false');
   }

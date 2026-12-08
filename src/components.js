@@ -88,3 +88,10 @@ export function createCuriousBubble({ variant = 'default', lines, asset } = {}) 
   })();
   return bubble;
 }
+
+// Shared with the finished-book hint, so story questions use the same arrow.
+export function createDownArrow(){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  for(const [key,value] of Object.entries({fill:'none',stroke:'#1E1E1E','stroke-width':'2.6','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(key,value);
+  const path=document.createElementNS(ns,'path');path.setAttribute('d','M12 4v15M5.5 12.5L12 19l6.5-6.5');svg.append(path);return svg;
+}

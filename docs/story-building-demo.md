@@ -6,6 +6,22 @@ Open the iPad at `/demo.html#story-choice` to start directly, or finish characte
 
 On the TV laptop open `/tv.html`. Enter its code under **Connect TV** on the iPad. The same token-paired relay carries story state as well as the character. Audience and session expiration are unchanged.
 
+## Current paired layout (109:2199)
+
+This section supersedes the earlier layout notes below. Reference: [revised TV and iPad screens](https://www.figma.com/design/gNYR0HGCtsNLJgdDek1NA9/?node-id=109-2199).
+
+- TV shows the orange question card, microphone instruction, and bouncing downward arrow. The instruction and arrow appear when question narration starts. Generated scenes use plain captions with no description-paper bubble. TV has no story progress bar.
+- iPad owns the four stages: **The beginning / First try / Try again / The end**. Answers use centered Lateef Regular at 56 px with 92% line height; long answers reduce to fit. The larger microphone and next controls follow the revised frame positions.
+- While TV generates an image, iPad retains the last answer with its microphone disabled. During scene or question narration, iPad shows the monitor and “Creating your idea onto TV”; its microphone stays disabled. After a question has actually finished playing, the next arrow appears disabled until an answer exists. Speech recognition and typing then become available.
+- A scene continues only after both its visual reveal and actual saved narration finish. After an 800 ms pause, the next question pushes in from the right. The watercolor background stays fixed; only the question and image/caption content groups move. Reduced motion skips the slide and arrow bounce.
+- The setback retains both narration cards: **Uh-oh → another big wave → big-wave illustration and “But Kylie’s first try didn’t work.” narration → 800 ms pause → retry question**. Both cards advance automatically after their narration and the same short pause.
+- The final scene remains until the iPad's next button opens the book. Book page narration, page-turn locks, approved illustrations, and caption corner positions are unchanged. No TV progress bar is carried into the book reveal.
+- Paired narration plays on TV only. Click **Enable TV sound** on the laptop once; select the HDMI audio output in the laptop's system settings. Unpaired narration remains local. Playback failures keep the microphone locked and offer a retry.
+
+Validation: 67 automated tests, syntax/asset checks and build; paired browser verification of question locks, typed-answer confirmation, image narration, setback continuation, and TV/iPad progress placement. Physical iPad Safari and HDMI audio still require a hardware rehearsal.
+
+## Earlier implementation notes
+
 ## Running the Wizard of Oz demo
 
 1. Choose **Give me an idea!**. The other path shows Figma's unavailable message; tap the paper to dismiss it.
