@@ -1,15 +1,16 @@
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
-import { isStory, storyScenes, storyProgressStage } from './story-flow.js';
+import { isStory, storyScenes, storySceneFor, storyProgressStage } from './story-flow.js';
 import { renderStoryTV, renderTVSetupWaiting, renderTVHandoffWaiting, renderTVHandoffArrival } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
 import { createBookReveal } from './book-reveal.js';
 import { storyText } from './story-flow.js';
+import { animateNewBubbles } from './bubble-motion.js';
 const scene=document.querySelector('#tv-scene'),status=document.querySelector('#tv-connection-status');
 const node=(tag,className,text='')=>{const n=document.createElement(tag);n.className=className;n.textContent=text;return n;};
 let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='',progressTimer,activeProgress,lastRevealScene=-1,lastRevealStage=0,lastImageRevealId='';
-function replaceScene(next){scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
+function replaceScene(next){animateNewBubbles(next,scene.firstElementChild);scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
 function cancelProgress(){clearTimeout(progressTimer);activeProgress=null;}
 function revealProgress(progress,stage){
   clearTimeout(progressTimer);
@@ -66,7 +67,7 @@ async function update(data){
       const opening=value.story.book.page===0&&value.story.book.turnId===value.story.revealId;
       if(opening){
         const lastPage=previous?.querySelector('.story-scene-page')?previous:renderStoryTV({...value.story,book:null,tvMode:'scene',tvScene:3},value.name||'Kylie',value.character,{progressComplete:true});
-        next.bookReveal=createBookReveal(next,{previous:lastPage,title:storyText('Kylie and the Kitchen Sea',value.name||'Kylie'),characterName:value.name||'Kylie',onDone:()=>{if(next.isConnected)session.reportReveal(value.story.revealId,'complete');}});
+        next.bookReveal=createBookReveal(next,{previous:lastPage,title:storyText('Kylie and the Kitchen Sea',value.name||'Kylie'),characterName:value.name||'Kylie',onCelebrate:()=>{if(next.isConnected)session.reportReveal(value.story.revealId,'caption');},onDone:()=>{if(next.isConnected)session.reportReveal(value.story.revealId,'complete');}});
       }else if(previous?.classList.contains('book-tv')&&previous.dataset.bookPage!==String(value.story.book.page))next.bookTransition=animateBookTurn(previous,next,value.story.book.direction);
       replaceScene(next);
       if(opening){
@@ -77,7 +78,7 @@ async function update(data){
     }
     const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.story.revealId,value.story.sampleArtwork,value.name,value.character]);
     if(key===lastStoryKey)return;lastStoryKey=key;cancelProgress();dimensions(true);
-    const target=storyScenes[value.story.tvScene],animate=!!target&&value.story.tvMode==='scene'&&!(session.revealState?.id===value.story.revealId&&session.revealState?.phase==='complete')&&(value.story.revealId?value.story.revealId!==lastImageRevealId:value.story.tvScene!==lastRevealScene);
+    const setback=value.story.step==='story-wave',target=storySceneFor(value.story),animate=!!target&&(value.story.tvMode==='scene'||setback)&&!(session.revealState?.id===value.story.revealId&&session.revealState?.phase==='complete')&&(setback|| (value.story.revealId?value.story.revealId!==lastImageRevealId:value.story.tvScene!==lastRevealScene));
     const nextStage=storyProgressStage(value.story),progressChanged=nextStage!==lastRevealStage;
     const next=renderStoryTV(value.story,value.name||'Kylie',value.character,{progressStage:progressChanged?lastRevealStage:nextStage,progressMotion:true,progressComplete:value.story.step==='story-ending'&&value.story.tvMode==='scene'&&!animate,imageReveal:animate,onRevealPhase:phase=>{if(phase==='complete'&&value.story.step==='story-ending')next.storyProgress.setComplete();if(next.isConnected&&value.story.revealId)session.reportReveal(value.story.revealId,phase);}});replaceScene(next);activeProgress=next.storyProgress;
     if(animate){lastImageRevealId=value.story.revealId||'';lastRevealScene=value.story.tvScene;}
@@ -109,4 +110,4 @@ function resize(){const width=visualViewport?.width||innerWidth,height=visualVie
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});
 
-window.addEventListener('pagehide',()=>{cancelProgress();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});
+window.addEventListener('pagehide',()=>{cancelProgress();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();});

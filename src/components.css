@@ -49,6 +49,15 @@
 .curio-bubble-text { position: relative; text-align: center; font: 400 56px/.8 var(--font-story); color: #000; }
 .curio-bubble-text p { margin: 0; white-space: nowrap; }
 .curio-bubble-long .curio-bubble-text { max-width: 720px; }
+.curio-bubble,.story-prompt,.scene-bubble,.camera-bubble,.tv-handoff-heading { transform-origin: center; animation: curio-bubble-pop 560ms ease-out both; }
+.bubble-no-enter { animation: none !important; }
+@keyframes curio-bubble-pop {
+  0% { opacity: 0; scale: .78; translate: 0 12px; }
+  55% { opacity: 1; scale: 1.045; translate: 0 -3px; }
+  78% { opacity: 1; scale: .985; translate: 0 1px; }
+  100% { opacity: 1; scale: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .curio-bubble,.story-prompt,.scene-bubble,.camera-bubble,.tv-handoff-heading { animation: none; } }
 .tv-attention { position: absolute; inset: 0; z-index: 8; background: rgb(0 0 0 / 24%); }
 .tv-attention-bubble { position: absolute; left: 230px; top: 308px; height: 205px; }
 .tv-attention-next { position: absolute; right: 48px; bottom: 48px; }

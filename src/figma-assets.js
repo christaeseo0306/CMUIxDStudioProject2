@@ -1,5 +1,12 @@
-// Intrinsic dimensions of original Figma assets. SVG contents are unchanged.
+// Intrinsic dimensions of project artwork and original Figma assets. SVG contents are unchanged.
 export const figmaAssets = {
+  "Kylie1.png":{"width": 1485, "height": 1059},
+  "Kylie2.png":{"width": 1585, "height": 992},
+  "Kylie3png.png":{"width": 2720, "height": 1360},
+  "Kylie4.png":{"width": 1774, "height": 887},
+  "Kylie5.png":{"width": 1774, "height": 887},
+  "bookcover1.png":{"width": 1644, "height": 957},
+
   "42eb7.svg":{"width":56,"height":56},
   "6fc25.svg":{"width":59.3929,"height":64.4001},
   "a6586.svg":{"width":920,"height":180},

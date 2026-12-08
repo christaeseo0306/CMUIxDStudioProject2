@@ -105,6 +105,7 @@ export function createCrayonReveal(container, opts = {}) {
   </svg>`;
   const svg = container.querySelector('svg');
   svg.querySelector('image').setAttribute('href',o.imageUrl);
+  svg.querySelector('image').setAttribute('preserveAspectRatio','xMidYMid meet');
   const stroke = svg.querySelector('.stroke');
   const fill = svg.querySelector('.fill');
   const crayon = svg.querySelector('.crayon');

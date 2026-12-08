@@ -27,3 +27,14 @@ A fresh `story.revealId` identifies the book entrance through the existing paire
 ## Validation
 
 Run `npm run check`, `npm test`, and `npm run build`. `tests/book-reveal.test.mjs` checks beat timing, replay/cancellation, reduced motion, and paired reveal IDs. For manual DOM/effect checks, open `/tests/browser/book-reveal.html` locally. That fixture is excluded from the published build.
+
+
+## Reader transition, narration, and supplied artwork update
+
+The initial reveal now holds its congratulations card for 6.2 seconds (at 3.31–9.51 seconds). Two additional cached ElevenLabs recordings read the congratulations line, with a neutral character-name variant. The iPad starts this clip from the TV’s actual caption-phase signal; after the reveal finishes, the cover-title voiceover continues and its normal reading gate unlocks the forward button. Total normal reveal time is 11.07 seconds; reduced motion remains one second.
+
+Opening a cover first measures its rendered sheet geometry, resizes the existing visible cover and title to the body-page geometry over 460 ms, and only starts the 720 ms flip when that resize animation finishes. Destroying the transition cancels pending work. Reader covers no longer include the story progress bar, including when navigating backward.
+
+The supplied cover is `bookcover1.png`; pages use `Kylie1.png`, `Kylie2.png`, `Kylie3png.png`, `Kylie4.png`, and `Kylie5.png` in filename order. Full images retain their aspect ratios. TV generation reveals use the matching artwork, including the wave/setback image during the existing wave narration. This adds no new paired-screen states or backend deployment requirement.
+
+The supplied arrival-success GIF plays once at the completed iPad handoff and then uses its final frame. Reduced motion starts with the final frame. Curious and orange question bubbles use a 560 ms pop with a small overshoot; unchanged bubbles do not restart when speech state re-renders a screen.

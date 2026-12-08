@@ -1,10 +1,10 @@
 // Page indices are shared by the iPad controller and TV reader: cover, five pages, end.
 export const bookPages = [
-  {node:'501:3795',scene:0,captionAt:[932,716],crop:[-66.37,-38.93]},
-  {node:'501:3806',scene:1,captionAt:[272,169],crop:[-53.91,-2.99]},
-  {node:'501:3817',scene:1,caption:'But Kylie’s first try didn’t work.',captionAt:[275,730],crop:[-95.36,-32.4]},
-  {node:'501:3828',scene:2,captionAt:[931,124],crop:[-70.75,-2.38]},
-  {node:'501:3839',scene:3,captionAt:[931,124],crop:[-70.75,-2.38]}
+  {node:'501:3795',scene:0,image:'Kylie1.png',captionAt:[932,716],crop:[-66.37,-38.93]},
+  {node:'501:3806',scene:1,image:'Kylie2.png',captionAt:[272,169],crop:[-53.91,-2.99]},
+  {node:'501:3817',scene:1,image:'Kylie3png.png',caption:'But Kylie’s first try didn’t work.',captionAt:[275,730],crop:[-95.36,-32.4]},
+  {node:'501:3828',scene:2,image:'Kylie4.png',captionAt:[931,124],crop:[-70.75,-2.38]},
+  {node:'501:3839',scene:3,image:'Kylie5.png',captionAt:[931,124],crop:[-70.75,-2.38]}
 ];
 export const BOOK_END = bookPages.length+1;
 export const createBook = () => ({page:0,turnId:crypto.randomUUID(),direction:1,createdAt:new Date().toISOString()});

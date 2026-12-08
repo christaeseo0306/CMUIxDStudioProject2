@@ -15,7 +15,7 @@ test('shadow precedes the fall, one landing leads to title, and completion follo
   const f=fixture(),finished=f.timeline.play();f.advance(1049);assert.deepEqual(f.events,[[0,'start'],[600,'exit']]);
   f.advance(1361);assert.deepEqual(f.events.slice(-3),[[1050,'shadow'],[1950,'drop'],[2410,'landing']]);assert.equal(f.done,0);
   f.advance(BOOK_REVEAL_DURATION-2410);assert.equal(await finished,true);assert.equal(f.done,1);
-  assert.deepEqual(f.events.slice(-6),[[3310,'congrats'],[5410,'congrats-out'],[5670,'title'],[5970,'title-burst'],[6470,'hint'],[6970,'done']]);
+  assert.deepEqual(f.events.slice(-6),[[3310,'congrats'],[9510,'congrats-out'],[9770,'title'],[10070,'title-burst'],[10570,'hint'],[11070,'done']]);
 });
 test('replay cancels the old completion and resets all beat delays; cancellation also guards queued callbacks',async()=>{
   const f=fixture(),first=f.timeline.play();f.advance(2000);const stale=[...f.tasks.values()].map(task=>task.fn);

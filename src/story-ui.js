@@ -1,7 +1,7 @@
 import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
 import { createCuriousBubble, createVoiceButton, createNextButton, imageAsset } from './components.js';
-import { getStoryStep, storyScenes, storySceneImage, storyProgressStage, storyText, nextStoryStep } from './story-flow.js';
+import { getStoryStep, storyScenes, storySceneFor, storySceneImage, storyProgressStage, storyText, nextStoryStep } from './story-flow.js';
 import { renderBookIPad } from './book-ui.js';
 
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
@@ -88,7 +88,12 @@ export function renderTVHandoffWaiting(name){
 }
 export function renderTVHandoffArrival(name,{animate=true}={}){
   const frame=node('div','story-tv tv-handoff-arrival');frame.dataset.nodeId='548:6038';frame.dataset.state='handoff-arrived';
-  frame.append(art('aebca.png',1919,1439,'tv-handoff-background'));
+  const burst=node('img','tv-handoff-burst'),still=new URL('../assets/animations/curio-draw-on-burst-with-pop-still.png',import.meta.url).href;
+  const moving=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;let timer;
+  burst.alt='';burst.setAttribute('aria-hidden','true');burst.width=1919;burst.height=1080;
+  if(moving)burst.onload=()=>{burst.onload=null;timer=setTimeout(()=>{burst.src=still;},1650);};
+  burst.src=moving?new URL('../assets/animations/curio-draw-on-burst-with-pop.gif',import.meta.url).href:still;
+  frame.handoffBurst={destroy(){clearTimeout(timer);burst.onload=null;}};frame.append(burst);
   const hero=node('div',`tv-handoff-character${animate?' tv-arriving':''}`);
   const image=art('ca973.png',593.534,545.044,'tv-handoff-art');image.alt=name||'Your character';hero.append(image);frame.append(hero);
   const heading=node('div','tv-handoff-heading');heading.append(art('0c4d1.svg',1027.78,301.889,'tv-handoff-bubble'),node('h1','',`${name||'Your hero'} is ready for an adventure!`));
@@ -101,14 +106,14 @@ export function renderTVSetupWaiting(){
 }
 export function renderStoryTV(story,name,character,{progressStage,progressMotion=false,progressComplete=false,imageReveal=false,onRevealPhase}={}){
   const frame=node('div','story-tv');frame.dataset.storyStep=story.step;
-  const scene=storyScenes[story.tvScene];
+  const scene=storySceneFor(story);
   const progress=createStoryProgress({stage:progressStage??storyProgressStage(story),motion:progressMotion,complete:progressComplete});frame.storyProgress=progress;frame.append(progress.element);
   if(scene){
     const imageFile=storySceneImage(scene,story);
     frame.dataset.nodeId=scene.node;frame.dataset.layoutNodeId='88:2685';frame.append(imageAsset('970b4.png',1920,1081,'story-tv-scene-background'));
     const page=node('div','story-scene-page'),holes=node('div','story-scene-holes');for(let i=0;i<15;i++)holes.append(node('i'));
     let image=null;page.append(holes);
-    if(imageFile){image=imageReveal?node('div','story-scene-image'):art(imageFile,1287.037,723.958,'story-scene-image');image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
+    if(imageFile){image=imageReveal?node('div','story-scene-image'):art(imageFile,1287.037,723.958,'story-scene-image');image.style.objectFit='contain';image.setAttribute('role','img');image.setAttribute('aria-label',storyText(scene.caption,name));image.alt=`Story scene: ${storyText(scene.caption,name).replaceAll('\n',' ')}`;if(scene.faded)image.style.opacity='.2';page.append(image);}
     frame.append(page);
     if(imageFile&&!scene.image)frame.append(node('p','story-sample-label','Sample artwork · animation preview'));
     for(const side of ['left','right','top','bottom'])frame.append(node('div',`story-scene-fade story-fade-${side}`));
@@ -120,7 +125,7 @@ export function renderStoryTV(story,name,character,{progressStage,progressMotion
     else{const hero=art('ca973.png',500,459,'story-tv-sample-character');hero.alt=name||'Kylie';frame.append(hero);}
   }
   frame.append(progress.element);
-  if(story.tvMode==='question'||story.tvMode==='ipad')frame.append(overlay(scene?'Answer questions on your iPad!':'Look at your iPad!',{tv:true}));
+  if((story.tvMode==='question'||story.tvMode==='ipad')&&story.step!=='story-wave')frame.append(overlay(scene?'Answer questions on your iPad!':'Look at your iPad!',{tv:true}));
   // During generation hold the last approved image. Only scene-ready switches the image and caption.
   return frame;
 }

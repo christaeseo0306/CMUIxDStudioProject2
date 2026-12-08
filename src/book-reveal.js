@@ -1,11 +1,12 @@
 import { imageAsset } from './components.js';
 import { createStoryProgress } from './story-progress.js';
 
-export const BOOK_REVEAL_DURATION = 6970;
+export const BOOK_REVEAL_DURATION = 11070;
+export const BOOK_REVEAL_CONGRATS_AT = 3310;
 export const BOOK_REVEAL_CALM_DURATION = 1000;
 const EASE={out:'cubic-bezier(.2,.8,.2,1)',in:'cubic-bezier(.5,0,.75,0)',fall:'cubic-bezier(.55,0,1,.45)'};
 const COLORS=['#9BC53D','#F28C28','#E4468A','#7F8FD8','#F5D547','#5FC3B8'];
-const beats=[[600,'exit'],[1050,'shadow'],[1950,'drop'],[2410,'landing'],[3310,'congrats'],[5410,'congrats-out'],[5670,'title'],[5970,'title-burst'],[6470,'hint'],[6970,'done']];
+const beats=[[600,'exit'],[1050,'shadow'],[1950,'drop'],[2410,'landing'],[3310,'congrats'],[9510,'congrats-out'],[9770,'title'],[10070,'title-burst'],[10570,'hint'],[11070,'done']];
 
 // One clock for both the visible beats and completion, including clean mid-run replay.
 export function createBookRevealTimeline({onBeat,onDone=()=>{},clock=globalThis,calm=false}){
@@ -31,7 +32,7 @@ function star(color){const svg=document.createElementNS(svgNS,'svg');svg.setAttr
 function arrow(){const svg=document.createElementNS(svgNS,'svg');svg.setAttribute('viewBox','0 0 24 24');for(const [key,value] of Object.entries({fill:'none',stroke:'#1E1E1E','stroke-width':'2.6','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(key,value);const path=document.createElementNS(svgNS,'path');path.setAttribute('d','M12 4v15M5.5 12.5L12 19l6.5-6.5');svg.append(path);return svg;}
 
 // coverSrc is optional: the app supplies its existing cover, spine, and page stack together.
-export function createBookReveal(frame,{previous,title,characterName='Kylie',coverSrc,cover,onDone=()=>{},onSound,calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,clock=globalThis,random=Math.random}={}){
+export function createBookReveal(frame,{previous,title,characterName='Kylie',coverSrc,cover,onDone=()=>{},onCelebrate=()=>{},onSound,calm=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,clock=globalThis,random=Math.random}={}){
   const coverTemplate=cover||node('div','book-reveal-cover-source');
   if(!cover)for(const item of frame.querySelectorAll('.book-page-stack,.book-cover-spine,.book-spine-texture,.book-cover-sheet'))coverTemplate.append(item.cloneNode(true));
   coverTemplate.querySelector('.book-cover-title')?.remove();
@@ -109,11 +110,13 @@ export function createBookReveal(frame,{previous,title,characterName='Kylie',cov
       animate(book,[{transform:'none'},{transform:'translateY(12px) scale(1.07,.86)',offset:.18},{transform:'translateY(-54px) scale(.98,1.03)',offset:.5},{transform:'translateY(3px) scale(1.01,.98)',offset:.78},{transform:'none'}],{duration:760,easing:'ease-out'});
       for(let i=0;i<6;i++)twinkle(330+i*250,170+(i%2)*70,250+i*70,1,COLORS[i]);
     }else if(name==='congrats'){
+      onCelebrate();
       sound('pop');congrats=paper('book-reveal-congrats',`Congratulations! You’ve made it,\nyou’ve made ${characterName}’s Story!`);
       animate(congrats,[{transform:'translateX(-50%) scale(.3) rotate(-6deg)',opacity:0},{transform:'translateX(-50%) scale(1.06) rotate(1.5deg)',opacity:1,offset:.7},{transform:'translateX(-50%) scale(1) rotate(0)',opacity:1}],{duration:650});
       for(let i=0;i<7;i++)twinkle(520+random()*880,330+random()*440,i*140,1.2,COLORS[i%6]);
     }else if(name==='congrats-out')animate(congrats,[{transform:'translateX(-50%) scale(1)',opacity:1},{transform:'translateX(-50%) translateY(-150px) scale(.6)',opacity:0}],{duration:420,easing:EASE.in});
     else if(name==='title'||name==='calm-title'){
+      if(name==='calm-title')onCelebrate();
       badge=paper('book-reveal-title',title);
       if(name==='calm-title')animate(badge,[{opacity:0},{opacity:1}],{duration:400});
       else{sound('stamp');animate(badge,[{transform:'translateX(-50%) scale(1.5) rotate(4deg)',opacity:0},{transform:'translateX(-50%) scale(.94) rotate(-1.5deg)',opacity:1,offset:.6},{transform:'translateX(-50%) scale(1) rotate(0)',opacity:1}],{duration:520,easing:'ease-out'});}

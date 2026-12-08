@@ -1,7 +1,7 @@
 import { isBook } from './book-flow.js';
 // Revised Wizard of Oz storyline from Figma section 94:1396.
 export const STORY_REVISION = 'rain-sponge-spoon-v2';
-export const STORY_ARTWORK_REVISION = 1;
+export const STORY_ARTWORK_REVISION = 2;
 export const storySteps = [
   {id:'story-choice',stage:0,label:'Story · Choose a path',node:'94:1402',kind:'choice'},
   {id:'story-intro',stage:0,label:'Story · Adventure introduction',node:'94:1398',kind:'intro',prompt:'Great!\nKylie is ready for an adventure!'},
@@ -18,14 +18,15 @@ export const storySteps = [
   {id:'story-result',stage:3,label:'The end · Home safely',node:'94:1756',kind:'question',prompt:'What happens after Kylie reaches safety?',answer:'Kylie and her friend go back home safely'},
   {id:'story-ending',stage:3,label:'TV reveal · Home safely',node:'94:1756',kind:'reveal',scene:3}
 ];
-// Final illustrations are pending; the prototype shows a temporary sample by default.
-// Supplying a local image filename replaces the sample with the approved scene artwork.
+// Supplied illustrations: the setback image is also used between the first try and retry.
 export const storyScenes = [
-  {node:'94:1443',stage:0,image:null,caption:'The rain poured and poured, flooding the kitchen.\nSoon, Kylie was floating in the water!',questions:['story-see','story-why']},
-  {node:'94:1493',stage:1,image:null,caption:'Kylie climbed onto a sponge and used it like a boat,\nhoping to reach the top of the kitchen.',questions:['story-action','story-boat']},
-  {node:'94:1717',stage:2,image:null,caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
-  {node:'94:1763',stage:3,image:null,caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
+  {node:'94:1443',stage:0,image:'Kylie1.png',caption:'The rain poured and poured, flooding the kitchen.\nSoon, Kylie was floating in the water!',questions:['story-see','story-why']},
+  {node:'94:1493',stage:1,image:'Kylie2.png',caption:'Kylie climbed onto a sponge and used it like a boat,\nhoping to reach the top of the kitchen.',questions:['story-action','story-boat']},
+  {node:'94:1717',stage:2,image:'Kylie4.png',caption:'Another big wave swept Kylie’s sponge away!\nShe grabbed a floating spoon and paddled toward safety.',questions:['story-retry']},
+  {node:'94:1763',stage:3,image:'Kylie5.png',caption:'Safe at last! Kylie and her friend returned home together.',questions:['story-result']}
 ];
+export const setbackScene={node:'94:1572',stage:2,image:'Kylie3png.png',caption:'Another big wave swept Kylie’s sponge away!',questions:[]};
+export const storySceneFor=story=>['story-wave','story-retry'].includes(story.step)?setbackScene:storyScenes[story.tvScene];
 // Keep the sample visible for new and older paired sessions until final artwork is supplied.
 export const sampleStoryImage = '52892.png';
 export const storySceneImage = (scene,story={}) => scene.image || (story.artworkRevision!==STORY_ARTWORK_REVISION||story.sampleArtwork!==false?sampleStoryImage:null);

@@ -1,5 +1,4 @@
 import { imageAsset,createCuriousBubble,createButton,createNextButton,createTVAttention } from './components.js';
-import { createStoryProgress } from './story-progress.js';
 import { bookPages,BOOK_END,bookPosition } from './book-flow.js';
 import { storyScenes,storyText,storySceneImage } from './story-flow.js';
 const node=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
@@ -47,7 +46,6 @@ export function renderBookTV(story,name){
   frame.setAttribute('aria-label',`${storyText("Kylie and the Kitchen Sea",name)} · ${bookPosition(book)}`);
   // The original Figma spine and page stack stay fixed while the right-hand sheet turns.
   if(cover){
-    const progress=createStoryProgress({stage:3,complete:true});frame.append(progress.element);
     frame.append(asset('ba0af.svg',55.3705,769.37,'book-page-stack',1611.052,237.338));
     frame.append(placed(node('div','book-cover-spine'),260,243.002),asset('f21b1.png',14.044,755.263,'book-spine-texture',310.86,243.002));
   }else{
@@ -56,7 +54,7 @@ export function renderBookTV(story,name){
   }
   const sheet=node('div',`book-sheet ${cover?'book-cover-sheet':'book-open-sheet'}${end?' book-end-sheet':''}`);frame.append(sheet);
   if(cover){
-    const art=imageAsset('ca848.png',1294.398,914.468,'book-cover-art');art.style.cssText='position:absolute;left:-.09%;top:-21.33%;width:100.06%;height:121.33%';sheet.append(art);
+    const art=imageAsset('bookcover1.png',1644,957,'book-cover-art');art.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';sheet.append(art);
     const title=node('div','book-cover-title'),heading=node('h1','',storyText("Kylie and the Kitchen Sea",name));
     if(heading.textContent.length>27)heading.style.fontSize=`${86*27/heading.textContent.length}px`;
     title.append(asset('6909c.svg',767,200,'book-title-paper',-10,-6),heading);sheet.append(title);
@@ -66,8 +64,8 @@ export function renderBookTV(story,name){
     const date=new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric'}).format(new Date(book.createdAt));
     sheet.append(placed(node('p','book-created-date',`Created on ${date}`),772.4,470));
   }else{
-    const scene=storyScenes[design.scene],file=storySceneImage(scene,story);
-    if(file){const image=imageAsset(file,3405.558,1702.827,'book-page-art');image.alt='Story illustration';Object.assign(image.style,{left:`${design.crop[0]}%`,top:`${design.crop[1]}%`});sheet.append(image);}
+    const scene=storyScenes[design.scene],file=design.image||storySceneImage(scene,story);
+    if(file){const image=imageAsset(file,3405.558,1702.827,'book-page-art'+(design.image?' book-page-art-approved':''));image.alt='Story illustration';if(!design.image)Object.assign(image.style,{left:`${design.crop[0]}%`,top:`${design.crop[1]}%`});sheet.append(image);}
     sheet.append(node('div','book-gutter-shade'));
     const caption=node('div','book-page-caption');placed(caption,design.captionAt[0]-218.6,design.captionAt[1]-87);
     caption.append(asset('2e2b8.svg',810,245,'book-caption-paper',-10,-6),node('p','',storyText(design.caption||scene.caption,name).replaceAll('\n',' ')));sheet.append(caption);
@@ -78,10 +76,37 @@ export function renderBookTV(story,name){
 // Fold the departing sheet around its spine, revealing the next page underneath.
 export function animateBookTurn(previous,next,direction){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return {destroy(){}};
-  const old=previous?.querySelector('.book-reveal-volume')||previous?.querySelector('.book-sheet'),incoming=next.querySelector('.book-sheet');if(!old||!incoming)return {destroy(){}};
+  const old=previous?.querySelector('.book-sheet'),incoming=next.querySelector('.book-sheet');if(!old||!incoming)return {destroy(){}};
+  if(previous.dataset.bookPage==='0'&&direction===1)return openCover(previous,next,old,incoming);
   const leaf=old.cloneNode(true);leaf.setAttribute('aria-hidden','true');leaf.classList.add('book-turning-leaf');next.append(leaf);
   next.classList.add(direction===1?'book-turn-forward':'book-turn-back');
   let timer;const cleanup=()=>{clearTimeout(timer);leaf.remove();next.classList.remove('book-turn-forward','book-turn-back');};
   leaf.addEventListener('animationend',cleanup,{once:true});timer=setTimeout(cleanup,850);
+  return {destroy:cleanup};
+}
+
+// Preserve the actual landed cover, including its title, until resizing has finished.
+function openCover(previous,next,old,incoming){
+  const stage=previous.getBoundingClientRect(),scale=stage.width/1920;
+  if(!scale)return {destroy(){}};
+  const rect=element=>{const r=element.getBoundingClientRect();return {x:(r.left-stage.left)/scale,y:(r.top-stage.top)/scale,w:r.width/scale,h:r.height/scale};};
+  const from=rect(old),to={x:218.6,y:87,w:1544.4,h:906};
+  const wrap=node('div','book-cover-resize'),leaf=old.cloneNode(true);leaf.classList.add('book-turning-leaf');leaf.setAttribute('aria-hidden','true');
+  Object.assign(wrap.style,{left:`${from.x}px`,top:`${from.y}px`,width:`${from.w}px`,height:`${from.h}px`});
+  Object.assign(leaf.style,{left:'0',top:'0',width:'100%',height:'100%'});wrap.append(leaf);
+  const title=previous.querySelector('.book-reveal-title');
+  if(title){const box=rect(title),copy=title.cloneNode(true);Object.assign(copy.style,{left:`${box.x-from.x}px`,top:`${box.y-from.y}px`,width:`${box.w}px`,height:`${box.h}px`,transform:'none'});leaf.append(copy);}
+  for(const part of previous.querySelectorAll('.book-cover-spine,.book-spine-texture,.book-page-stack')){
+    const box=rect(part),copy=part.cloneNode(true);copy.classList.add('book-resize-edge');Object.assign(copy.style,{left:`${box.x-from.x}px`,top:`${box.y-from.y}px`,width:`${box.w}px`,height:`${box.h}px`});wrap.append(copy);
+  }
+  next.append(wrap);next.classList.add('book-cover-resizing');next.dataset.bookTurnPhase='resizing';
+  let timer,destroyed=false;
+  const cleanup=()=>{if(destroyed)return;destroyed=true;clearTimeout(timer);resize.cancel();wrap.remove();next.classList.remove('book-cover-resizing','book-turn-forward');next.dataset.bookTurnPhase='complete';};
+  const resize=wrap.animate([{transform:'none'},{transform:`translate(${to.x-from.x}px,${to.y-from.y}px) scale(${to.w/from.w},${to.h/from.h})`}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+  resize.finished.then(()=>{
+    if(destroyed)return;next.classList.remove('book-cover-resizing');next.classList.add('book-turn-forward');next.dataset.bookTurnPhase='turning';
+    for(const edge of wrap.querySelectorAll('.book-resize-edge'))edge.hidden=true;
+    leaf.addEventListener('animationend',cleanup,{once:true});timer=setTimeout(cleanup,850);
+  }).catch(()=>{});
   return {destroy:cleanup};
 }

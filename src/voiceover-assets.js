@@ -59,6 +59,14 @@ export const voiceoverAssets = {
       "text": "your hero is ready. How do you want to start your story?",
       "file": "story-choice-neutral-3994a3e9bea3d9d1.mp3"
     },
+    "book-celebration": {
+      "text": "Congratulations! You’ve made it! You’ve made Kylie’s story!",
+      "file": "book-celebration-96af05d4805dc67a.mp3"
+    },
+    "book-celebration-neutral": {
+      "text": "Congratulations! You’ve made it! You’ve made your hero’s story!",
+      "file": "book-celebration-neutral-214e9a280463f682.mp3"
+    },
     "look-tv": {
       "text": "Look at your TV!",
       "file": "look-tv-0dd3c5ce0f8d8972.mp3"

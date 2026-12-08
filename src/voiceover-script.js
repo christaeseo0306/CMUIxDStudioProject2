@@ -17,6 +17,7 @@ const setup = {
   name: 'Let’s give it a name!',
   send: 'Swipe Kylie up to the TV screen.',
   'story-choice': 'Kylie is ready. How do you want to start your story?',
+  'book-celebration': 'Congratulations! You’ve made it! You’ve made Kylie’s story!',
   'look-tv': 'Look at your TV!'
 };
 export const voiceoverLines = [

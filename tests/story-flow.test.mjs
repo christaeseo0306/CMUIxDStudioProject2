@@ -69,18 +69,18 @@ test('sample artwork is visible by default, preserves final artwork, and follows
   const saved=new Map(),storage={getItem:key=>saved.get(key),setItem:(key,value)=>saved.set(key,value)};
   const options={storage,name:()=> 'Kylie',onChange:()=>{},onNavigate:()=>{}};
   const controller=new StoryController(options);
-  assert.equal(storySceneImage(storyScenes[0],controller.value),sampleStoryImage);
+  assert.equal(storySceneImage({image:null},controller.value),sampleStoryImage);
   controller.enter('story-setting');controller.reveal();
   const first=controller.value.revealId;
-  assert.equal(storySceneImage(storyScenes[0],controller.value),sampleStoryImage);
+  assert.equal(storySceneImage({image:null},controller.value),sampleStoryImage);
   assert.equal(storySceneImage({image:'final.png'},controller.value),'final.png');
   controller.replayReveal();assert.notEqual(controller.value.revealId,first);
   const replay=controller.value.revealId;controller.setSampleArtwork(false);
-  assert.notEqual(controller.value.revealId,replay);assert.equal(storySceneImage(storyScenes[0],controller.value),null);
+  assert.notEqual(controller.value.revealId,replay);assert.equal(storySceneImage({image:null},controller.value),null);
   controller.setSampleArtwork(true);controller.restart();assert.equal(controller.value.sampleArtwork,true);
   assert.equal(new StoryController(options).value.sampleArtwork,true);
   assert.equal(isStory({...newStory(),sampleArtwork:'yes'}),false);
-  assert.ok(storyScenes.every(scene=>scene.image===null));controller.leave();
+  assert.ok(storyScenes.every(scene=>typeof scene.image==='string'));controller.leave();
 });
 
 test('old blank-image sessions gain the sample and a fresh reveal without losing story progress',()=>{
@@ -91,7 +91,7 @@ test('old blank-image sessions gain the sample and a fresh reveal without losing
   const controller=new StoryController(options);
   assert.equal(controller.value.step,old.step);assert.deepEqual(controller.value.answers,old.answers);
   assert.equal(controller.value.sampleArtwork,true);assert.notEqual(controller.value.revealId,old.revealId);
-  assert.equal(storySceneImage(storyScenes[0],old),sampleStoryImage);
+  assert.equal(storySceneImage(storyScenes[0],old),'Kylie1.png');
   controller.setSampleArtwork(false);
   assert.equal(new StoryController(options).value.sampleArtwork,false);
   controller.leave();

@@ -76,3 +76,11 @@ test('name confirmation does not repeat the instruction to enter a name',()=>{
   assert.equal(voiceoverCue({screen:'name-filled',name:'Kylie'}),null);
   assert.equal(voiceoverCue({screen:'name',name:'Kylie'}).id,'name');
 });
+
+test('book celebration has saved named and neutral recordings, separate from the cover reading',()=>{
+  const named=voiceoverCue({screen:'book-celebration',name:'Kylie'}),neutral=voiceoverCue({screen:'book-celebration',name:'Milo'});
+  assert.equal(named.id,'book-celebration');assert.equal(neutral.id,'book-celebration-neutral');
+  assert.match(voiceoverAssets.clips[named.id].text,/Congratulations/);
+  assert.ok(!voiceoverAssets.clips[neutral.id].text.includes('Kylie'));
+  assert.notEqual(named.id,voiceoverCue({screen:'story-ending',name:'Kylie',story:{tvMode:'scene',book:{page:0,turnId:'first'}}}).id);
+});

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCaptionReveal } from '../src/story-reveal.js';
-import { storyScenes } from '../src/story-flow.js';
+import { bookPages } from '../src/book-flow.js';
+import { storyScenes,storySceneFor } from '../src/story-flow.js';
 
 test('blank story pages retain the caption/completion timeline and settle cancelled playback',async t=>{
   const frames=new Map();let id=0;
@@ -16,7 +17,10 @@ test('blank story pages retain the caption/completion timeline and settle cancel
   const destroyed=reveal.play();reveal.destroy();assert.equal(await destroyed,false);assert.equal(frames.size,0);
   assert.equal(await reveal.play(),false);
 });
-test('revised story has four intentionally blank illustration areas and increasing progress stages',()=>{
-  assert.deepEqual(storyScenes.map(scene=>scene.image),[null,null,null,null]);
+test('approved artwork follows the five book pages and the matching TV story stages',()=>{
+  assert.deepEqual(storyScenes.map(scene=>scene.image),['Kylie1.png','Kylie2.png','Kylie4.png','Kylie5.png']);
+  assert.deepEqual(bookPages.map(page=>page.image),['Kylie1.png','Kylie2.png','Kylie3png.png','Kylie4.png','Kylie5.png']);
+  assert.equal(storySceneFor({step:'story-wave',tvScene:1}).image,'Kylie3png.png');
+  assert.equal(storySceneFor({step:'story-retry',tvScene:1}).image,'Kylie3png.png');
   assert.deepEqual(storyScenes.map(scene=>scene.stage),[0,1,2,3]);
 });
