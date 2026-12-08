@@ -47,7 +47,7 @@ export function renderStoryIPad(target,story,name,actions){
   if(step.kind==='question'){
     const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{if(!target.storyPresentation?.micEnabled)return;actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};area.prepend(type);
   }
-  const replay=node('button','story-voice-retry','Play voiceover');replay.type='button';replay.onclick=actions.replayVoice;target.append(replay);
+  const replay=node('button','story-voice-retry','Play voiceover');replay.type='button';replay.onclick=()=>target.storyPresentation?.status==='generation-error'?actions.retryScene?.():actions.replayVoice();target.append(replay);
   target.storyActions=actions;updateStorySpeech(target,story,actions.speechState?.()||{});updateStoryPresentation(target,story,actions.presentation?.()||{});
 }
 
@@ -62,10 +62,11 @@ export function updateStoryPresentation(target,story,presentation={}){
   const next=target.querySelector('.story-answer-controls .curio-next');next.hidden=!presentation.showArrow;next.disabled=!presentation.canAdvance;
   const type=target.querySelector('.story-type-instead');if(type){type.hidden=busy;type.disabled=!presentation.micEnabled;}
   const status=target.querySelector('.story-speech-status'),retry=target.querySelector('.story-voice-retry');
-  const problem=['blocked','error','missing','muted'].includes(presentation.status)&&!presentation.readComplete;
-  if(problem)status.textContent=presentation.status==='blocked'?'Enable TV sound on the laptop, or tap Play voiceover.':presentation.status==='muted'?'Turn Curio’s voice on to continue.':'The voiceover could not play. Try again.';
+  const problem=['blocked','error','missing','muted','generation-error'].includes(presentation.status)&&!presentation.readComplete;
+  if(problem)status.textContent=presentation.status==='generation-error'?'Let’s try again.':presentation.status==='blocked'?'Enable TV sound on the laptop, or tap Play voiceover.':presentation.status==='muted'?'Turn Curio’s voice on to continue.':'The voiceover could not play. Try again.';
   else if(busy)status.textContent='';
   retry.hidden=!problem;
+  retry.textContent=presentation.status==='generation-error'?'Try again':'Play voiceover';
   input.readOnly=!presentation.micEnabled;
   if(step.id==='story-ending')target.storyProgress.setComplete(!!presentation.canAdvance);
 }
@@ -106,8 +107,12 @@ export function renderTVSetupWaiting(){
   return frame;
 }
 export function renderStoryTV(story,name,character,{imageReveal=false,onRevealPhase}={}){
-  const frame=node('div','story-tv story-building-tv');frame.dataset.storyStep=story.step;
   const step=getStoryStep(story.step),scene=storySceneFor(story);
+  if(step?.kind==='choice'){
+    const choice=renderTVHandoffArrival(name,{animate:false});choice.classList.add('tv-story-choice');choice.dataset.state='story-choice';choice.dataset.storyStep=story.step;
+    const hint=node('div','tv-choice-ipad-hint');hint.append(node('p','','Look at your iPad'),createDownArrow());choice.append(hint);return choice;
+  }
+  const frame=node('div','story-tv story-building-tv');frame.dataset.storyStep=story.step;
   if(step?.prompt){
     frame.append(art('970b4.png',1920,1081,'story-tv-scene-background'));
     const panel=node('div','tv-question-panel');

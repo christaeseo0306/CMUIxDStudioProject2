@@ -6,6 +6,22 @@ Open the iPad at `/demo.html#story-choice` to start directly, or finish characte
 
 On the TV laptop open `/tv.html`. Enter its code under **Connect TV** on the iPad. The same token-paired relay carries story state as well as the character. Audience and session expiration are unchanged.
 
+## Scene motion: Pile in place
+
+The supplied [motion spec](scene-reveal-motion-spec.md) and [HTML reference](scene-reveal-reference.html) now control story-building TV motion. This replaces the earlier right-to-left question slide and crayon scene reveal; the separate Design System crayon playground is retained.
+
+Questions pop from the center over 560 ms, and older question cards move up-left into a pile. Words appear from the 320 ms text beat with 120 ms staggering; TV narration starts with that beat. `textMode: 'slide'` is also available. Confirming an iPad answer nods the question card for 360 ms, then pauses 350 ms. Child answers never replace TV question text.
+
+After the last answer, the notebook slides up for 620 ms, cards pin onto it over 420 ms with 40 ms staggering, and the waiting pencil/dots run until the image is available. A successful image decode precedes the 950 ms left-edge page turn; caption words and narration begin 120 ms later. The existing 800 ms reading pause before the next question and the manual final scene → book handoff remain. The big-wave narration cards remain separate from the question pile.
+
+`createSceneReveal` exposes `askQuestion`, `markAnswered`, `startDrawing`, `revealImage`, cleanup, and sound hooks. A room update preserves the controller across questions in a scene; repeated mic or narration snapshots never add another card. Reloading a completed reveal restores it without a second turn. Missing, failed or timed-out image loads retain the waiting page and offer Try again on iPad. Reduced motion uses 200 ms card fades, immediate text, and a 400 ms page crossfade; the pencil and arrow stop moving.
+
+Validation: 74 automated tests, syntax/asset checks and build, plus browser checks of the complete three-question reference flow, the actual paired two-question story scene, failed image decode, cancellation with zero running animations, line-slide text, calm mode, and final book handoff. Physical iPad/TV frame-rate and HDMI audio testing remain a venue rehearsal task.
+
+## TV guidance during story path selection
+
+While iPad shows the two story-start options, TV retains the illustrated hero and “Kylie is ready for an adventure!” heading. A plain “Look at your iPad” label and the same downward arrow used by the storybook replace the dimmed attention popup. The arrow bobs with the book's 600 ms rhythm and stays still under reduced motion.
+
 ## Current paired layout (109:2199)
 
 This section supersedes the earlier layout notes below. Reference: [revised TV and iPad screens](https://www.figma.com/design/gNYR0HGCtsNLJgdDek1NA9/?node-id=109-2199).
@@ -18,7 +34,7 @@ This section supersedes the earlier layout notes below. Reference: [revised TV a
 - The final scene remains until the iPad's next button opens the book. Book page narration, page-turn locks, approved illustrations, and caption corner positions are unchanged. No TV progress bar is carried into the book reveal.
 - Paired narration plays on TV only. Click **Enable TV sound** on the laptop once; select the HDMI audio output in the laptop's system settings. Unpaired narration remains local. Playback failures keep the microphone locked and offer a retry.
 
-Validation: 70 automated tests, syntax/asset checks and build; paired browser verification of question locks, typed-answer confirmation, image narration, setback continuation, and TV/iPad progress placement. Physical iPad Safari and HDMI audio still require a hardware rehearsal.
+Validation: 74 automated tests, syntax/asset checks and build; paired browser verification of question locks, typed-answer confirmation, image narration, setback continuation, and TV/iPad progress placement. Physical iPad Safari and HDMI audio still require a hardware rehearsal.
 
 Narration completion responsiveness: same-browser paired screens receive the actual TV completion through a room-scoped local channel, without waiting for HTTP. Separate devices poll every 100 ms while narration is active, then return to 550 ms idle polling. Stale request IDs never unlock a new question; the relay remains the fallback when local channels are unavailable. The TV sends completion directly instead of also writing an intermediate ready state.
 

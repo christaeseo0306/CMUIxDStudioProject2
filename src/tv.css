@@ -40,3 +40,9 @@
 .tv-handoff-heading h1 { position: relative; max-width: 920px; margin: 0; color: #4d541f; text-align: center; font: 600 56px/64px var(--font-body); overflow-wrap: anywhere; }
 
 #tv-connection #tv-voice-status { margin-right: 0; }
+.tv-story-choice .tv-handoff-character { top: 235px; height: 620px; }
+.tv-story-choice .tv-handoff-art { width: 540px; height: 496px; }
+.tv-choice-ipad-hint { position: absolute; left: 408px; top: 860px; width: 1104px; text-align: center; color: #5E6B3B; }
+.tv-choice-ipad-hint p { margin: 0; font: 400 40px/44px var(--font-story); }
+.tv-choice-ipad-hint svg { display: block; width: 70px; height: 70px; margin: 20px auto 0; animation: story-answer-arrow 600ms ease-in-out infinite alternate; }
+@media(prefers-reduced-motion: reduce) { .tv-choice-ipad-hint svg { animation: none; } }

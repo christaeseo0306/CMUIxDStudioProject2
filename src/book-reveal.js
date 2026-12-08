@@ -36,7 +36,14 @@ export function createBookReveal(frame,{previous,title,characterName='Kylie',cov
   if(!cover)for(const item of frame.querySelectorAll('.book-page-stack,.book-cover-spine,.book-spine-texture,.book-cover-sheet'))coverTemplate.append(item.cloneNode(true));
   coverTemplate.querySelector('.book-cover-title')?.remove();
   const pageTemplate=node('div','book-reveal-last-page story-building-tv');
-  for(const item of previous?.querySelectorAll('.story-scene-page,.story-scene-fade,.story-scene-caption')||[])pageTemplate.append(item.cloneNode(true));
+  const piledPage=previous?.querySelector('.pile-page:not(.pile-question-page)');
+  if(piledPage){
+    pageTemplate.classList.add('pile-scene');const copy=piledPage.cloneNode(true);
+    // Word visibility lives in finished WAAPI effects, which cloneNode does not copy.
+    for(const text of copy.querySelectorAll('.pile-line,.pile-word'))Object.assign(text.style,{opacity:'1',transform:'none',clipPath:'none'});
+    pageTemplate.append(copy);
+  }
+  else for(const item of previous?.querySelectorAll('.story-scene-page,.story-scene-fade,.story-scene-caption')||[])pageTemplate.append(item.cloneNode(true));
   let layer,canvas,ctx,book,shadow,page,congrats,badge,hint,parts=[],raf=0,lastTick=0,frameRemainder=0,animations=new Set(),destroyed=false;
   const sound=name=>{onSound?.(name);frame.dispatchEvent(new CustomEvent('reveal-sound',{bubbles:true,detail:name}));};
   function animate(element,keyframes,options={}){

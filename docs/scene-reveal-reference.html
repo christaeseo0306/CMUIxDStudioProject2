@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scene reveal — Pile in place (reference)</title>
+<!--
+  REFERENCE IMPLEMENTATION — "E1. Pile in place" (Curio / Little Story Lab, TV screen)
+  Vanilla HTML/CSS + Web Animations API. No libraries. Authored at 1920x1080, scaled to fit.
+
+  Public API (wire these to real app events):
+    askQuestion(text)           → pops a question card out of the center, types the question in
+    markAnswered()              → the current card nods (child finished answering on the iPad)
+    startDrawing()              → after the LAST answer: page slides up, cards pin onto it, "Drawing your idea…" loops
+    revealImage(src, captionLines) → when the AI image is ready: page turns, picture + caption appear
+  Options: TEXT_MODE = 'word' | 'slide'
+-->
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600&family=Nunito:wght@700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#222}
+  #fit{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;overflow:hidden}
+  #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#FFFCF4;overflow:hidden;font-family:'Crimson Pro',Georgia,serif}
+  .bg{position:absolute;inset:0;filter:blur(10px);background:   /* replace with Figma "image 120" export */
+    radial-gradient(42% 22% at 6% 100%,rgba(242,140,170,.38),transparent 70%),
+    radial-gradient(40% 20% at 58% 102%,rgba(140,150,221,.34),transparent 70%),
+    radial-gradient(34% 24% at 94% 92%,rgba(242,170,110,.34),transparent 70%)}
+  #layer{position:absolute;inset:0}
+
+  /* ---- question card (Figma: Transcript Bubble 1200×460 at 360,310) ---- */
+  .card{position:absolute;left:360px;top:310px;width:1200px;height:460px;filter:drop-shadow(0 10px 18px rgba(160,90,40,.16))}
+  .card .face{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 120px;
+    color:#3B3A30;font-size:56px;font-weight:600;line-height:1.3;
+    background:radial-gradient(40% 60% at 20% 30%,rgba(255,210,150,.7),transparent 70%),radial-gradient(50% 60% at 80% 70%,rgba(240,140,110,.55),transparent 70%),#F6AE74;
+    clip-path:polygon(1.7% 15%,11.7% 0,85% 3%,96% 13%,100% 63%,97% 85%,95.8% 97%,89% 97%,88.7% 100%,10% 100%,0 74%)} /* or use the Figma SVG */
+  .w{display:inline-block;white-space:pre}
+  .hint{position:absolute;left:408px;top:796px;width:1104px;text-align:center;font-size:30px;font-weight:600;color:#5E6B3B;z-index:70}
+  .arrow{position:absolute;left:925px;top:900px;width:70px;height:70px;z-index:70}
+
+  /* ---- notebook page (Figma: Group 26 at 100,33, 1720×1009) ---- */
+  .page{position:absolute;left:100px;top:33px;width:1720px;height:1009px;background:#FDF3E2;box-shadow:0 8px 22px rgba(120,90,40,.16)}
+  .holes{position:absolute;left:62px;top:55px;display:grid;gap:27.7px}
+  .holes i{display:block;width:29px;height:29px;border-radius:50%;background:#FFFCF4;box-shadow:inset 0 2px 3px rgba(0,0,0,.14)}
+  .win{position:absolute;left:126px;top:17px;width:1581px;height:861px;overflow:hidden}
+  .win img{width:100%;height:100%;object-fit:cover;display:block}
+  .win::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 6px #FDF3E2,inset 0 0 70px 46px #FDF3E2} /* soft edge, like Figma "Corner_gradient dim" */
+  .caption{position:absolute;left:308px;top:880px;width:1104px;text-align:center;font-size:40px;line-height:1.35;font-weight:600;color:#5E6B3B}
+  .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(60,40,20,0),rgba(60,40,20,.25));pointer-events:none}
+  .drawing{position:absolute;left:50%;top:870px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;font:700 28px Nunito,sans-serif;color:#5E6B3B;white-space:nowrap}
+  .drawing svg{width:56px;height:56px}
+  .drawing i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8DC63F;margin-left:4px}
+  .twinkle{position:absolute;width:56px;height:56px;z-index:80;pointer-events:none}
+  #demo{position:fixed;right:16px;bottom:16px;padding:12px 18px;font:700 16px system-ui;border:0;border-radius:10px;background:#8DC63F;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage"><div class="bg"></div><div id="layer"></div></div></div>
+<button id="demo">Replay demo</button>
+
+<script>
+/* =========================  TOKENS  ========================= */
+const TEXT_MODE = 'word';                         // 'word' (word by word) | 'slide' (line slides in)
+const EASE = {
+  out:  'cubic-bezier(.2,.8,.2,1)',
+  back: 'cubic-bezier(.34,1.56,.64,1)',
+  turn: 'cubic-bezier(.45,0,.25,1)',
+};
+const COLORS = ['#9BC53D','#F28C28','#E4468A','#7F8FD8','#F5D547','#5FC3B8'];
+/* Pile pose for a card d levels below the top card: up-left, alternating tilt (never covers the hint) */
+const pilePose = d => `translate(${-d * 34}px, ${-d * 24}px) rotate(${[0, -4.2, 3.4, -2.4, 3.8][Math.min(d, 4)]}deg) scale(${1 - d * .02})`;
+
+/* =========================  HELPERS  ========================= */
+const stage = document.getElementById('stage'), layer = document.getElementById('layer');
+new ResizeObserver(() => { stage.style.transform = `scale(${document.getElementById('fit').clientWidth / 1920})`; }).observe(document.getElementById('fit'));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const anim = (el, kf, o = {}) => el.animate(kf, { duration: 600, easing: EASE.out, fill: 'forwards', ...o }).finished.catch(() => {});
+const loop = (el, kf, o = {}) => el.animate(kf, { easing: 'ease-in-out', direction: 'alternate', iterations: Infinity, ...o });
+const add = (html, parent = layer) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return parent.appendChild(t.content.firstElementChild); };
+const sound = name => document.dispatchEvent(new CustomEvent('reveal-sound', { detail: name }));   // wire to audio
+const freeze = el => el.getAnimations().forEach(a => { try { a.commitStyles(); } catch (e) {} a.cancel(); });
+
+/* Text: wrap words so they can animate. Lines split on <br>. */
+const words = t => t.split('<br>').map(l => `<span class="ln" style="display:inline-block;opacity:0">${l.split(' ').map(w => `<span class="w" style="opacity:0">${w} </span>`).join('')}</span>`).join('<br>');
+async function textIn(root, delay = 0) {
+  const lines = [...root.querySelectorAll('.ln')], ws = [...root.querySelectorAll('.w')];
+  if (TEXT_MODE === 'word') {
+    lines.forEach(l => l.style.opacity = 1);
+    ws.forEach((w, i) => anim(w, [
+      { opacity: 0, transform: 'translateY(10px) scale(.9)' },
+      { opacity: 1, transform: 'translateY(-2px) scale(1.04)', offset: .6 },
+      { opacity: 1, transform: 'none' }], { duration: 220, delay: delay + i * 120, easing: 'ease-out' }));
+    await wait(delay + ws.length * 120 + 220);
+  } else {
+    ws.forEach(w => w.style.opacity = 1);
+    lines.forEach((l, i) => anim(l, [
+      { opacity: 0, transform: 'translateX(-70px)', clipPath: 'inset(0 100% 0 0)' },
+      { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }], { duration: 620, delay: delay + i * 180 }));
+    await wait(delay + lines.length * 180 + 620);
+  }
+}
+function twinkle(x, y, delay = 0, s = 1, c = '#F5D547') {
+  const el = add(`<div class="twinkle" style="left:${x - 28}px;top:${y - 28}px"><svg viewBox="-10 -10 20 20"><path fill="${c}" d="M0-10C1-2 2-1 10 0 2 1 1 2 0 10-1 2-2 1-10 0-2-1-1-2 0-10Z"/></svg></div>`);
+  anim(el, [{ transform: 'scale(0) rotate(0)', opacity: 1 }, { transform: `scale(${s}) rotate(90deg)`, opacity: 1, offset: .4 }, { transform: 'scale(0) rotate(180deg)', opacity: 0 }],
+       { duration: 900, delay, easing: 'ease-out' }).then(() => el.remove());
+}
+
+/* =========================  STATE  ========================= */
+let cards = [], hint = null, arrow = null, qPage = null, drawing = null;
+
+/* 1. A question card pops out of the center and stacks on the pile */
+async function askQuestion(text) {
+  const i = cards.length;
+  // existing cards slide one level deeper into the pile (up-left)
+  cards.forEach((c, j) => anim(c, [{ transform: c.style.transform || 'none' }, { transform: pilePose(i - j) }], { duration: 360, delay: 60 })
+    .then(() => { c.style.transform = pilePose(i - j); }));
+  const card = add(`<div class="card" style="z-index:${30 + i}"><div class="face"><div>${words(text)}</div></div></div>`);
+  cards.push(card);
+  sound('pop');                                     // tip: raise the pitch a little per question
+  anim(card, [
+    { transform: 'scale(0) rotate(-8deg)', opacity: 0 },
+    { transform: 'scale(1.08) rotate(1.5deg)', opacity: 1, offset: .6 },
+    { transform: 'scale(.98) rotate(-.4deg)', opacity: 1, offset: .82 },
+    { transform: 'none', opacity: 1 }], { duration: 560 });
+  [[420, 330], [1500, 320], [1480, 760], [440, 760]].forEach(([x, y], k) => twinkle(x, y, 140 + k * 60, .8, COLORS[(i + k) % 6]));
+  // hint + arrow appear once and stay visible for every question (never covered: z-index 70)
+  if (!hint) {
+    hint = add('<div class="hint">please answer using mic</div>');
+    arrow = add('<div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="#1E1E1E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5.5 12.5L12 19l6.5-6.5"/></svg></div>');
+    anim(hint, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 300 });
+    anim(arrow, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 300 });
+    loop(arrow, [{ transform: 'translateY(0)' }, { transform: 'translateY(14px)' }], { duration: 600 });
+  }
+  await textIn(card.querySelector('.face'), 320);
+}
+
+/* 2. The child finished answering this question on the iPad */
+async function markAnswered() {
+  const card = cards[cards.length - 1];
+  sound('answered');
+  await anim(card, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 360, fill: 'none' });
+}
+
+/* 3. After the last answer: page slides up, pile pins onto it, "Drawing your idea…" loops */
+async function startDrawing() {
+  [hint, arrow].forEach(e => anim(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 }).then(() => e.remove()));
+  hint = arrow = null;
+  qPage = add(`<div class="page" style="z-index:11;backface-visibility:hidden;transform-origin:0 50%"><div class="holes">${'<i></i>'.repeat(16)}</div></div>`);
+  sound('paper-slide');
+  await anim(qPage, [{ transform: 'translateY(1150px)' }, { transform: 'none' }], { duration: 620 });
+  const n = cards.length;
+  cards.forEach((c, j) => {
+    freeze(c); qPage.appendChild(c);
+    c.style.left = '260px'; c.style.top = '277px';            // same screen position, now inside the page
+    anim(c, [{ transform: c.style.transform || 'none' }, { transform: pilePose(n - 1 - j) + ' scale(.84)' }], { duration: 420, delay: j * 40, easing: EASE.back });
+  });
+  await wait(500);
+  drawing = add(`<div class="drawing"><svg viewBox="0 0 48 48"><path d="M10 38l4-12 20-20 8 8-20 20z" fill="#F5D547" stroke="#5E6B3B" stroke-width="3" stroke-linejoin="round"/><path d="M10 38l4-12 8 8z" fill="#F6D8B0" stroke="#5E6B3B" stroke-width="3" stroke-linejoin="round"/></svg><span>Drawing your idea<i></i><i></i><i></i></span></div>`, qPage);
+  anim(drawing, [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+  loop(drawing.querySelector('svg'), [{ transform: 'rotate(-12deg) translate(-4px,2px)' }, { transform: 'rotate(10deg) translate(4px,-2px)' }], { duration: 260 });
+  drawing.querySelectorAll('i').forEach((d, k) => loop(d, [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px)' }], { duration: 300, delay: k * 100 }));
+  sound('pencil-loop-start');                       // loops until revealImage()
+}
+
+/* 4. The AI image is ready: the page turns over to reveal the illustrated page */
+async function revealImage(src, captionLines) {
+  const newPage = add(`<div class="page" style="z-index:9"><div class="holes">${'<i></i>'.repeat(16)}</div>
+      <div class="win"><img src="${src}" alt=""></div><div class="caption">${words(captionLines.join('<br>'))}</div></div>`);
+  await newPage.querySelector('img').decode().catch(() => {});   // never turn the page before the image can paint
+  anim(drawing, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
+  sound('pencil-loop-stop'); sound('page-turn');
+  const shade = add('<div class="shade"></div>', newPage);
+  anim(shade, [{ opacity: .9 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' });
+  await anim(qPage, [
+    { transform: 'perspective(3200px) rotateY(0)' },
+    { transform: 'perspective(3200px) rotateY(-12deg)', offset: .15 },   // the page lifts a little first
+    { transform: 'perspective(3200px) rotateY(-100deg)' }], { duration: 950, easing: EASE.turn });
+  qPage.remove(); cards = []; qPage = drawing = null;
+  await wait(120);
+  sound('chime');
+  [[300, 130], [1640, 150], [1660, 760], [260, 780], [960, 90]].forEach(([x, y], i) => twinkle(x, y, i * 110, .9, COLORS[i]));
+  await textIn(newPage.querySelector('.caption'), 0);
+}
+
+/* =========================  DEMO SCRIPT  ========================= */
+const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1581 861"><rect width="1581" height="861" fill="#F6ECDA"/><path d="M40 820C380 760 560 600 560 490S760 330 980 345 1290 300 1440 310" stroke="#7FB3E3" stroke-width="170" fill="none" stroke-linecap="round"/><text x="790" y="120" font-size="48" text-anchor="middle" fill="#9A957A" font-family="Georgia">AI illustration goes here</text></svg>`);
+async function demo() {
+  layer.innerHTML = ''; cards = []; hint = arrow = qPage = drawing = null;
+  const questions = ['What if the whole kitchen<br>filled up with water?', 'Who did Kylie see<br>in the water?', 'What was her friend<br>doing there?'];
+  for (const q of questions) {
+    await askQuestion(q);
+    await wait(1200);                // ← in the app: wait for the iPad's "answer submitted" event
+    await markAnswered();
+    await wait(350);
+  }
+  await startDrawing();
+  await wait(2000);                  // ← in the app: wait for image generation to finish
+  await revealImage(PLACEHOLDER, ['Kylie spotted her friend in the flooded kitchen sink.', 'Her friend had been playing nearby!']);
+}
+document.getElementById('demo').onclick = demo;
+document.addEventListener('reveal-sound', e => console.log('[sound]', e.detail));
+document.fonts.ready.then(demo);
+</script>
+</body>
+</html>

@@ -1,8 +1,10 @@
 import {StoryMusic} from './background-music.js';
+import {createSceneReveal} from './scene-reveal-motion.js';
+import {createStorySceneDriver,storyMotionGroup} from './story-scene-motion.js';
 import {SavedVoiceover} from './voiceover-player.js';
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
-import { isStory, storySceneFor } from './story-flow.js';
+import { isStory, getStoryStep } from './story-flow.js';
 import { renderStoryTV, renderTVSetupWaiting, renderTVHandoffWaiting, renderTVHandoffArrival, updateTVQuestionNarration, animateStoryQuestionTransition } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
@@ -11,8 +13,8 @@ import { storyText } from './story-flow.js';
 import { animateNewBubbles } from './bubble-motion.js';
 const scene=document.querySelector('#tv-scene'),status=document.querySelector('#tv-connection-status');
 const node=(tag,className,text='')=>{const n=document.createElement(tag);n.className=className;n.textContent=text;return n;};
-let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='',lastRevealScene=-1,lastImageRevealId='';
-let voiceCommand=null,playbackStatus='ready';
+let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='';
+let voiceCommand=null,playbackStatus='ready',latestSnapshot=null;
 const music=new StoryMusic();document.body.append(...music.elements);
 const voiceStatus=document.querySelector('#tv-voice-status'),voiceButton=document.querySelector('#tv-voice-enable');
 const narration=new SavedVoiceover({onStatus:status=>{
@@ -34,19 +36,22 @@ function followVoice(command){
   if(!command.cue)session.reportVoice({requestId:command.requestId,status:'ready'});
 }
 voiceButton.addEventListener('click',async()=>{const retry=!narration.pending;const musicReady=music.unlock();await narration.unlock();await musicReady;voiceButton.textContent=(narration.unlocked||music.unlocked)?'TV sound enabled':'Enable TV sound';if(retry&&narration.unlocked&&narration.cue&&!narration.source&&!narration.pending)narration.replay();});
-function replaceScene(next){animateNewBubbles(next,scene.firstElementChild);scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
+function replaceScene(next){animateNewBubbles(next,scene.firstElementChild);scene.firstElementChild?.sceneDriver?.destroy();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
 function dimensions(story=false){stageWidth=story?1920:1180;stageHeight=story?1080:820;Object.assign(document.querySelector('#stage').style,{width:`${stageWidth}px`,height:`${stageHeight}px`});resize();}
 const session=new DeviceSession('tv',update,(state,error)=>{if(state==='reconnecting')status.textContent='Connection interrupted · reconnecting…';if(state==='ended'){music.setTrack(null);followVoice(null);waiting('Session ended',error||'Create a new session to connect your iPad.',true);status.textContent='Not connected';}});
-function waiting(title,text,retry=false){lastRevealScene=-1;dimensions();lastStoryKey='';replaceScene();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
+function waiting(title,text,retry=false){dimensions();lastStoryKey='';replaceScene();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
 async function update(data){
   const version=++renderVersion;
   status.textContent=`TV ${session.room.code.slice(0,4)}-${session.room.code.slice(4)} · ${data.paired?'iPad connected':'waiting for iPad'}`;
   if(!data.snapshot){music.setTrack(null);followVoice(null);waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
-  const value=data.snapshot;music.setTrack(['intro','story'].includes(value.music)?value.music:null);music.setDucking('microphone',!!value.story&&value.story.mic!=='idle');followVoice(value.voice);
+  const value=data.snapshot;latestSnapshot=value;music.setTrack(['intro','story'].includes(value.music)?value.music:null);music.setDucking('microphone',!!value.story&&value.story.mic!=='idle');
+  // New question narration starts with its first text beat, after the supplied pop delay.
+  const question=getStoryStep(value.story?.step)?.kind==='question'&&!value.story?.book;
+  if(!question||!value.voice?.cue||scene.firstElementChild?.dataset.questionReady===value.story.step)followVoice(value.voice);
   const drawing=['draw','drawn'].includes(value.screen);
   if(session.revealState?.id!==value.story?.revealId)session.revealState=null;
   if(drawing||['demo-home','home','intro'].includes(value.screen)||value.screen.startsWith('onboarding-')){
-    lastRevealScene=-1;
+
     const onboarding=value.screen.startsWith('onboarding-');
     const waitingKey=drawing?'drawing-waiting':'onboarding-waiting';
     if(lastStoryKey===waitingKey){scene.firstElementChild?.setOnboarding?.(onboarding);return;}
@@ -67,14 +72,14 @@ async function update(data){
     next.setOnboarding(onboarding);return;
   }
   if(['reveal','name','name-filled'].includes(value.screen)||(value.screen==='send'&&value.phase!=='arrived')){
-    lastStoryKey='';lastRevealScene=-1;dimensions(true);
+    lastStoryKey='';dimensions(true);
     // The hero stays on the iPad through reveal and naming, until the swipe finishes.
     const next=value.screen==='send'?renderTVHandoffWaiting(value.name):renderTVSetupWaiting();
     replaceScene(next);return;
   }
   if(value.screen==='send'&&value.phase==='arrived'){
     const key=JSON.stringify(['handoff-arrived',value.handoffId,value.name]);if(key===lastStoryKey)return;
-    lastStoryKey=key;lastRevealScene=-1;dimensions(true);
+    lastStoryKey=key;dimensions(true);
     replaceScene(renderTVHandoffArrival(value.name,{animate:value.handoffId!==lastHandoff}));lastHandoff=value.handoffId;return;
   }
   if(value.screen.startsWith('story-')&&isStory(value.story)){
@@ -93,17 +98,32 @@ async function update(data){
       }
       return;
     }
+    const group=storyMotionGroup(value.story);
+    if(group){
+      dimensions(true);lastStoryKey='';let next=scene.firstElementChild;
+      const replay=next?.dataset.motionReveal&&value.story.revealId&&next.dataset.motionReveal!==value.story.revealId;
+      const backwards=next?.dataset.motionStep&&getStoryStep(next.dataset.motionStep)&&getStoryStep(value.story.step)&&next.dataset.motionStep!==value.story.step&&group.questions.findIndex(item=>item.id===value.story.step)<group.questions.findIndex(item=>item.id===next.dataset.motionStep);
+      if(!next?.sceneDriver||next.dataset.motionGroup!==group.id||next.dataset.motionName!==(value.name||'Kylie')||replay||backwards){
+        followVoice(null);next=node('div','story-tv story-building-tv');next.dataset.motionGroup=group.id;next.dataset.motionName=value.name||'Kylie';
+        const report=phase=>{if(next.isConnected&&next.dataset.motionReveal)session.reportReveal(next.dataset.motionReveal,phase);};
+        const motion=createSceneReveal(next,{onPhase:report});
+        next.sceneDriver=createStorySceneDriver(motion,{name:value.name||'Kylie',onQuestionReady:id=>{if(!next.isConnected||latestSnapshot?.story?.step!==id)return;next.dataset.questionReady=id;followVoice(latestSnapshot.voice);},onError:()=>report('error')});
+        replaceScene(next);
+      }else if(next.dataset.motionStep!==value.story.step){next.dataset.questionReady='';followVoice(null);}
+      next.dataset.motionStep=value.story.step;next.dataset.storyStep=value.story.step;
+      if(value.story.revealId)next.dataset.motionReveal=value.story.revealId;
+      const settled=session.revealState?.id===value.story.revealId&&session.revealState.phase==='complete';
+      next.sceneDriver.update(value.story,{settled});return;
+    }
     const key=JSON.stringify([value.story.step,value.story.tvMode,value.story.tvScene,value.story.revealId,value.story.sampleArtwork,value.name,value.character]);
     if(key===lastStoryKey)return;lastStoryKey=key;dimensions(true);
-    const target=storySceneFor(value.story),animate=!!target&&value.story.tvMode==='scene'&&!(session.revealState?.id===value.story.revealId&&session.revealState?.phase==='complete')&&(value.story.revealId?value.story.revealId!==lastImageRevealId:value.story.tvScene!==lastRevealScene);
     const previous=scene.firstElementChild;
-    const next=renderStoryTV(value.story,value.name||'Kylie',value.character,{imageReveal:animate,onRevealPhase:phase=>{if(next.isConnected&&value.story.revealId)session.reportReveal(value.story.revealId,phase);}});
+    const next=renderStoryTV(value.story,value.name||'Kylie',value.character);
     if(next.querySelector('.tv-question-panel'))next.storyTransition=animateStoryQuestionTransition(previous,next);
     replaceScene(next);updateTVQuestionNarration(next,playbackStatus);
-    if(animate){lastImageRevealId=value.story.revealId||'';lastRevealScene=value.story.tvScene;}
     return;
   }
-  lastStoryKey='';lastRevealScene=-1;dimensions();const title={
+  lastStoryKey='';dimensions();const title={
     'demo-home':'Your story is about to begin',home:'Ready for a little adventure?',
     'onboarding-find':'Find something in your room','onboarding-draw':'Bring it to life','onboarding-story':'Build its story','onboarding-book':'Watch it become a book!',
     intro:'Every story needs a hero!',camera:'Find your hero on the iPad',detected:'Choose your object on the iPad',cutout:'Shall we bring it to life?',
@@ -129,6 +149,6 @@ function resize(){const width=visualViewport?.width||innerWidth,height=visualVie
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});
 
-window.addEventListener('pagehide',()=>{music.destroy();narration.stop();scene.firstElementChild?.bubbleMotion?.destroy();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();});
+window.addEventListener('pagehide',()=>{music.destroy();narration.stop();scene.firstElementChild?.bubbleMotion?.destroy();scene.firstElementChild?.sceneDriver?.destroy();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();});
 
 document.addEventListener('visibilitychange',()=>music.setVisible(!document.hidden));

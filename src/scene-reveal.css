@@ -1,0 +1,25 @@
+.pile-scene { background: #FFFCF4; font-family: 'Crimson Pro',Georgia,serif; }
+.pile-background { position: absolute; inset: 0; width: 1920px; height: 1081px; opacity: .18; pointer-events: none; }
+.pile-layer { position: absolute; inset: 0; }
+.pile-card { position: absolute; left: 360px; top: 310px; width: 1200px; height: 460px; transform-origin: center; }
+.pile-card-paper { position: absolute; left: -16px; top: -13px; width: 1232px; height: 492px; }
+.pile-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 120px; text-align: center; color: #3B3A30; font-size: 56px; font-weight: 600; line-height: 1.3; }
+.pile-line { display: inline-block; }
+.pile-word { display: inline-block; white-space: pre; }
+.pile-hint { position: absolute; left: 408px; top: 796px; width: 1104px; text-align: center; font-size: 30px; font-weight: 600; color: #5E6B3B; z-index: 70; }
+.pile-arrow { position: absolute; left: 925px; top: 900px; width: 70px; height: 70px; z-index: 70; }
+.pile-arrow svg { display: block; width: 100%; height: 100%; }
+.pile-scene .pile-page { position: absolute; left: 100px; top: 33px; width: 1720px; height: 1009px; background: #FDF3E2; box-shadow: 0 8px 22px rgba(120,90,40,.16); }
+.pile-question-page { backface-visibility: hidden; transform-origin: left center; }
+.pile-holes { position: absolute; left: 62px; top: 55px; display: grid; gap: 27.7px; }
+.pile-holes i { display: block; width: 29px; height: 29px; border-radius: 50%; background: #FFFCF4; box-shadow: inset 0 2px 3px rgba(0,0,0,.14); }
+.pile-window { position: absolute; left: 126px; top: 17px; width: 1581px; height: 861px; overflow: hidden; }
+.pile-window img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pile-window::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 6px #FDF3E2,inset 0 0 70px 46px #FDF3E2; }
+.pile-scene .pile-caption { position: absolute; left: 308px; top: 880px; width: 1104px; height: auto; padding: 0; display: block; text-align: center; font-size: 40px; line-height: 1.35; font-weight: 600; color: #5E6B3B; }
+.pile-shade { position: absolute; inset: 0; background: linear-gradient(90deg,transparent,rgba(60,40,20,.25)); pointer-events: none; }
+.pile-drawing { position: absolute; left: 50%; top: 870px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; font: 700 28px Nunito,sans-serif; color: #5E6B3B; white-space: nowrap; }
+.pile-drawing svg { width: 56px; height: 56px; }
+.pile-drawing i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #8DC63F; margin-left: 4px; }
+.pile-twinkle { position: absolute; width: 56px; height: 56px; z-index: 80; pointer-events: none; }
+.book-reveal-last-page.pile-scene { background: transparent; }
