@@ -10,6 +10,7 @@ import { storySteps, getStoryStep } from './story-flow.js';
 import { StoryController } from './story-controller.js';
 import { renderStoryIPad, updateStorySpeech } from './story-ui.js';
 import { updateBookNarration } from './book-ui.js';
+import { renderOnboardingArtwork,renderIntroMarch } from './onboarding-art.js';
 import { BOOK_REVEAL_DURATION,BOOK_REVEAL_CALM_DURATION } from './book-reveal.js';
 
 const $ = selector => document.querySelector(selector);
@@ -219,26 +220,15 @@ function render(){
       textButton('AI Setting',842,57,openSettings,'scene-link ai-setting-trigger');break;
     case 'home': logo();homeIndicator();button('Start',430,670,'medium');break;
     case 'onboarding-find':
-      heading('Find something in your room','A toy, a sock, a spoon… anything!');onboarding(0);art('478e6.svg',417.1025,299.1025);
-      rotatedRaster('6fab7.png',746,400,182.776,230.496,134.974,202.461,-165,screen,true);
-      rotatedRaster('d1e28.png',207.29,288.61,196.519,178.915,160.092,128.119,157.91,screen,true);
-      rotatedRaster('eb740.png',772.81,300.53,136.925,117.806,121,97,-10.72);
-      rotatedRaster('cae1d.png',363,257,418.953,376.286,346.535,276.438,19.51);
-      rotatedRaster('bde81.png',212.2,425.71,227.24,203.371,188.812,150.62,-18.77);break;
+      heading('Find something in your room','A toy, a sock, a spoon… anything!');onboarding(0);screen.append(renderOnboardingArtwork(0));break;
     case 'onboarding-draw':
-      heading('Bring it to life','Add eyes, a smile, a hat…');onboarding(1);
-      art('c9962.svg',380.99,548.1,undefined,undefined,screen,{transform:'rotate(146.54deg)',transformOrigin:'center'});
-      art('f2a38.svg',723.5,364.2,undefined,undefined,screen,{transform:'rotate(33.09deg)',transformOrigin:'center'});
-      art('b9ade.png',416,285,348,348);break;
-    case 'onboarding-story':{
-      heading('Answer questions, build its story','Say anything, your story grows');onboarding(2);
-      rotatedRaster('ba30a.png',266,300,305.51,305.51,279.163,279.163,5.7);
-      const b=layer(537,350,358,79.556,screen,'scene-bubble');art('e5790.svg',-4.972,-2.983,undefined,undefined,b);b.append(el('p','','What if cup could swim?'));b.querySelector('p').style.fontSize='27.844px';
-      art('4e866.svg',554.957,466);art('1a31b.svg',791.5,466,undefined,undefined,screen,{transform:'scaleX(-1)'});art('00860.svg',693.5,466);break;
-    }
-    case 'onboarding-book': heading('Watch it become a book!','Turn the pages and watch it move');art('0dfba.png',365,284,451,301);button('Let’s make one!',390,681);onboarding(3);break;
+      heading('Bring it to life','Add eyes, a smile, a hat…');onboarding(1);screen.append(renderOnboardingArtwork(1));break;
+    case 'onboarding-story':
+      heading('Answer questions, build its story','Say anything, your story grows');onboarding(2);screen.append(renderOnboardingArtwork(2));break;
+    case 'onboarding-book':
+      heading('Watch it become a book!','Turn the pages and watch it move');screen.append(renderOnboardingArtwork(3));button('Let’s make one!',390,681);onboarding(3);break;
     case 'intro':{
-      heading('Every story needs a hero!','Look around. Who could be the main character of your story?');art('c6c19.png',328,316,523,282);
+      heading('Every story needs a hero!','Look around. Who could be the main character of your story?');screen.append(renderIntroMarch());
       const b=button('Find my Character',346,663);b.classList.add('find-character-button');art('9c50a.svg',53,22,undefined,undefined,b);break;
     }
     case 'camera':case 'detected':{

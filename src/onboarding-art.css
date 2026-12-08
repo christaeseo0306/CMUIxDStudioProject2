@@ -1,0 +1,23 @@
+.onboarding-artwork,.intro-march-artwork { position: absolute; inset: 0; pointer-events: none; }
+.onboarding-crop,.intro-march-crop { overflow: hidden; }
+.intro-march-crop img { display: block; width: 698.7565px; height: 349px; max-width: none; }
+.intro-march-mask { background: #fffdf8; }
+.onboarding-float { animation: onboarding-object-float var(--float-duration,4s) ease-in-out var(--float-delay,0s) infinite; }
+@keyframes onboarding-object-float { 0%,100% { transform: translateY(0) rotate(-.7deg); } 50% { transform: translateY(calc(-1 * var(--float-rise,10px))) rotate(.7deg); } }
+.onboarding-walker-inner { position: relative; width: 334px; height: 289px; transform: rotate(1.79deg); }
+.onboarding-walker-inner img { display: block; width: 334px; height: 289px; object-fit: contain; }
+.onboarding-story-bubble { animation: onboarding-bubble-float 3.6s ease-in-out calc(var(--bubble-order) * .35s + .65s) infinite; }
+.onboarding-bubble-enter { position: absolute; inset: 0; animation: onboarding-bubble-appear .42s cubic-bezier(.2,.8,.2,1) calc(var(--bubble-order) * .35s) both; transform-origin: 50% 100%; }
+.onboarding-question-bubble { display: grid; place-items: center; }
+.onboarding-question-bubble p { position: relative; margin: 0; text-align: center; white-space: nowrap; color: #000; font: 400 27.844px/.8 var(--font-story); }
+@keyframes onboarding-bubble-appear { from { opacity: 0; transform: translateY(12px) scale(.85); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes onboarding-bubble-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.onboarding-opening-book { perspective: 900px; }
+.onboarding-book-half { overflow: hidden; backface-visibility: hidden; }
+.onboarding-book-left { transform-origin: 100% 50%; animation: onboarding-book-open-left 1.05s cubic-bezier(.22,.7,.25,1) .15s both; }
+.onboarding-book-right { transform-origin: 0 50%; animation: onboarding-book-open-right 1.05s cubic-bezier(.22,.7,.25,1) .15s both; }
+@keyframes onboarding-book-open-left { from { transform: rotateY(88deg); } to { transform: rotateY(0); } }
+@keyframes onboarding-book-open-right { from { transform: rotateY(-88deg); } to { transform: rotateY(0); } }
+.onboarding-book-character { animation: onboarding-book-character-appear .65s ease-out .8s both; }
+@keyframes onboarding-book-character-appear { from { opacity: 0; transform: translate(24px,10px) scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .onboarding-artwork * { animation: none !important; } }

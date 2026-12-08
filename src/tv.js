@@ -26,9 +26,10 @@ async function update(data){
   if(!data.snapshot){waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
   const value=data.snapshot;
   if(session.revealState?.id!==value.story?.revealId)session.revealState=null;
-  if(value.screen.startsWith('onboarding-')){
+  if(['demo-home','home','intro'].includes(value.screen)||value.screen.startsWith('onboarding-')){
     cancelProgress();lastRevealScene=-1;lastRevealStage=0;
-    if(lastStoryKey==='onboarding-waiting')return;
+    const onboarding=value.screen.startsWith('onboarding-');
+    if(lastStoryKey==='onboarding-waiting'){scene.firstElementChild?.setOnboarding?.(onboarding);return;}
     lastStoryKey='onboarding-waiting';dimensions();
     const next=node('div','tv-onboarding-waiting');next.dataset.state='onboarding-waiting';
     const logo=node('div','tv-onboarding-logo');logo.setAttribute('role','img');logo.setAttribute('aria-label','Curio');
@@ -36,8 +37,12 @@ async function update(data){
     const message=node('h1','','Waiting for you to create your own story…');
     const video=node('video','tv-onboarding-video');video.src=new URL('../assets/animations/curio-logo.mp4',import.meta.url).href;
     video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-label','Curio logo animation');
-    next.append(logo,message,video);replaceScene(next);
-    next.onboardingVideo=createOnboardingVideo(video,{showVideo:playing=>{video.hidden=!playing;logo.hidden=playing;message.hidden=playing;next.dataset.videoPlaying=String(playing);}});return;
+    video.hidden=true;next.append(logo,message,video);replaceScene(next);
+    next.setOnboarding=enabled=>{
+      if(enabled&&!next.onboardingVideo)next.onboardingVideo=createOnboardingVideo(video,{showVideo:playing=>{video.hidden=!playing;logo.hidden=playing;message.hidden=playing;next.dataset.videoPlaying=String(playing);}});
+      else if(!enabled&&next.onboardingVideo){next.onboardingVideo.destroy();next.onboardingVideo=null;}
+    };
+    next.setOnboarding(onboarding);return;
   }
   if(['reveal','name','name-filled'].includes(value.screen)||(value.screen==='send'&&value.phase!=='arrived')){
     cancelProgress();lastStoryKey='';lastRevealScene=-1;lastRevealStage=0;dimensions(true);
