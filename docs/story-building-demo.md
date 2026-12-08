@@ -18,7 +18,9 @@ This section supersedes the earlier layout notes below. Reference: [revised TV a
 - The final scene remains until the iPad's next button opens the book. Book page narration, page-turn locks, approved illustrations, and caption corner positions are unchanged. No TV progress bar is carried into the book reveal.
 - Paired narration plays on TV only. Click **Enable TV sound** on the laptop once; select the HDMI audio output in the laptop's system settings. Unpaired narration remains local. Playback failures keep the microphone locked and offer a retry.
 
-Validation: 67 automated tests, syntax/asset checks and build; paired browser verification of question locks, typed-answer confirmation, image narration, setback continuation, and TV/iPad progress placement. Physical iPad Safari and HDMI audio still require a hardware rehearsal.
+Validation: 70 automated tests, syntax/asset checks and build; paired browser verification of question locks, typed-answer confirmation, image narration, setback continuation, and TV/iPad progress placement. Physical iPad Safari and HDMI audio still require a hardware rehearsal.
+
+Narration completion responsiveness: same-browser paired screens receive the actual TV completion through a room-scoped local channel, without waiting for HTTP. Separate devices poll every 100 ms while narration is active, then return to 550 ms idle polling. Stale request IDs never unlock a new question; the relay remains the fallback when local channels are unavailable. The TV sends completion directly instead of also writing an intermediate ready state.
 
 ## Earlier implementation notes
 

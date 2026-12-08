@@ -22,7 +22,8 @@ const narration=new SavedVoiceover({onStatus:status=>{
   voiceStatus.dataset.state=status;
   voiceButton.disabled=['loading','playing'].includes(status);
   voiceButton.textContent=['blocked','error','missing'].includes(status)?'Enable TV sound':(narration?.unlocked||music.unlocked)?'TV sound enabled':'Enable TV sound';
-  if(voiceCommand)session.reportVoice({requestId:voiceCommand.requestId,status});
+  // onComplete reports the end directly; avoid a competing "ready" presence write.
+  if(voiceCommand&&status!=='ready')session.reportVoice({requestId:voiceCommand.requestId,status});
 },onComplete:()=>{playbackStatus='complete';updateTVQuestionNarration(scene.firstElementChild,'complete');voiceStatus.dataset.state='complete';voiceButton.disabled=true;if(voiceCommand)session.reportVoice({requestId:voiceCommand.requestId,status:'complete'});}});
 function followVoice(command){
   if(command?.requestId===voiceCommand?.requestId)return;

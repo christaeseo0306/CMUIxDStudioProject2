@@ -392,7 +392,7 @@ async function characterImage(){
   characterCacheKey=cacheKey;return characterCache;
 }
 function syncSoon(immediate=false){
-  clearTimeout(syncTimer);if(!session?.room)return;const generation=++syncGeneration;
+  clearTimeout(syncTimer);if(!session?.room)return;session.watchVoice(narration.command?.cue?narration.command.requestId:'');const generation=++syncGeneration;
   syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,voice:narration.command,storyPlayback:getStoryStep(state.screen)&&!story.value.book?{readComplete:storyReadGate.complete,status:narrationStatus}:null,music:musicTrackFor(state.screen,story.value),...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
