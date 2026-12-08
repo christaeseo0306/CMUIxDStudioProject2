@@ -22,8 +22,12 @@ export function renderStoryIPad(target,story,name,actions){
   if(step.kind==='choice'){
     const bubble=createCuriousBubble({variant:'long',lines:[storyText('Kylie is ready, how do you want to start your story?',name)]});bubble.classList.add('story-choice-bubble');target.append(bubble);
     const cards=node('div','story-paths');
-    for(const [title,description,action]of [['Give me an idea!',"We'll give you an idea (What if question) to begin with.",actions.start],['I have my own idea!','Start with your very own idea.',()=>{target.append(overlay('Oops Sorry,\nwe don’t offer this option yet..',{onClose:()=>actions.refresh()}));}]]){
-      const b=node('button','story-path');b.type='button';b.append(node('strong','',title),node('span','',description));b.onclick=action;cards.append(b);
+    for(const [title,description,illustration,action]of [['Give me an idea!',"We'll give you an idea (What if question) to begin with.",'curio-question-book',actions.start],['I have my own idea!','Start with your very own idea.','curio-sailboat-cloud',()=>{target.append(overlay('Oops Sorry,\nwe don’t offer this option yet..',{onClose:()=>actions.refresh()}));}]]){
+      const b=node('button','story-path');b.type='button';
+      const picture=node('picture','story-path-illustration'),still=document.createElement('source'),image=document.createElement('img');
+      picture.setAttribute('aria-hidden','true');still.media='(prefers-reduced-motion: reduce)';still.srcset=new URL(`../assets/animations/${illustration}-still.png`,import.meta.url).href;
+      image.src=new URL(`../assets/animations/${illustration}.gif`,import.meta.url).href;image.alt='';image.draggable=false;image.width=336;image.height=288;
+      picture.append(still,image);b.append(picture,node('strong','',title),node('span','',description));b.onclick=action;cards.append(b);
     }target.append(cards);return;
   }
   const reveal=step.kind==='reveal';
