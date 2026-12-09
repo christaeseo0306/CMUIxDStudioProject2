@@ -1,3 +1,4 @@
+import {attachVoiceControlsEntrance} from './voice-controls-entrance.js';
 import {attachVoiceButtonPrompt} from './voice-button-prompt.js';
 import { animateNewBubbles } from './bubble-motion.js';
 import { attachStoryReveal } from './story-reveal.js';
@@ -8,6 +9,17 @@ import { renderBookIPad } from './book-ui.js';
 
 const node=(tag,cls='',text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;};
 function art(file,w,h,cls){return imageAsset(file,w,h,cls);}
+function waitingIllustration(target,kind){
+  const animation={question:'curio-tv-question',image:'curio-tv-image'}[kind]||'';
+  // Session/narration updates must not restart a GIF that is already playing.
+  if(target.dataset.animation===animation)return;
+  target.dataset.animation=animation;
+  if(!animation){target.replaceChildren(art('c2129.png',1179,2556,'story-monitor-art'));return;}
+  const picture=node('picture'),still=document.createElement('source'),image=document.createElement('img');
+  still.media='(prefers-reduced-motion: reduce)';still.srcset=new URL(`../assets/animations/${animation}-still.png`,import.meta.url).href;
+  image.src=new URL(`../assets/animations/${animation}.gif`,import.meta.url).href;image.className='story-monitor-animation';image.alt='';image.draggable=false;image.width=360;image.height=360;
+  picture.append(still,image);target.replaceChildren(picture);
+}
 function paper(text,{white=false,top=187,intro=false}={}){
   const wrap=node('div','story-prompt'+(intro?' story-prompt-intro':''));wrap.style.top=`${top}px`;
   wrap.append(art(white?'c0caf.png':'48953.png',769,307,'story-prompt-paper'),node('p','',text));return wrap;
@@ -40,17 +52,22 @@ export function renderStoryIPad(target,story,name,actions){
   const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=3;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
   target.append(transcript,input);target.dataset.questionId=question?.id||'';
   const waiting=node('div','story-tv-status'),illustration=node('div','story-monitor-illustration');waiting.dataset.nodeId='660:6156';
-  illustration.setAttribute('aria-hidden','true');illustration.append(art('c2129.png',1179,2556,'story-monitor-art'));
+  illustration.setAttribute('aria-hidden','true');
   waiting.append(illustration,node('p','','Your question is coming to the TV...'));target.append(waiting);
   const status=node('p','story-speech-status');status.setAttribute('role','status');target.append(status);
   const area=node('div','story-answer-controls'),voice=createVoiceButton({onClick:actions.voice});target.storyVoice=voice;
   const next=createNextButton({onClick:actions.next});next.setAttribute('aria-label',step.id==='story-ending'?'Open finished storybook':step.kind==='question'?'Confirm answer and continue':'Continue story');
   area.append(voice.element,next);target.append(area);
   if(step.kind==='question'){
-    const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{if(!target.storyPresentation?.micEnabled)return;actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};area.prepend(type);
+    target.classList.add('story-question-ipad');
+    area.append(node('p','story-mic-label','Tap to Speak'));
+    const type=node('button','story-type-instead story-keyboard-button');type.type='button';type.setAttribute('aria-label','Type your answer');type.title='Type your answer';
+    const keyboard=node('img');keyboard.src=new URL('../assets/icons/keyboard.svg',import.meta.url).href;keyboard.width=32;keyboard.height=32;keyboard.alt='';keyboard.setAttribute('aria-hidden','true');type.append(keyboard);
+    type.onclick=()=>{if(!target.storyPresentation?.micEnabled)return;actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};target.append(type);
   }
   const replay=node('button','story-voice-retry','Play voiceover');replay.type='button';replay.onclick=()=>target.storyPresentation?.status==='generation-error'?actions.retryScene?.():actions.replayVoice();target.append(replay);
   target.storyVoicePrompt=attachVoiceButtonPrompt(target,voice);
+  if(step.kind==='question')target.storyControlsEntrance=attachVoiceControlsEntrance(target,voice,next,target.querySelector('.story-mic-label'));
   target.storyActions=actions;updateStorySpeech(target,story,actions.speechState?.()||{});updateStoryPresentation(target,story,actions.presentation?.()||{});
 }
 
@@ -60,10 +77,12 @@ export function updateStoryPresentation(target,story,presentation={}){
   target.dataset.readState=presentation.readComplete?'complete':'waiting';target.setAttribute('aria-busy',String(busy));
   target.dataset.waiting=String(busy);
   const waiting=target.querySelector('.story-tv-status');waiting.hidden=!busy;
-  const waitingText={question:'Your question is coming to the TV...',image:'Your idea is coming to the TV...',story:'Your story is coming to the TV...'};
+  waitingIllustration(waiting.querySelector('.story-monitor-illustration'),busy?presentation.waitingKind:null);
+  const waitingText={question:'Your question is coming to the TV...',image:'Your image is coming to the TV…',story:'Your story is coming to the TV...'};
   const label=waiting.querySelector('p'),message=waitingText[presentation.waitingKind]||waitingText.question;
   if(label.textContent!==message)label.textContent=message;
   target.querySelector('.story-answer-controls').hidden=busy;
+  target.storyControlsEntrance?.update(!busy);
   const transcript=target.querySelector('.story-answer:not(textarea)'),input=target.querySelector('.story-answer-input');
   if(busy){transcript.hidden=true;input.hidden=true;}else if(input.hidden)transcript.hidden=false;
   voice.button.disabled=!presentation.micEnabled;
@@ -88,7 +107,8 @@ export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   target.querySelector('.story-speech-status').textContent=message;
   const reveal=getStoryStep(story.step)?.kind==='reveal',voice=target.storyVoice;
   voice.setState(reveal?'idle':story.mic);voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Press to speak');
-  const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
+  const type=target.querySelector('.story-type-instead');if(type){const label=input.hidden?'Type your answer':'Edit your answer';type.setAttribute('aria-label',label);type.title=label;}
+  const micLabel=target.querySelector('.story-mic-label');if(micLabel)micLabel.textContent=story.mic==='listening'?'Tap to finish':story.mic==='loading'?'Finishing…':'Tap to Speak';
   if(target.storyActions)updateStoryPresentation(target,story,target.storyActions.presentation());
 }
 

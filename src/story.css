@@ -62,7 +62,7 @@
 .story-sample-label { position: absolute; right: 260px; top: 178px; margin: 0; color: #65634f; font: 400 24px/30px var(--font-body); }
 
 /* Paired story building — Figma New Design 109:2199. */
-.story-building-ipad .story-ipad-crayon-border { top: auto; bottom: -30px; transform: rotate(180deg); }
+.story-building-ipad .story-ipad-crayon-border { top: 0; bottom: auto; width: 1180px; height: 885px; transform: rotate(180deg); }
 .story-building-ipad .story-path-progress { position: absolute; left: 280px; top: 61px; }
 .story-path-progress[data-compact="true"] { width: 619px; }
 .story-path-progress[data-compact="true"] .story-progress-track,
@@ -71,14 +71,17 @@
 .story-building-ipad .story-answer { left: 252px; top: 340px; width: 639px; height: 150px; font: 400 56px/.92 var(--font-story); }
 .story-building-ipad .story-answer-controls { display: block; left: 350px; top: 490px; width: 480px; height: 250.9804px; }
 .story-building-ipad .story-answer-controls > .curio-voice { position: absolute; left: 120.5px; top: -2px; transform: scale(1.56862745); transform-origin: top left; }
-.story-building-ipad .story-answer-controls > .curio-next { position: absolute; left: 367.0588px; top: 69.0196px; transform: scale(1.56862745); transform-origin: top left; }
+.story-building-ipad .story-answer-controls > .curio-next { position: absolute; left: 364px; top: 73px; transform: scale(1.56862745); transform-origin: top left; }
 .story-building-ipad .curio-voice-button:disabled { opacity: .35; }
-.story-building-ipad .story-type-instead { left: -167px; top: 94px; }
+.story-building-ipad .story-keyboard-button { left: 24px; top: auto; bottom: 24px; width: 72px; height: 72px; border: 0; border-radius: 50%; background: white; color: #111; padding: 0; display: grid; place-items: center; box-shadow: var(--shadow-button); text-decoration: none; }
+.story-mic-label { position: absolute; left: 96px; top: 230px; width: 300px; margin: 0; color: #718637; text-align: center; font: 600 32px/38.4px var(--font-body); pointer-events: none; }
+.story-question-ipad .story-speech-status { top: 776px; }
 .story-building-ipad .story-speech-status { top: 752px; left: 140px; width: 900px; font: 400 22px/26px var(--font-body); }
-.story-building-ipad[data-waiting="true"] .story-ipad-crayon-border { top: -80px; bottom: auto; width: 1200px; height: 900px; opacity: .6; }
+.story-building-ipad[data-waiting="true"] .story-ipad-crayon-border { opacity: .6; }
 .story-tv-status { position: absolute; left: 288px; top: 265px; width: 605px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .story-monitor-illustration { position: relative; flex: none; width: 300px; height: 282px; overflow: hidden; }
 .story-monitor-art { position: absolute; left: 0; top: -189.8706px; width: 299.76px; height: 650.5458px; max-width: none; }
+.story-monitor-animation { position: absolute; left: 0; top: -14px; width: 300px; height: 300px; max-width: none; }
 .story-tv-status p { width: 605px; margin: 0; color: #25271f; opacity: .8; text-align: center; font: 600 40px/48px var(--font-body); }
 .story-voice-retry { position: absolute; left: 450px; top: 704px; width: 280px; height: 44px; border: 0; border-radius: 22px; background: white; color: #4d541f; box-shadow: var(--shadow-button); font: 400 24px/1 var(--font-body); }
 .story-tv-status[hidden],.story-voice-retry[hidden],.story-answer-controls > .curio-next[hidden],.story-type-instead[hidden],.tv-answer-hint[hidden] { display: none; }
@@ -111,3 +114,9 @@
   .story-question-outgoing { display: none; }
 }
 .story-building-ipad .story-answer-controls[hidden] { display: none; }
+
+.story-building-ipad.story-question-ipad .story-speech-status { top: 776px; }
+
+.voice-control-entrance { position: absolute; inset: 0; display: block; pointer-events: none; }
+.story-answer-controls .arrow-control-fixed { overflow: visible; background: transparent; box-shadow: none; }
+.arrow-control-visual { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: white; box-shadow: 0 1.5px 7.5px rgba(0,0,0,.25); pointer-events: none; }

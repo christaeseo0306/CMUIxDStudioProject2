@@ -148,10 +148,22 @@ Only a visual child animates; the native 163.1 px mic hit target stays at rest, 
 
 ## iPad waiting artwork
 
-Figma `653:4587` replaces the small monitor and disabled controls with the original cropped hand-drawn TV illustration, the current Story Path, and League Spartan Semibold 40/48 guidance. Question narration uses “Your question is coming to the TV...”; image generation uses “Your idea is coming to the TV...”; scene narration uses “Your story is coming to the TV...”. The crayon border is rendered at 1200×900, y −80, 60% opacity during waiting. Matching existing active progress assets are reused, and the three new upcoming-node SVGs are used by compact iPad progress.
+Figma `653:4587` replaces the small monitor and disabled controls with the original cropped hand-drawn TV illustration, the current Story Path, and League Spartan Semibold 40/48 guidance. Question narration uses “Your question is coming to the TV...”; image generation uses “Your idea is coming to the TV...”; scene narration uses “Your story is coming to the TV...”. The crayon border is rendered at 1180×885, y 0, 60% opacity during waiting, with the same low placement on the answer screen. Matching existing active progress assets are reused, and the three new upcoming-node SVGs are used by compact iPad progress.
 
 The mic, forward arrow, typing controls and transcript remain hidden during waiting. Actual question narration completion restores answer controls immediately. Image and caption completion still permit the automatic continuation while the waiting artwork stays visible; the final scene instead restores the Open finished storybook button. Blocked audio and generation errors retain their retry controls. Verified layout, artwork loading, question playback/completion, generating/answer/final controls, and controller continuation gating.
 
 ## Adventure introduction continuation
 
 After “Great! Kylie is ready for an adventure!” finishes its actual voiceover, the iPad keeps the illustrated TV waiting screen for 800 ms, then automatically advances both devices to the first question. No Continue arrow is shown for this introduction. The character-arrival screen before story choice still waits for the iPad's Next button, as previously requested. Replay, navigation and backgrounding retain the existing cancellation rules.
+
+## Supplied TV waiting GIFs
+
+The iPad's question waiting state now plays the supplied `c2_text_to_question.gif` as `curio-tv-question.gif`; the image-generation state plays `c3_coloring_in.gif` as `curio-tv-image.gif` with the updated text “Your image is coming to the TV…”. Original GIFs retain their native timing and infinite loops. Their visible TV artwork stays aligned to the previous 300×282 illustration slot. Repeated session updates preserve the running image element, so the loop does not restart. Answer mode releases the GIF; the existing static illustration remains for story narration. Reduced motion uses still frames from the supplied animations.
+
+The background brushstrokes now begin around the bottom quarter of the iPad frame, matching the supplied answer-screen reference. Waiting and answer modes use the same border geometry so it stays fixed when controls return.
+
+Question answer controls now include a fixed “Tap to Speak” label beneath the mic. During recording it reads “Tap to finish,” then “Finishing…” while finalizing speech. A white circular keyboard button at the iPad's bottom-left replaces the Type instead text link, preserving editable typing, live answer state, and accessible labels. It hides with the answer controls during TV waiting.
+
+## Voice and arrow entrance
+
+At the start of a question's answer turn, the mic visual rises 300 px and settles over 620 ms; the arrow follows at +140 ms and settles at 700 ms. “Tap to Speak” fades upward at +560 ms and finishes at 940 ms. Native button hit targets stay fixed, and a tap finishes the entrance before handling the action. Keyboard, background and progress do not move. The idle hop waits until the entrance finishes, then starts after another three idle seconds. Re-rendering or replaying an already presented question does not repeat the rise. Reduced motion uses 240 ms fades with the arrow and label delayed 100/200 ms. Navigation and backgrounding cancel the motion.

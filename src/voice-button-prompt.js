@@ -21,13 +21,13 @@ export function attachVoiceButtonPrompt(target,voice,{document:doc=document,cloc
   }
   const idle=createVoicePromptIdle({clock,onPrompt:active=>wrap.classList.toggle('voice-prompting',active)});
   let allowed=false,disposed=false;
-  const blocked=()=>!target.isConnected||target.inert||wrap.dataset.state!=='idle'||button.disabled||!!target.querySelector('.story-overlay,.curio-bubble,.scene-bubble')||!!doc.querySelector('dialog[open],#demo-controls[open]')||!target.querySelector('.story-answer-input')?.hidden;
+  const blocked=()=>target.dataset.controlsEntering==='true'||!target.isConnected||target.inert||wrap.dataset.state!=='idle'||button.disabled||!!target.querySelector('.story-overlay,.curio-bubble,.scene-bubble')||!!doc.querySelector('dialog[open],#demo-controls[open]')||!target.querySelector('.story-answer-input')?.hidden;
   const refresh=()=>{if(!disposed)idle.setEligible(allowed&&!blocked());};
   const interaction=()=>{idle.interact();refresh();};
   const visibility=()=>idle.setVisible(!doc.hidden);
   for(const event of ['pointerdown','keydown','input'])doc.addEventListener(event,interaction,true);
   doc.addEventListener('visibilitychange',visibility);
-  const observer=new MutationObserver(refresh);observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','inert','disabled','data-state']});
+  const observer=new MutationObserver(refresh);observer.observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','inert','disabled','data-state','data-controls-entering']});
   visibility();
   return {update(enabled){allowed=enabled;refresh();},destroy(){if(disposed)return;disposed=true;idle.destroy();observer.disconnect();for(const event of ['pointerdown','keydown','input'])doc.removeEventListener(event,interaction,true);doc.removeEventListener('visibilitychange',visibility);}};
 }
