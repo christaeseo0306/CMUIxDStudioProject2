@@ -56,3 +56,12 @@ test('a completed image can continue automatically while the iPad keeps its wait
  flags={readComplete:true,revealComplete:false};controller.next();assert.deepEqual(destinations,[]);
  flags={readComplete:true,revealComplete:true};assert.equal(storyControlState(controller.value,flags).busy,true);controller.next();assert.deepEqual(destinations,['story-action']);controller.leave();
 });
+
+test('adventure introduction advances to the first question only after actual narration and an 800 ms delay',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const gate=new StoryNarrationGate(),destinations=[];gate.enter('intro');gate.request({key:'intro-voice'});
+ const controller=new StoryController({storage:{getItem:()=>null,setItem(){}},name:()=> 'Kylie',onChange(){},onNavigate:id=>destinations.push(id),canProceed:()=>storyControlState(controller.value,{readComplete:gate.complete}).canAdvance,speechFactory:()=>({cancel(){}})});
+ controller.enter('story-intro');const continuation=new StoryContinuation();const update=()=>continuation.update('intro',storyControlState(controller.value,{readComplete:gate.complete}).autoAdvance,()=>controller.next());
+ update();t.mock.timers.tick(10000);assert.deepEqual(destinations,[]);assert.equal(gate.finish({key:'old-voice'}),false);update();t.mock.timers.tick(1000);assert.deepEqual(destinations,[]);
+ gate.finish({key:'intro-voice'});const state=storyControlState(controller.value,{readComplete:gate.complete});assert.equal(state.showArrow,false);assert.equal(state.micEnabled,false);assert.equal(state.busy,true);update();update();
+ t.mock.timers.tick(799);assert.deepEqual(destinations,[]);t.mock.timers.tick(1);assert.deepEqual(destinations,['story-see']);t.mock.timers.tick(3000);assert.equal(destinations.length,1);continuation.cancel();controller.leave();
+});

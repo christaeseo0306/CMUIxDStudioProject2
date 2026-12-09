@@ -8,8 +8,8 @@ export class StoryNarrationGate {
 }
 export function storyControlState(story,{readComplete=false,revealComplete=false,imageGenerating=false,status='ready'}={}){
   const step=getStoryStep(story.step),question=step?.kind==='question',reveal=step?.kind==='reveal';
-  const automatic=step?.kind==='narration'||reveal&&story.step!=='story-ending';
-  const busy=imageGenerating||!readComplete||reveal&&!(story.step==='story-ending'&&revealComplete);
+  const automatic=step?.kind==='intro'||step?.kind==='narration'||reveal&&story.step!=='story-ending';
+  const busy=step?.kind==='intro'||imageGenerating||!readComplete||reveal&&!(story.step==='story-ending'&&revealComplete);
   const waitingKind=imageGenerating?'image':question?'question':'story';
   return {status,readComplete,busy,waitingKind,micEnabled:!busy&&question&&readComplete&&story.mic!=='loading',showArrow:!busy&&readComplete&&!automatic&&(!reveal||revealComplete),canAdvance:!imageGenerating&&readComplete&&(question?!!story.answers[step.id]?.trim()&&story.mic==='idle':reveal?revealComplete:step?.kind!=='choice'),autoAdvance:!imageGenerating&&automatic&&readComplete&&(!reveal||revealComplete)};
 }
