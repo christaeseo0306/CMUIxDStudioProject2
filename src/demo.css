@@ -23,7 +23,9 @@ button, a, input, select { -webkit-tap-highlight-color: transparent; }
 .screen.enter-previous { animation: onboarding-enter-previous .38s cubic-bezier(.22,.7,.25,1) both; }
 .screen.exit-next { animation: onboarding-exit-next .38s cubic-bezier(.22,.7,.25,1) both; }
 .screen.exit-previous { animation: onboarding-exit-previous .38s cubic-bezier(.22,.7,.25,1) both; }
-.screen[data-screen="demo-home"], .screen[data-screen="home"] { background: white; }
+body.ipad-studio { --ipad-screen-bg: #fffdf8; background: var(--ipad-screen-bg); }
+.ipad-studio #stage, .ipad-studio .screen { background: var(--ipad-screen-bg); }
+.ipad-studio .paper-holes span { background: var(--ipad-screen-bg); }
 .screen[data-screen="name"], .screen[data-screen="name-filled"] { border-radius: 24px; }
 .screen[data-screen="send"] { border-radius: 0; }
 .scene-art, .scene-layer { position: absolute; pointer-events: none; }

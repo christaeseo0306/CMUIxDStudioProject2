@@ -89,3 +89,7 @@ Verified the actual drawing-to-naming flow, paused glow/landing/reduced-motion f
 ## TV idle design and range
 
 The latest Figma `Curio / TV Idle` frame (`653:4331`) uses its two original SVG wordmark layers on cream, at the supplied 1920×1080 coordinates, with “Your story is about to start…” in Lateef Regular 56/67.2. This same TV scene persists through Start, onboarding, camera, cutout, drawing, transformation, naming, confirmation and swipe departure. The TV switches to character arrival only when the iPad reports the completed swipe. The existing muted logo video still runs every five minutes during onboarding. Pairing instructions remain available before an iPad connects.
+
+## Unified iPad background
+
+Every iPad screen uses the cream canvas `#FFFDF8`, including both launch screens, onboarding, character setup, story building, and book controls. The surrounding viewport uses the same cream so differing screen proportions do not leave gray bars. Paper punch holes expose that cream canvas. White interactive surfaces, illustration textures and the camera feed retain their own appearance. TV styling is unchanged.
