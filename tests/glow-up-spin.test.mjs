@@ -1,3 +1,4 @@
+import {HANDOFF_LANDING_MS,renderTVHandoffArrival} from '../src/story-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGlowUpTimeline} from '../src/glow-up-spin.js';
@@ -47,8 +48,22 @@ test('cancelling an effect while its audio decodes prevents it starting later',a
  assert.equal(setup.sources.length,0);setup.sound.destroy();
 });
 
-test('TV arrival plays the same pop immediately, once per handoff, and respects mute and navigation',async()=>{
- const {sound,sources}=soundSetup({delay:0});await sound.unlock();await sound.follow({id:'arrival-1',startedAt:1000});assert.equal(sources[0].at,10);assert.equal(sound.gain.gain.value,.5);
+test('TV arrival schedules the same pop for first touchdown, once per handoff, and respects mute and navigation',async()=>{
+ const {sound,sources}=soundSetup({delay:HANDOFF_LANDING_MS});await sound.unlock();await sound.follow({id:'arrival-1',startedAt:1000});assert.equal(sources[0].at,10.756);assert.equal(sound.gain.gain.value,.5);
  await sound.follow({id:'arrival-1',startedAt:1000});assert.equal(sources.length,1);sound.follow(null);assert.equal(sources[0].stopped,true);
  sound.setEnabled(false);await sound.follow({id:'arrival-2',startedAt:1000});assert.equal(sources.length,1);sound.destroy();
+});
+
+test('reduced-motion arrival has no flight and plays the pop immediately',async()=>{
+ const {sound,sources}=soundSetup({delay:HANDOFF_LANDING_MS});await sound.unlock();await sound.follow({id:'calm-arrival',startedAt:1000-HANDOFF_LANDING_MS});assert.equal(sources[0].at,10);sound.destroy();
+});
+
+test('arrival sound is anchored to the actual hero animation start, and the start cue fires once',t=>{
+ const before={document:globalThis.document,matchMedia:globalThis.matchMedia};
+ t.after(()=>{for(const [key,value]of Object.entries(before))value===undefined?delete globalThis[key]:globalThis[key]=value;});
+ globalThis.matchMedia=()=>({matches:false});globalThis.document={createElement:()=>Object.assign(new EventTarget(),{dataset:{},style:{},children:[],setAttribute(){},append(...items){this.children.push(...items);}})};
+ let starts=0;const frame=renderTVHandoffArrival('Kylie',{onArrivalStart:()=>starts++});const hero=frame.children.find(child=>child.className?.includes('tv-handoff-character'));
+ assert.equal(starts,0);const event=name=>Object.assign(new Event('animationstart'),{animationName:name});hero.dispatchEvent(event('unrelated'));assert.equal(starts,0);
+ hero.dispatchEvent(event('tv-character-enter'));hero.dispatchEvent(event('tv-character-enter'));assert.equal(starts,1);
+ const still=renderTVHandoffArrival('Kylie',{animate:false,onArrivalStart:()=>starts++});still.children.find(child=>child.className?.includes('tv-handoff-character')).dispatchEvent(event('tv-character-enter'));assert.equal(starts,1);
 });

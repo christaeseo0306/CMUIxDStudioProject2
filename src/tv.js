@@ -7,7 +7,7 @@ import {SavedVoiceover} from './voiceover-player.js';
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
 import { isStory, getStoryStep } from './story-flow.js';
-import { renderStoryTV, renderTVHandoffArrival, updateTVQuestionNarration, animateStoryQuestionTransition } from './story-ui.js';
+import { renderStoryTV, renderTVHandoffArrival, HANDOFF_LANDING_MS, updateTVQuestionNarration, animateStoryQuestionTransition } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
 import { createBookReveal } from './book-reveal.js';
@@ -19,7 +19,7 @@ let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey=
 let voiceCommand=null,playbackStatus='ready',latestSnapshot=null;
 const music=new StoryMusic();document.body.append(...music.elements);
 const glowSound=new GlowUpSound();
-const handoffSound=new GlowUpSound({delay:0});
+const handoffSound=new GlowUpSound({delay:HANDOFF_LANDING_MS});
 const voiceStatus=document.querySelector('#tv-voice-status'),voiceButton=document.querySelector('#tv-voice-enable');
 const narration=new SavedVoiceover({onStatus:status=>{
   playbackStatus=status;updateTVQuestionNarration(scene.firstElementChild,status);
@@ -77,8 +77,9 @@ async function update(data){
     const key=JSON.stringify(['handoff-arrived',value.handoffId,value.name]);if(key===lastStoryKey)return;
     lastStoryKey=key;dimensions(true);
     const arriving=value.handoffId!==lastHandoff;
-    replaceScene(renderTVHandoffArrival(value.name,{animate:arriving}));
-    if(arriving)handoffSound.follow({id:value.handoffId,startedAt:Date.now()});
+    replaceScene(renderTVHandoffArrival(value.name,{animate:arriving,onArrivalStart:()=>handoffSound.follow({id:value.handoffId,startedAt:Date.now()})}));
+    // Reduced motion has no flight or animationstart; arrival is immediate.
+    if(arriving&&matchMedia('(prefers-reduced-motion: reduce)').matches)handoffSound.follow({id:value.handoffId,startedAt:Date.now()-HANDOFF_LANDING_MS});
     lastHandoff=value.handoffId;return;
   }
   if(value.screen.startsWith('story-')&&isStory(value.story)){

@@ -119,7 +119,9 @@ export function renderTVHandoffWaiting(name){
   frame.append(node('p','',`Waiting for ${name||'your character'} to come up`));
   return frame;
 }
-export function renderTVHandoffArrival(name,{animate=true}={}){
+// First touchdown is the 72% squash of tv-character-enter (1,050 ms).
+export const HANDOFF_LANDING_MS=756;
+export function renderTVHandoffArrival(name,{animate=true,onArrivalStart}={}){
   const frame=node('div','story-tv tv-handoff-arrival');frame.dataset.nodeId='548:6038';frame.dataset.state='handoff-arrived';
   const burst=node('img','tv-handoff-burst'),still=new URL('../assets/animations/curio-draw-on-burst-with-pop-still.png',import.meta.url).href;
   const moving=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;let timer;
@@ -128,6 +130,10 @@ export function renderTVHandoffArrival(name,{animate=true}={}){
   burst.src=moving?new URL('../assets/animations/curio-draw-on-burst-with-pop.gif',import.meta.url).href:still;
   frame.handoffBurst={destroy(){clearTimeout(timer);burst.onload=null;}};frame.append(burst);
   const hero=node('div',`tv-handoff-character${animate?' tv-arriving':''}`);
+  if(moving&&onArrivalStart){
+    const started=event=>{if(event.target!==hero||event.animationName!=='tv-character-enter')return;hero.removeEventListener('animationstart',started);onArrivalStart();};
+    hero.addEventListener('animationstart',started);
+  }
   const image=art('ca973.png',593.534,545.044,'tv-handoff-art');image.alt=name||'Your character';hero.append(image);frame.append(hero);
   const heading=node('div','tv-handoff-heading');heading.append(art('0c4d1.svg',1027.78,301.889,'tv-handoff-bubble'),node('h1','',`${name||'Your hero'} is ready for an adventure!`));
   frame.append(heading);return frame;
