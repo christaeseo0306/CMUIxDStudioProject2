@@ -10,7 +10,7 @@ export function storyMotionGroup(story){
 // Keep one visual controller alive through every question and the matching image.
 // Snapshots may repeat while recording/playing; only confirmed step changes nod or stack.
 export function createStorySceneDriver(motion,{name='Kylie',onQuestionReady=()=>{},onError=()=>{}}={}){
-  let previous=null,sequence=Promise.resolve(),disposed=false,revealed='',initialized=false;
+  let previous=null,sequence=Promise.resolve(),disposed=false,revealed='',initialized=false,readyQuestion='';
   const enqueue=task=>{sequence=sequence.then(()=>disposed?false:task()).catch(error=>{if(!disposed)onError(error);return false;});};
   function update(story,{settled=false}={}){
     const step=getStoryStep(story.step),group=storyMotionGroup(story);if(!group||disposed)return;
@@ -20,9 +20,10 @@ export function createStorySceneDriver(motion,{name='Kylie',onQuestionReady=()=>
       motion.restoreQuestions(before.map(item=>storyText(item.prompt,name)));initialized=true;
     }
     if(old?.step!==story.step){
+      readyQuestion='';motion.setQuestionNarration('loading');
       const answered=getStoryStep(old?.step)?.kind==='question'&&!!story.answers[old.step]?.trim();
       if(answered)enqueue(async()=>{if(!await motion.markAnswered()||disposed)return false;return motion.calm?true:motion.pause(350);});
-      if(step.kind==='question')enqueue(()=>motion.askQuestion(storyText(step.prompt,name),{onTextStart:()=>{if(!disposed&&previous.step===step.id)onQuestionReady(step.id);}}));
+      if(step.kind==='question')enqueue(()=>motion.askQuestion(storyText(step.prompt,name),{onTextStart:()=>{if(!disposed&&previous.step===step.id){readyQuestion=step.id;onQuestionReady(step.id);}}}));
       else if(!settled)enqueue(()=>motion.startDrawing());
     }
     if(step.kind==='reveal'&&story.tvMode==='scene'&&story.revealId!==revealed){
@@ -33,5 +34,5 @@ export function createStorySceneDriver(motion,{name='Kylie',onQuestionReady=()=>
       enqueue(()=>settled?motion.settleImage(src,storyText(scene.caption,name).split('\n')):motion.revealImage(src,storyText(scene.caption,name).split('\n')));
     }
   }
-  return {update,get done(){return sequence;},destroy(){disposed=true;motion.destroy();}};
+  return {update,setNarration(status){if(!disposed&&readyQuestion===previous?.step&&getStoryStep(previous?.step)?.kind==='question')motion.setQuestionNarration(status);},get done(){return sequence;},destroy(){disposed=true;motion.destroy();}};
 }

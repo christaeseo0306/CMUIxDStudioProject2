@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGlowUpTimeline} from '../src/glow-up-spin.js';
+import {GlowUpSound} from '../src/glow-up-sound.js';
+
+test('one tap produces one swap, touchdown and pop at the specified beats; input unlocks at 2680 ms',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const beats=[];let complete=0;
+ const timeline=createGlowUpTimeline({onBeat:beat=>beats.push(beat),onComplete:()=>complete++});
+ assert.equal(timeline.play(),true);assert.equal(timeline.play(),false);
+ t.mock.timers.tick(1339);assert.equal(beats.includes('swap'),false);
+ t.mock.timers.tick(1);assert.equal(beats.filter(b=>b==='swap').length,1);
+ t.mock.timers.tick(462);assert.equal(beats.at(-1),'touchdown');
+ t.mock.timers.tick(32);assert.equal(beats.includes('pop'),false);
+ t.mock.timers.tick(1);assert.equal(beats.at(-1),'pop');
+ t.mock.timers.tick(844);assert.equal(complete,0);assert.equal(timeline.active,true);
+ t.mock.timers.tick(1);assert.equal(complete,1);assert.equal(timeline.active,false);
+ t.mock.timers.tick(5000);assert.equal(complete,1);
+});
+test('leaving during glow cancels all later swap, sound and navigation callbacks',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const beats=[];let complete=0;
+ const timeline=createGlowUpTimeline({onBeat:beat=>beats.push(beat),onComplete:()=>complete++});timeline.play();t.mock.timers.tick(500);timeline.cancel();t.mock.timers.tick(5000);
+ assert.equal(beats.includes('glow'),true);assert.equal(beats.includes('swap'),false);assert.equal(beats.includes('pop'),false);assert.equal(complete,0);
+});
+function soundSetup(){
+ let now=1000;const sources=[];
+ const context={currentTime:10,state:'suspended',destination:{},resume:async()=>{context.state='running';},decodeAudioData:async()=>({duration:1}),createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),createBufferSource(){const source={connect(){},disconnect(){},start(at){this.at=at;},stop(){this.stopped=true;}};sources.push(source);return source;},close(){this.state='closed';}};
+ const sound=new GlowUpSound({createContext:()=>context,fetchAudio:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}),now:()=>now});
+ return {sound,sources,context,setNow:value=>{now=value;}};
+}
+test('the supplied pop is scheduled on the audio clock at tap + 1835 ms, with no duplicate on repeated snapshots',async()=>{
+ const {sound,sources}=soundSetup();await sound.unlock();await sound.follow({id:'tap-1',startedAt:1000});
+ assert.equal(sources[0].at,11.835);assert.equal(sound.gain.gain.value,.5);
+ await sound.follow({id:'tap-1',startedAt:1000});assert.equal(sources.length,1);
+ sound.setEnabled(false);assert.equal(sources[0].stopped,true);await sound.follow({id:'tap-2',startedAt:1000});assert.equal(sources.length,1);sound.destroy();
+});
+test('no gesture, a late TV cue or visibility loss cannot produce a delayed surprise sound',async()=>{
+ const {sound,sources,setNow}=soundSetup();await sound.follow({id:'before-unlock',startedAt:1000});await sound.unlock();assert.equal(sources.length,0);
+ await sound.follow({id:'before-unlock',startedAt:1000});assert.equal(sources.length,0);
+ setNow(4000);await sound.follow({id:'late-room-update',startedAt:1000});assert.equal(sources.length,0);
+ setNow(1000);await sound.follow({id:'tap-3',startedAt:1000});assert.equal(sources.length,1);
+ sound.setVisible(false);assert.equal(sources[0].stopped,true);sound.setVisible(true);await sound.follow({id:'tap-3',startedAt:1000});assert.equal(sources.length,1);sound.destroy();
+});
+test('cancelling an effect while its audio decodes prevents it starting later',async()=>{
+ const setup=soundSetup();let decoded;setup.context.decodeAudioData=()=>new Promise(resolve=>{decoded=resolve;});
+ const unlock=setup.sound.unlock();await new Promise(resolve=>setImmediate(resolve));
+ const pending=setup.sound.follow({id:'tap',startedAt:1000});setup.sound.cancel();decoded({duration:1});await unlock;await pending;
+ assert.equal(setup.sources.length,0);setup.sound.destroy();
+});

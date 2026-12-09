@@ -61,15 +61,20 @@ export function createSceneReveal(frame,{textMode='word',calm=false,onSound=()=>
   }
   function showHint(){
     if(hint)return;hint=node('div','pile-hint','please answer using mic');arrow=node('div','pile-arrow');arrow.append(createDownArrow());layer.append(hint,arrow);
-    for(const el of [hint,arrow])animate(el,[{opacity:0},{opacity:1}],{duration:reduced()?200:300,delay:reduced()?0:300});
+    for(const el of [hint,arrow])animate(el,[{opacity:0},{opacity:1}],{duration:reduced()?200:300});
     if(!reduced())loop(arrow,[{transform:'translateY(0)'},{transform:'translateY(14px)'}],{duration:600});
+  }
+  function hideHint(){for(const el of [hint,arrow])if(el){for(const child of [el,...el.querySelectorAll('*')])freeze(child);el.remove();}hint=arrow=null;}
+  function setQuestionNarration(status){
+    if(disposed||frame.dataset.motionPhase!=='question')return;
+    if(['complete','muted'].includes(status))showHint();else hideHint();
   }
   function restoreQuestions(texts){
     for(const text of texts){const card=makeCard(text);cards.push(card);for(const el of card.querySelectorAll('.pile-line,.pile-word'))el.style.opacity='1';}
     cards.forEach((card,j)=>{card.style.zIndex=String(30+j);card.style.transform=pilePose(cards.length-1-j);});
   }
   async function askQuestion(text,{onTextStart=()=>{}}={}){
-    if(disposed)return false;frame.dataset.motionPhase='question';
+    if(disposed)return false;hideHint();frame.dataset.motionPhase='question';
     const i=cards.length;
     cards.forEach((card,j)=>{
       const pose=pilePose(i-j);
@@ -82,7 +87,6 @@ export function createSceneReveal(frame,{textMode='word',calm=false,onSound=()=>
       animate(card,[{transform:'scale(0) rotate(-8deg)',opacity:0},{transform:'scale(1.08) rotate(1.5deg)',opacity:1,offset:.6},{transform:'scale(.98) rotate(-.4deg)',opacity:1,offset:.82},{transform:'none',opacity:1}],{duration:560});
       [[420,330],[1500,320],[1480,760],[440,760]].forEach(([x,y],k)=>twinkle(x,y,140+k*60,.8,COLORS[(i+k)%6]));
     }
-    showHint();
     if(!reduced()&&!await pause(320))return false;
     if(disposed)return false;onTextStart();return textIn(card.querySelector('.pile-card-text'));
   }
@@ -156,7 +160,7 @@ export function createSceneReveal(frame,{textMode='word',calm=false,onSound=()=>
   }
   function reduceMotion(){if(!reduced())return;for(const a of animations){try{a.finish();}catch{a.cancel();}}for(const a of loops)a.cancel();loops.clear();}
   preference.addEventListener('change',reduceMotion);
-  return {askQuestion,markAnswered,startDrawing,revealImage,settleImage,restoreQuestions,pause,
+  return {askQuestion,setQuestionNarration,markAnswered,startDrawing,revealImage,settleImage,restoreQuestions,pause,
     destroy(){if(disposed)return;stopPencil();disposed=true;++imageGeneration;for(const a of animations)a.cancel();animations.clear();loops.clear();for(const [id,resolve]of timers){clearTimeout(id);resolve(false);}timers.clear();for(const image of decoding)image.src='';decoding.clear();preference.removeEventListener('change',reduceMotion);layer.remove();},
     get calm(){return reduced();},get phase(){return frame.dataset.motionPhase;}
   };

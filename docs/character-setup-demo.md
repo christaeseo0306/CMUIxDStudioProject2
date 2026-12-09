@@ -77,3 +77,11 @@ The TV remains on “Waiting for [name] to come up” until the iPad departure f
 While the TV plays the book creation motion, the iPad shows the same Curious popup from `548:6129`, with underlying book controls inert. The actual TV completion signal removes the popup, then existing narration completion unlocks the forward control. No book thumbnail is added to the iPad. The Figma status bar and placeholder share/navigation notes are not web UI.
 
 Verified with paired browser previews, successful name re-edit/confirmation/manual advance, and a 1366×1024 browser viewport. Physical iPad Safari camera/microphone/audio permissions and TV network connectivity still need an on-device rehearsal.
+
+## Drawing to hero: Glow-up Spin
+
+The green drawing-screen Next button runs the supplied 2,680 ms transition. The real captured photo and the child's actual drawing canvas move together; the strokes glow separately before the crouch, jump, edge-on swap, landing, confetti, and new Curious bubble. Input stays locked until the transition settles. The settled reveal continues into the existing naming flow without replaying the bubble entrance.
+
+The supplied `assets/sounds/confetti-pop.wav` is scheduled at tap + 1,835 ms at half gain. It follows the existing audio owner: paired TV/laptop, otherwise iPad. Muting, navigation, visibility loss, and session termination cancel pending effects; unlocking audio later never replays an old effect. Reduced motion keeps the glow and uses an in-place 400 ms crossfade and fading confetti. The specified kids' cheer and reference video were not provided, so neither is included. The supplied motion spec is saved alongside this document.
+
+Verified the actual drawing-to-naming flow, paused glow/landing/reduced-motion frames, cancellation and sound timing checks. Physical iPad and HDMI audio timing still need an on-device rehearsal.

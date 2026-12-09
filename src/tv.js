@@ -1,4 +1,5 @@
 import {StoryMusic} from './background-music.js';
+import {GlowUpSound} from './glow-up-sound.js';
 import {createSceneReveal} from './scene-reveal-motion.js';
 import {createStorySceneDriver,storyMotionGroup} from './story-scene-motion.js';
 import {SavedVoiceover} from './voiceover-player.js';
@@ -16,6 +17,7 @@ const node=(tag,className,text='')=>{const n=document.createElement(tag);n.class
 let lastHandoff='',renderVersion=0,stageWidth=1180,stageHeight=820,lastStoryKey='';
 let voiceCommand=null,playbackStatus='ready',latestSnapshot=null;
 const music=new StoryMusic();document.body.append(...music.elements);
+const glowSound=new GlowUpSound();
 const voiceStatus=document.querySelector('#tv-voice-status'),voiceButton=document.querySelector('#tv-voice-enable');
 const narration=new SavedVoiceover({onStatus:status=>{
   playbackStatus=status;updateTVQuestionNarration(scene.firstElementChild,status);
@@ -35,16 +37,16 @@ function followVoice(command){
   narration.follow(command.cue?{...command.cue,key:command.requestId}:null);
   if(!command.cue)session.reportVoice({requestId:command.requestId,status:'ready'});
 }
-voiceButton.addEventListener('click',async()=>{const retry=!narration.pending;const musicReady=music.unlock();await narration.unlock();await musicReady;voiceButton.textContent=(narration.unlocked||music.unlocked)?'TV sound enabled':'Enable TV sound';if(retry&&narration.unlocked&&narration.cue&&!narration.source&&!narration.pending)narration.replay();});
+voiceButton.addEventListener('click',async()=>{const retry=!narration.pending;const musicReady=music.unlock(),effectReady=glowSound.unlock();await narration.unlock();await Promise.all([musicReady,effectReady]);voiceButton.textContent=(narration.unlocked||music.unlocked)?'TV sound enabled':'Enable TV sound';if(retry&&narration.unlocked&&narration.cue&&!narration.source&&!narration.pending)narration.replay();});
 function replaceScene(next){animateNewBubbles(next,scene.firstElementChild);scene.firstElementChild?.sceneDriver?.destroy();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();scene.replaceChildren(...(next?[next]:[]));}
 function dimensions(story=false){stageWidth=story?1920:1180;stageHeight=story?1080:820;Object.assign(document.querySelector('#stage').style,{width:`${stageWidth}px`,height:`${stageHeight}px`});resize();}
 const session=new DeviceSession('tv',update,(state,error)=>{if(state==='reconnecting')status.textContent='Connection interrupted · reconnecting…';if(state==='ended'){music.setTrack(null);followVoice(null);waiting('Session ended',error||'Create a new session to connect your iPad.',true);status.textContent='Not connected';}});
-function waiting(title,text,retry=false){dimensions();lastStoryKey='';replaceScene();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
+function waiting(title,text,retry=false){glowSound.follow(null);dimensions();lastStoryKey='';replaceScene();const wrap=node('div','tv-waiting');wrap.append(imageAsset('36f6f.svg',505,152),node('h1','',title),node('p','',text));if(session.room)wrap.append(node('strong','tv-pair-code',`${session.room.code.slice(0,4)}-${session.room.code.slice(4)}`));if(retry){const b=node('button','','Create new TV session');b.type='button';b.onclick=start;wrap.append(b);}scene.append(wrap);}
 async function update(data){
   const version=++renderVersion;
   status.textContent=`TV ${session.room.code.slice(0,4)}-${session.room.code.slice(4)} · ${data.paired?'iPad connected':'waiting for iPad'}`;
   if(!data.snapshot){music.setTrack(null);followVoice(null);waiting('Connect your iPad','Open Curio on the iPad, choose Connect TV, and enter this code.');return;}
-  const value=data.snapshot;latestSnapshot=value;music.setTrack(['intro','story'].includes(value.music)?value.music:null);music.setDucking('microphone',!!value.story&&value.story.mic!=='idle');
+  const value=data.snapshot;latestSnapshot=value;glowSound.setEnabled(value.voice?.enabled!==false);glowSound.follow(value.glowUp);music.setTrack(['intro','story'].includes(value.music)?value.music:null);music.setDucking('microphone',!!value.story&&value.story.mic!=='idle');
   // New question narration starts with its first text beat, after the supplied pop delay.
   const question=getStoryStep(value.story?.step)?.kind==='question'&&!value.story?.book;
   if(!question||!value.voice?.cue||scene.firstElementChild?.dataset.questionReady===value.story.step)followVoice(value.voice);
@@ -149,6 +151,6 @@ function resize(){const width=visualViewport?.width||innerWidth,height=visualVie
 window.addEventListener('resize',resize);resize();
 session.restore().then(restored=>{if(restored)waiting('Reconnecting to your iPad','Keep Curio open on your iPad.');else start();});
 
-window.addEventListener('pagehide',()=>{music.destroy();narration.stop();scene.firstElementChild?.bubbleMotion?.destroy();scene.firstElementChild?.sceneDriver?.destroy();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();});
+window.addEventListener('pagehide',()=>{glowSound.destroy();music.destroy();narration.stop();scene.firstElementChild?.bubbleMotion?.destroy();scene.firstElementChild?.sceneDriver?.destroy();scene.firstElementChild?.handoffBurst?.destroy();scene.firstElementChild?.bookReveal?.destroy();scene.firstElementChild?.onboardingVideo?.destroy();scene.firstElementChild?.storyReveal?.destroy();scene.firstElementChild?.bookTransition?.destroy();scene.firstElementChild?.storyTransition?.destroy();});
 
-document.addEventListener('visibilitychange',()=>music.setVisible(!document.hidden));
+document.addEventListener('visibilitychange',()=>{glowSound.setVisible(!document.hidden);music.setVisible(!document.hidden);});

@@ -135,3 +135,7 @@ For a quick rehearsal, open **Demo controls → Preview finished book** on the i
 Curio automatically reads the book title, each story page, and The End using saved ElevenLabs clips on the iPad. Forward buttons and swipes unlock only when that page’s recording ends. Back remains available. **Replay voice** restarts the current recording and locks forward navigation until it finishes. If sound is blocked, muted, or fails to load, **Play voiceover** enables/retries playback; a failed or interrupted clip never unlocks the page.
 
 The progress bar now follows four explicit question groups: **The beginning → First try → Try again → The end**. The final TV reveal marks the fourth stage complete, then **Open finished storybook** enters Book Preview. Book Preview is separate from the progress stages; there is no My book node.
+
+## TV question answer guidance timing
+
+The TV's “please answer using mic” text and bouncing down arrow appear together after the current question's actual saved voiceover completes. They stay hidden during loading, blocked playback, narration, replay, and the next question's entrance. When narration is explicitly muted, the guidance appears once the question text starts, since no recording will play. The paired iPad microphone continues to use its existing narration completion gate. Verified during actual paired browser playback, before and after the recording's end.

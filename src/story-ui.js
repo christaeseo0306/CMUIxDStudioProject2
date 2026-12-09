@@ -138,10 +138,11 @@ export function renderStoryTV(story,name,character,{imageReveal=false,onRevealPh
   return frame;
 }
 export function updateTVQuestionNarration(frame,status){
-  if(!frame?.querySelector('.tv-question-panel'))return;
-  if(status==='playing'||status==='complete')frame.dataset.promptStarted='true';
-  const hint=frame.querySelector('.tv-answer-hint');hint.hidden=frame.dataset.question!=='true'||frame.dataset.promptStarted!=='true';
+  if(!frame)return;
+  frame.sceneDriver?.setNarration(status);
   frame.dataset.narration=status;
+  const hint=frame.querySelector('.tv-answer-hint');
+  if(hint)hint.hidden=frame.dataset.question!=='true'||!['complete','muted'].includes(status);
 }
 export function animateStoryQuestionTransition(previous,next){
   const panel=next.querySelector('.tv-question-panel');if(!panel)return {destroy(){}};

@@ -1,4 +1,6 @@
 import {StoryNarrationGate,StoryContinuation,storyControlState} from './story-presentation.js';
+import {createGlowUpSpin} from './glow-up-spin.js';
+import {GlowUpSound} from './glow-up-sound.js';
 import {sceneRevealTiming} from './scene-reveal-motion.js';
 import {StoryMusic,musicTrackFor} from './background-music.js';
 import { RoutedVoiceover } from './routed-voiceover.js';
@@ -38,6 +40,8 @@ let bookReadKey='',bookReadComplete=false,narrationStatus='ready';
 let celebrationKey='',celebrationComplete=true;
 let voiceoverEnabled=true;try{voiceoverEnabled=localStorage.getItem('curio-voiceover')!=='off';}catch{}
 const music=new StoryMusic();document.body.append(...music.elements);
+const glowSound=new GlowUpSound();glowSound.setEnabled(voiceoverEnabled);
+let glowMotion=null,glowCue=null,revealSettled=false;
 const storyReadGate=new StoryNarrationGate();
 const storyContinuation=new StoryContinuation();
 const narration=new RoutedVoiceover({enabled:voiceoverEnabled,onCommand:()=>{updateMusic();syncSoon(true);},onComplete:cue=>{onStoryNarrationComplete(cue);if(cue.key===celebrationKey){celebrationComplete=true;followNarration();}if(cue.key===bookReadKey){bookReadComplete=true;refreshBookVoice();}},onStatus:status=>{
@@ -96,6 +100,7 @@ function bookIsOpening(){return !!story.value.book&&story.value.book.page===0&&s
 function bookIsRevealing(){return bookIsOpening()&&!revealCanContinue();}
 function refreshBookVoice(){if(getStoryStep(state.screen)&&story.value.book&&screen)updateBookNarration(screen,bookVoiceState());}
 function setCurioVoice(enabled){
+  glowSound.setEnabled(enabled);
   voiceoverEnabled=enabled;narration.setEnabled(enabled);const toggle=$('#curio-voice-toggle');toggle.textContent=`Curio voice: ${enabled?'On':'Off'}`;toggle.setAttribute('aria-pressed',String(enabled));
   try{localStorage.setItem('curio-voiceover',enabled?'on':'off');}catch{}
 }
@@ -168,13 +173,22 @@ function rotatedRaster(file,x,y,w,h,innerW,innerH,rotation,parent=screen,flipY=f
 }
 function hero(){
   // WOZ transformation: the completed photo/drawing is replaced by the prepared Curio illustration.
-  const outer=el('div','hero-object hero-visual');outer.dataset.artMode='illustrated';const inner=el('div');const image=imageAsset('ca973.png',450.344,413.56);image.alt='Your character in the Curio art style';inner.append(image);outer.append(inner);screen.append(outer);
+  const outer=el('div','hero-object hero-visual');outer.dataset.artMode='illustrated';const inner=el('div');const image=imageAsset('ca973.png',450.344,413.56);image.alt='Your character in the Curio art style';inner.append(image);outer.append(inner);screen.append(outer);return outer;
 }
 function confetti(){
-  const image=el('img','confetti-burst');
-  image.src=new URL('../assets/animations/curio-confetti-burst.gif',import.meta.url).href;
-  image.alt='';image.setAttribute('aria-hidden','true');image.draggable=false;
-  screen.append(image);
+  const left=layer(58,158,254,550,screen,'hero-confetti-crop'),li=imageAsset('eda77.png',919,550);Object.assign(li.style,{width:'361.69%',left:'0'});left.append(li);
+  const right=layer(840,148,270,539,screen,'hero-confetti-crop'),ri=imageAsset('eda77.png',898,539);Object.assign(ri.style,{width:'332.56%',left:'-232.55%'});right.append(ri);return [left,right];
+}
+function cancelGlow(){glowMotion?.destroy();glowMotion=null;glowSound.follow(null);glowCue=null;transitioning=false;}
+function transformDrawing(event){
+  if(glowMotion||transitioning||!['draw','drawn'].includes(state.screen)||!state.sample&&!state.strokes.length)return;
+  cleanupDrawing();cleanupDrawing=()=>{};clearTimeout(screenTimer);narration.follow(null);transitioning=true;
+  const source=screen,photo=source.querySelector('.scene-art.photo-crop')||[...source.children].find(el=>el.tagName==='IMG'&&el.src.includes('fd8cb.png'));
+  const banner=source.querySelector('.scene-bubble'),illustration=hero(),decoration=confetti(),targetBubble=bubble('Say hi to your hero!',230,78);
+  if(event?.isTrusted){glowCue={id:crypto.randomUUID(),startedAt:Date.now()};if(!session.room)glowSound.follow(glowCue);}
+  glowMotion=createGlowUpSpin(source,{photo,strokeLayers:[source.querySelector('.sample-strokes'),source.querySelector('#drawing-canvas')],tools:[...source.querySelectorAll('.tool-tray,.drawing-tool,.history-button,.scene-next')],holes:source.querySelector('.paper-holes'),home:source.querySelector('.home-indicator'),banner,hero:illustration,confetti:decoration,bubble:targetBubble,onComplete:()=>{
+    glowMotion?.destroy();glowMotion=null;transitioning=false;go('reveal',{settledHero:true});
+  }});$('#next-screen').disabled=true;syncSoon(true);
 }
 
 const sampleVectors = [
@@ -196,6 +210,8 @@ function drawingTool(tool,y,{file='45d65.png',cropLeft,width=307}={}){
   b.addEventListener('click',()=>{state.tool=tool;for(const node of screen.querySelectorAll('.drawing-tool')){const active=node===b;const wasActive=node.getAttribute('aria-pressed')==='true';if(active!==wasActive)node.dataset.selectionMotion=active?'selected':'unselected';node.setAttribute('aria-pressed',String(active));node.style.left=active?'968px':'1071px';}});
 }
 function drawScreen(){
+  glowSound.prepare().catch(()=>{});
+  for(const file of ['ca973.png','eda77.png','c8f3c.svg']){const image=new Image();image.src=new URL(`../assets/figma/${file}`,import.meta.url).href;image.decode().catch(()=>{});}
   const paper=el('div','paper-background');const rotated=el('div','paper-rotated');rotated.append(imageAsset('c7fca.png',figmaAssets['c7fca.png'].width,figmaAssets['c7fca.png'].height));paper.append(rotated);screen.append(paper);
   const holes=el('div','paper-holes');for(let i=0;i<26;i++)holes.append(el('span'));screen.append(holes);
   cupPhoto(state.sample?358:364,284,387.672,323.345);
@@ -207,7 +223,7 @@ function drawScreen(){
   const history=(label,file,x,action)=>{const b=textButton('',x,138,action,'history-button');b.setAttribute('aria-label',label);b.append(imageAsset(file,28,28));return b;};
   const back=history('Undo','d87b0.svg',1022,()=>{if(state.strokes.length)state.redo.push(state.strokes.pop());else if(state.sample){state.sample=false;state.redo.push({sample:true});sample?.remove();sample=null;}save();paint(canvas,null);update();});
   const forward=history('Redo','0488a.svg',1098,()=>{const entry=state.redo.pop();if(entry?.sample){state.sample=true;sample=addSampleStrokes();screen.insertBefore(sample,canvas);}else if(entry)state.strokes.push(entry);save();paint(canvas,null);update();});
-  const done=next(1079.2,700,{disabled:!state.sample&&!state.strokes.length,onClick:()=>go('reveal')});
+  const done=next(1079.2,700,{disabled:!state.sample&&!state.strokes.length,onClick:transformDrawing});
   const update=()=>{done.disabled=!state.sample&&!state.strokes.length;back.disabled=!state.strokes.length&&!state.sample;forward.disabled=!state.redo.length;const filled=state.sample||state.strokes.length;screen.dataset.nodeId=filled?'388:4496':'388:4315';};
   update();
   const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*1010/r.width,y:(e.clientY-r.top)*515/r.height};};
@@ -290,6 +306,7 @@ function render(){
     case 'draw':case 'drawn': drawScreen();break;
     case 'reveal':{
       hero();confetti();bubble('Say hi to your hero!',230,78);
+      if(revealSettled)screen.classList.add('hero-settled');
       const target=textButton('',313,238,()=>go('name'),'hero-hit-area');target.setAttribute('aria-label','Continue to name your character');
       screenTimer=setTimeout(()=>{if(state.screen==='reveal')go('name');},3500);break;
     }
@@ -326,12 +343,15 @@ function render(){
     }
   }
   if(state.screen.startsWith('onboarding-'))enableOnboardingSwipe(screen);
-  animateNewBubbles(screen,previousScreen);
+  if(!(state.screen==='reveal'&&revealSettled))animateNewBubbles(screen,previousScreen);
   announce(frames.find(f=>f[0]===state.screen)?.[1]||'Character setup');syncSoon();
 }
-function go(id,{sample=false,resume=false}={}){
+function go(id,{sample=false,resume=false,settledHero=false}={}){
   if(!frames.some(f=>f[0]===id))return;
+  if(glowMotion)cancelGlow();
   if(transitioning)return;
+  revealSettled=settledHero;
+  if(id!=='reveal'){glowSound.follow(null);glowCue=null;}
   if(getStoryStep(id))story.enter(id,{resume});else story.leave();
   const previous=state.screen;const outgoing=screen;
   const adjacent=Math.abs(frames.findIndex(f=>f[0]===id)-frames.findIndex(f=>f[0]===previous))===1;
@@ -394,7 +414,7 @@ async function characterImage(){
 }
 function syncSoon(immediate=false){
   clearTimeout(syncTimer);if(!session?.room)return;session.watchVoice(narration.command?.cue?narration.command.requestId:'');const generation=++syncGeneration;
-  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,voice:narration.command,storyPlayback:getStoryStep(state.screen)&&!story.value.book?{readComplete:storyReadGate.complete,status:narrationStatus}:null,music:musicTrackFor(state.screen,story.value),...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
+  syncTimer=setTimeout(async()=>{try{const character=await characterImage();if(generation!==syncGeneration)return;session.publish({screen:state.screen,name:state.name,phase:state.phase,handoffId:state.handoffId,character,voice:narration.command,glowUp:glowCue,storyPlayback:getStoryStep(state.screen)&&!story.value.book?{readComplete:storyReadGate.complete,status:narrationStatus}:null,music:musicTrackFor(state.screen,story.value),...(getStoryStep(state.screen)?{story:story.value}:{})});}catch(error){announce(error.message);}},immediate?0:300);
 }
 function pairingDialog(){ $('#pairing-feedback').textContent=session.room?`Paired with ${session.room.code.slice(0,4)}-${session.room.code.slice(4)}.`:'';$('#pairing-disconnect').hidden=!session.room;$('#tv-pairing').showModal(); }
 function revealCanContinue(){return !story.value.revealId||(revealState.id===story.value.revealId&&revealState.phase==='complete');}
@@ -420,7 +440,8 @@ function watchStoryReveal(){
   }
 }
 function canAdvanceStory(){return !story.value.book&&getStoryStep(state.screen)?.kind!=='choice'&&storyPresentation().canAdvance;}
-function advance(){
+function advance(event){
+  if(['draw','drawn'].includes(state.screen)){transformDrawing(event);return;}
   if(getStoryStep(state.screen)){story.next();return;}
   if(state.screen==='send'){if(state.phase==='arrived')go('story-choice');return;}
   if(state.screen==='name'){if(!state.name.trim())return;state.name=state.name.trim();save();}
@@ -464,12 +485,12 @@ $('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEven
 $('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);narration.setRemote(true);$('#tv-pairing').close();watchStoryReveal();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored){narration.setRemote(true);syncSoon(true);}});
-window.addEventListener('pagehide',()=>{storyContinuation.cancel();screen?.bubbleMotion?.destroy();music.destroy();narration.stop();camera.stop();story.leave();});
-document.addEventListener('visibilitychange',()=>{music.setVisible(!document.hidden);if(document.hidden)storyContinuation.cancel();else if(getStoryStep(state.screen)&&!story.value.book)refreshStoryControls();if(document.hidden&&!narration.remote)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&!narration.remote&&getStoryStep(state.screen)&&voiceoverEnabled&&(story.value.book?!bookVoiceState().complete:!storyReadGate.complete))narration.replay();});
+window.addEventListener('pagehide',()=>{cancelGlow();glowSound.destroy();storyContinuation.cancel();screen?.bubbleMotion?.destroy();music.destroy();narration.stop();camera.stop();story.leave();});
+document.addEventListener('visibilitychange',()=>{glowSound.setVisible(!document.hidden);if(document.hidden&&glowMotion){cancelGlow();render();}music.setVisible(!document.hidden);if(document.hidden)storyContinuation.cancel();else if(getStoryStep(state.screen)&&!story.value.book)refreshStoryControls();if(document.hidden&&!narration.remote)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&!narration.remote&&getStoryStep(state.screen)&&voiceoverEnabled&&(story.value.book?!bookVoiceState().complete:!storyReadGate.complete))narration.replay();});
 const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
 voiceToggle.addEventListener('click',()=>setCurioVoice(!voiceoverEnabled));
 $('#curio-voice-replay').addEventListener('click',replayCurioVoice);
-document.addEventListener('pointerdown',()=>{music.unlock();narration.unlock();},{capture:true});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){music.unlock();narration.unlock();}},{capture:true});
+document.addEventListener('pointerdown',()=>{glowSound.unlock();music.unlock();narration.unlock();},{capture:true});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){glowSound.unlock();music.unlock();narration.unlock();}},{capture:true});
 if(new URLSearchParams(location.search).has('sampleArt'))story.setSampleArtwork(new URLSearchParams(location.search).get('sampleArt')==='1');
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

@@ -5,7 +5,7 @@ import {storyMotionGroup,createStorySceneDriver} from '../src/story-scene-motion
 import {pilePose} from '../src/scene-reveal-motion.js';
 
 function fakeMotion(){
- const calls=[];return {calls,calm:false,restoreQuestions:texts=>calls.push(['restore',texts]),async askQuestion(text,{onTextStart}){calls.push(['ask',text]);onTextStart();return true;},async markAnswered(){calls.push(['nod']);return true;},async pause(ms){calls.push(['pause',ms]);return true;},async startDrawing(){calls.push(['drawing']);return true;},async revealImage(src,lines){calls.push(['reveal',src,lines]);return true;},async settleImage(src,lines){calls.push(['settle',src,lines]);return true;},destroy(){calls.push(['destroy']);}};
+ const calls=[];return {calls,calm:false,setQuestionNarration:status=>calls.push(['narration',status]),restoreQuestions:texts=>calls.push(['restore',texts]),async askQuestion(text,{onTextStart}){calls.push(['ask',text]);onTextStart();return true;},async markAnswered(){calls.push(['nod']);return true;},async pause(ms){calls.push(['pause',ms]);return true;},async startDrawing(){calls.push(['drawing']);return true;},async revealImage(src,lines){calls.push(['reveal',src,lines]);return true;},async settleImage(src,lines){calls.push(['settle',src,lines]);return true;},destroy(){calls.push(['destroy']);}};
 }
 test('each question belongs to its next image; the setback retains its separate narration cards',()=>{
  const groups=storySteps.filter(s=>s.kind==='question').map(s=>storyMotionGroup({step:s.id}).id);
@@ -35,4 +35,15 @@ test('restoring a completed reveal skips the turn; cancellation discards queued 
  assert.equal(motion.calls.some(c=>c[0]==='drawing'||c[0]==='reveal'),false);assert.equal(motion.calls.at(-1)[0],'settle');driver.destroy();
  const other=fakeMotion(),cancelled=createStorySceneDriver(other,{onQuestionReady:id=>ready.push(id)});cancelled.update(enterStoryStep(newStory(),'story-see'));cancelled.destroy();await cancelled.done;
  assert.equal(other.calls.some(c=>c[0]==='ask'),false);assert.deepEqual(ready,[]);
+});
+
+test('answer guidance waits for the current question voiceover to end and resets before the next question',async()=>{
+ const motion=fakeMotion(),driver=createStorySceneDriver(motion);let story=enterStoryStep(newStory(),'story-see');
+ driver.update(story);driver.setNarration('complete');assert.equal(motion.calls.some(c=>c[1]==='complete'),false);await driver.done;
+ driver.setNarration('playing');assert.deepEqual(motion.calls.at(-1),['narration','playing']);
+ driver.setNarration('complete');assert.deepEqual(motion.calls.at(-1),['narration','complete']);
+ story=enterStoryStep({...story,answers:{'story-see':'Water'}},'story-why');driver.update(story);
+ assert.deepEqual(motion.calls.at(-1),['narration','loading']);const count=motion.calls.length;driver.setNarration('complete');assert.equal(motion.calls.length,count);
+ await driver.done;driver.setNarration('muted');assert.deepEqual(motion.calls.at(-1),['narration','muted']);
+ driver.destroy();const ended=motion.calls.length;driver.setNarration('complete');assert.equal(motion.calls.length,ended);
 });

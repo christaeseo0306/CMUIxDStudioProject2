@@ -1,0 +1,13 @@
+.glow-up-running .scene-bubble,.glow-up-running .curio-bubble,.hero-settled .curio-bubble { animation: none; }
+.glow-cream { position: absolute; inset: 0; z-index: 1; background: #FFFDF8; opacity: 0; pointer-events: none; }
+.glow-cup { position: absolute; left: 358px; top: 284px; width: 452px; height: 420px; z-index: 5; transform-origin: 50% 100%; pointer-events: none; }
+.glow-strokes { position: absolute; left: -358px; top: -284px; width: 1180px; height: 820px; z-index: 1; }
+.glow-tools { position: absolute; left: 950px; top: 120px; width: 230px; height: 680px; z-index: 2; }
+.glow-fx { position: absolute; inset: 0; pointer-events: none; }
+.glow-tap-ring { position: absolute; left: 1080px; top: 700px; width: 76px; height: 76px; border: 4px solid white; border-radius: 50%; }
+.glow-flash { position: absolute; left: 270px; top: 75px; width: 640px; height: 640px; border-radius: 50%; background: radial-gradient(circle,#fff 0%,rgba(255,250,225,.9) 30%,rgba(255,240,200,0) 68%); }
+.glow-particle { position: absolute; left: 590px; top: 395px; border-radius: 3px; }
+.glow-particle-0 { clip-path: polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 95%,50% 72%,21% 95%,32% 57%,2% 35%,39% 35%); border-radius: 0; }
+.glow-particle-1 { border-radius: 50%; }
+.hero-confetti-crop { position: absolute; overflow: hidden; pointer-events: none; }
+.hero-confetti-crop img { position: absolute; top: 0; height: 100%; max-width: none; }

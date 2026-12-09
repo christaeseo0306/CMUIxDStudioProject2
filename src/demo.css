@@ -1,4 +1,5 @@
 @import url('./onboarding-art.css');
+@import url('./glow-up-spin.css');
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; min-height: 100%; }
 body { background: #efeee9; color: #111; font: 400 18px/1.3 var(--font-body); height: 100svh; overflow: hidden; }
