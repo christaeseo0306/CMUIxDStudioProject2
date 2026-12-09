@@ -39,8 +39,9 @@ export function renderStoryIPad(target,story,name,actions){
   const transcript=node('p','story-answer');transcript.setAttribute('aria-label','Live transcript');transcript.setAttribute('aria-live','off');
   const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=3;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
   target.append(transcript,input);target.dataset.questionId=question?.id||'';
-  const waiting=node('div','story-tv-status'),icon=node('img','story-monitor-icon');icon.src=new URL('../assets/icons/monitor.svg',import.meta.url).href;icon.width=24;icon.height=24;icon.alt='';
-  waiting.append(icon,node('p','','Creating your idea onto TV'));target.append(waiting);
+  const waiting=node('div','story-tv-status'),illustration=node('div','story-monitor-illustration');waiting.dataset.nodeId='660:6156';
+  illustration.setAttribute('aria-hidden','true');illustration.append(art('c2129.png',1179,2556,'story-monitor-art'));
+  waiting.append(illustration,node('p','','Your question is coming to the TV...'));target.append(waiting);
   const status=node('p','story-speech-status');status.setAttribute('role','status');target.append(status);
   const area=node('div','story-answer-controls'),voice=createVoiceButton({onClick:actions.voice});target.storyVoice=voice;
   const next=createNextButton({onClick:actions.next});next.setAttribute('aria-label',step.id==='story-ending'?'Open finished storybook':step.kind==='question'?'Confirm answer and continue':'Continue story');
@@ -57,7 +58,12 @@ export function updateStoryPresentation(target,story,presentation={}){
   const voice=target.storyVoice;if(!voice)return;target.storyPresentation=presentation;
   const step=getStoryStep(story.step),busy=presentation.busy!==false;
   target.dataset.readState=presentation.readComplete?'complete':'waiting';target.setAttribute('aria-busy',String(busy));
-  target.querySelector('.story-tv-status').hidden=!busy;
+  target.dataset.waiting=String(busy);
+  const waiting=target.querySelector('.story-tv-status');waiting.hidden=!busy;
+  const waitingText={question:'Your question is coming to the TV...',image:'Your idea is coming to the TV...',story:'Your story is coming to the TV...'};
+  const label=waiting.querySelector('p'),message=waitingText[presentation.waitingKind]||waitingText.question;
+  if(label.textContent!==message)label.textContent=message;
+  target.querySelector('.story-answer-controls').hidden=busy;
   const transcript=target.querySelector('.story-answer:not(textarea)'),input=target.querySelector('.story-answer-input');
   if(busy){transcript.hidden=true;input.hidden=true;}else if(input.hidden)transcript.hidden=false;
   voice.button.disabled=!presentation.micEnabled;

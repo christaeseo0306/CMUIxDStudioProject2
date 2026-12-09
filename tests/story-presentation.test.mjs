@@ -28,7 +28,7 @@ test('continuation pauses after actual completion, never queues twice, and cance
 });
 test('scene continuation requires both image completion and narration; the final scene waits for opening the book',()=>{
  const story=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
- const generating=storyControlState(story,{imageGenerating:true});assert.equal(generating.busy,false);assert.equal(generating.micEnabled,false);assert.equal(generating.showArrow,false);
+ const generating=storyControlState(story,{imageGenerating:true});assert.equal(generating.busy,true);assert.equal(generating.micEnabled,false);assert.equal(generating.showArrow,false);
  assert.equal(storyControlState(story,{readComplete:true,revealComplete:false}).autoAdvance,false);
  assert.equal(storyControlState(story,{readComplete:false,revealComplete:true}).autoAdvance,false);
  assert.equal(storyControlState(story,{readComplete:true,revealComplete:true}).autoAdvance,true);
@@ -38,4 +38,21 @@ test('controller cannot start speech or fill a scripted answer before the narrat
  let ready=false,starts=0;const controller=new StoryController({storage:{getItem:()=>null,setItem(){}},name:()=> 'Kylie',onChange(){},onNavigate(){},canListen:()=>ready,speechFactory:()=>({start(){starts++;},stop(){},cancel(){}})});
  controller.enter('story-see');controller.listen();controller.fillAnswer();assert.equal(starts,0);assert.equal(controller.value.mic,'idle');
  ready=true;controller.listen();assert.equal(starts,1);assert.equal(controller.value.mic,'listening');controller.leave();
+});
+
+test('waiting screen covers question narration and image generation, then returns to the appropriate controls',()=>{
+ const question=enterStoryStep(newStory(),'story-see');
+ const speaking=storyControlState(question,{readComplete:false,status:'playing'});assert.equal(speaking.busy,true);assert.equal(speaking.waitingKind,'question');assert.equal(speaking.micEnabled,false);
+ const ready=storyControlState(question,{readComplete:true});assert.equal(ready.busy,false);assert.equal(ready.micEnabled,true);assert.equal(ready.showArrow,true);assert.equal(ready.canAdvance,false);
+ const scene=enterStoryStep(question,'story-setting');const drawing=storyControlState(scene,{imageGenerating:true,readComplete:true,revealComplete:true});assert.equal(drawing.busy,true);assert.equal(drawing.waitingKind,'image');assert.equal(drawing.micEnabled,false);assert.equal(drawing.showArrow,false);assert.equal(drawing.autoAdvance,false);
+ const caption=storyControlState(scene,{readComplete:false,revealComplete:true});assert.equal(caption.busy,true);assert.equal(caption.waitingKind,'story');
+ const end=enterStoryStep(question,'story-ending');const finished=storyControlState(end,{readComplete:true,revealComplete:true});assert.equal(finished.busy,false);assert.equal(finished.canAdvance,true);assert.equal(finished.showArrow,true);
+});
+
+test('a completed image can continue automatically while the iPad keeps its waiting artwork on screen',()=>{
+ let flags={readComplete:false,revealComplete:false};const destinations=[];
+ const controller=new StoryController({storage:{getItem:()=>null,setItem(){}},name:()=> 'Kylie',onChange(){},onNavigate:id=>destinations.push(id),canProceed:()=>storyControlState(controller.value,flags).canAdvance,speechFactory:()=>({cancel(){}})});
+ controller.value=revealStoryScene(enterStoryStep(newStory(),'story-setting'));controller.next();assert.deepEqual(destinations,[]);
+ flags={readComplete:true,revealComplete:false};controller.next();assert.deepEqual(destinations,[]);
+ flags={readComplete:true,revealComplete:true};assert.equal(storyControlState(controller.value,flags).busy,true);controller.next();assert.deepEqual(destinations,['story-action']);controller.leave();
 });
