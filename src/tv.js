@@ -1,3 +1,4 @@
+import {keepTVSetupWaiting} from './tv-setup-state.js';
 import {StoryMusic} from './background-music.js';
 import {GlowUpSound} from './glow-up-sound.js';
 import {createSceneReveal} from './scene-reveal-motion.js';
@@ -6,7 +7,7 @@ import {SavedVoiceover} from './voiceover-player.js';
 import { DeviceSession } from './session-client.js';
 import { imageAsset } from './components.js';
 import { isStory, getStoryStep } from './story-flow.js';
-import { renderStoryTV, renderTVSetupWaiting, renderTVHandoffWaiting, renderTVHandoffArrival, updateTVQuestionNarration, animateStoryQuestionTransition } from './story-ui.js';
+import { renderStoryTV, renderTVHandoffArrival, updateTVQuestionNarration, animateStoryQuestionTransition } from './story-ui.js';
 import { renderBookTV, animateBookTurn } from './book-ui.js';
 import { createOnboardingVideo } from './onboarding-video.js';
 import { createBookReveal } from './book-reveal.js';
@@ -50,34 +51,26 @@ async function update(data){
   // New question narration starts with its first text beat, after the supplied pop delay.
   const question=getStoryStep(value.story?.step)?.kind==='question'&&!value.story?.book;
   if(!question||!value.voice?.cue||scene.firstElementChild?.dataset.questionReady===value.story.step)followVoice(value.voice);
-  const drawing=['draw','drawn'].includes(value.screen);
   if(session.revealState?.id!==value.story?.revealId)session.revealState=null;
-  if(drawing||['demo-home','home','intro'].includes(value.screen)||value.screen.startsWith('onboarding-')){
+  if(keepTVSetupWaiting(value)){
 
     const onboarding=value.screen.startsWith('onboarding-');
-    const waitingKey=drawing?'drawing-waiting':'onboarding-waiting';
+    const waitingKey='character-setup-waiting';
     if(lastStoryKey===waitingKey){scene.firstElementChild?.setOnboarding?.(onboarding);return;}
-    lastStoryKey=waitingKey;dimensions();
-    const next=node('div','tv-onboarding-waiting');next.dataset.state=waitingKey;
+    lastStoryKey=waitingKey;dimensions(true);
+    const next=node('div','tv-onboarding-waiting');next.dataset.state=waitingKey;next.dataset.nodeId='653:4331';
     const logo=node('div','tv-onboarding-logo');logo.setAttribute('role','img');logo.setAttribute('aria-label','Curio');
-    logo.append(imageAsset('3bd5b.svg',490.81,137.5),imageAsset('b7336.svg',396.473,86.6872));
-    const message=node('h1','',drawing?'Your hero is taking shape…':'Waiting for you to create your own story…');
+    for(const [file,w,h]of [['ea68b.svg',490.81,137.5],['b7e8f.svg',396.473,86.6872]]){const image=imageAsset(file,w,h);image.removeAttribute('width');image.removeAttribute('height');logo.append(image);}
+    const message=node('h1','','Your story is about to start…');
     const video=node('video','tv-onboarding-video');video.src=new URL('../assets/animations/curio-logo.mp4',import.meta.url).href;
     video.muted=true;video.defaultMuted=true;video.playsInline=true;video.preload='auto';video.setAttribute('aria-label','Curio logo animation');
     video.hidden=true;next.append(logo,message,video);
-    if(drawing)next.append(node('p','tv-drawing-hint','Keep creating on your iPad'));
     replaceScene(next);
     next.setOnboarding=enabled=>{
       if(enabled&&!next.onboardingVideo)next.onboardingVideo=createOnboardingVideo(video,{showVideo:playing=>{video.hidden=!playing;logo.hidden=playing;message.hidden=playing;next.dataset.videoPlaying=String(playing);}});
       else if(!enabled&&next.onboardingVideo){next.onboardingVideo.destroy();next.onboardingVideo=null;}
     };
     next.setOnboarding(onboarding);return;
-  }
-  if(['reveal','name','name-filled'].includes(value.screen)||(value.screen==='send'&&value.phase!=='arrived')){
-    lastStoryKey='';dimensions(true);
-    // The hero stays on the iPad through reveal and naming, until the swipe finishes.
-    const next=value.screen==='send'?renderTVHandoffWaiting(value.name):renderTVSetupWaiting();
-    replaceScene(next);return;
   }
   if(value.screen==='send'&&value.phase==='arrived'){
     const key=JSON.stringify(['handoff-arrived',value.handoffId,value.name]);if(key===lastStoryKey)return;

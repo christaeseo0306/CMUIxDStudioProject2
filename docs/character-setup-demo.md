@@ -85,3 +85,7 @@ The green drawing-screen Next button runs the supplied 2,680 ms transition. The 
 The supplied `assets/sounds/confetti-pop.wav` is scheduled at tap + 1,835 ms at half gain. It follows the existing audio owner: paired TV/laptop, otherwise iPad. Muting, navigation, visibility loss, and session termination cancel pending effects; unlocking audio later never replays an old effect. Reduced motion keeps the glow and uses an in-place 400 ms crossfade and fading confetti. The specified kids' cheer and reference video were not provided, so neither is included. The supplied motion spec is saved alongside this document.
 
 Verified the actual drawing-to-naming flow, paused glow/landing/reduced-motion frames, cancellation and sound timing checks. Physical iPad and HDMI audio timing still need an on-device rehearsal.
+
+## TV idle design and range
+
+The latest Figma `Curio / TV Idle` frame (`653:4331`) uses its two original SVG wordmark layers on cream, at the supplied 1920×1080 coordinates, with “Your story is about to start…” in Lateef Regular 56/67.2. This same TV scene persists through Start, onboarding, camera, cutout, drawing, transformation, naming, confirmation and swipe departure. The TV switches to character arrival only when the iPad reports the completed swipe. The existing muted logo video still runs every five minutes during onboarding. Pairing instructions remain available before an iPad connects.

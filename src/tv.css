@@ -1,10 +1,10 @@
 #tv-scene { position: absolute; inset: 0; overflow: hidden; }
-.tv-onboarding-waiting { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 54px; background: #fffdf8; }
-.tv-onboarding-logo { position: relative; width: 490.81px; height: 137.5px; }
+.tv-onboarding-waiting { position: absolute; inset: 0; background: #fffdf8; }
+.tv-onboarding-logo { position: absolute; left: 707px; top: 403px; width: 505px; height: 151.85px; overflow: hidden; }
 .tv-onboarding-logo img { position: absolute; display: block; }
-.tv-onboarding-logo img:first-child { left: 0; top: 0; }
-.tv-onboarding-logo img:last-child { left: 51.303px; top: 10.903px; }
-.tv-onboarding-waiting h1 { max-width: 960px; margin: 0; text-align: center; font: 400 40px/1.35 var(--font-body); color: var(--text-primary); }
+.tv-onboarding-logo img:first-child { left: 6.9185px; top: 7.000285px; }
+.tv-onboarding-logo img:last-child { left: 58.2265px; top: 17.902715px; }
+.tv-onboarding-waiting h1 { position: absolute; left: 0; top: 610px; width: 1920px; margin: 0; text-align: center; white-space: nowrap; font: 400 56px/1.2 var(--font-story); color: var(--text-primary); }
 .tv-drawing-hint { margin: -28px 0 0; text-align: center; color: #6b6b6b; font: 400 28px/1.35 var(--font-body); }
 .tv-onboarding-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fffdf8; }
 .tv-onboarding-waiting [hidden] { display: none; }

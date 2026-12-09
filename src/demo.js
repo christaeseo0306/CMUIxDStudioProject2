@@ -257,7 +257,7 @@ function sendCharacter(){
   },duration);
 }
 function render(){
-  const previousScreen=screen;
+  const previousScreen=screen;previousScreen?.storyVoicePrompt?.destroy();
   storyContinuation.cancel();
   storyReadGate.enter(`${state.screen}:${story.value.revealId||''}:${story.value.book?.turnId||''}`);
   clearTimeout(screenTimer);clearTimeout(sendTimer);cleanupDrawing();cleanupDrawing=()=>{};currentStroke=null;
@@ -485,7 +485,7 @@ $('#tv-status').addEventListener('click',pairingDialog);$('#connect-tv').addEven
 $('#pairing-form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.currentTarget.querySelector('[type="submit"]');submit.disabled=true;$('#pairing-feedback').textContent='Connecting…';try{await session.join($('#pairing-code').value);narration.setRemote(true);$('#tv-pairing').close();watchStoryReveal();syncSoon(true);}catch(error){$('#pairing-feedback').textContent=error.message;}finally{submit.disabled=false;}});
 $('#pairing-disconnect').addEventListener('click',async()=>{try{await session.end();$('#tv-pairing').close();}catch(error){$('#pairing-feedback').textContent=error.message;}});
 session.restore().then(restored=>{if(restored){narration.setRemote(true);syncSoon(true);}});
-window.addEventListener('pagehide',()=>{cancelGlow();glowSound.destroy();storyContinuation.cancel();screen?.bubbleMotion?.destroy();music.destroy();narration.stop();camera.stop();story.leave();});
+window.addEventListener('pagehide',()=>{screen?.storyVoicePrompt?.destroy();cancelGlow();glowSound.destroy();storyContinuation.cancel();screen?.bubbleMotion?.destroy();music.destroy();narration.stop();camera.stop();story.leave();});
 document.addEventListener('visibilitychange',()=>{glowSound.setVisible(!document.hidden);if(document.hidden&&glowMotion){cancelGlow();render();}music.setVisible(!document.hidden);if(document.hidden)storyContinuation.cancel();else if(getStoryStep(state.screen)&&!story.value.book)refreshStoryControls();if(document.hidden&&!narration.remote)narration.stop();if(document.hidden&&getStoryStep(state.screen)&&story.value.mic!=='idle')story.typeInstead();if(!document.hidden&&!narration.remote&&getStoryStep(state.screen)&&voiceoverEnabled&&(story.value.book?!bookVoiceState().complete:!storyReadGate.complete))narration.replay();});
 const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
 voiceToggle.addEventListener('click',()=>setCurioVoice(!voiceoverEnabled));

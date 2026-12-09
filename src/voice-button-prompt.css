@@ -1,0 +1,43 @@
+/* Frame units are converted through the existing 160 → 251 px voice area. */
+.voice-prompt-enabled { --voice-prompt-scale: 1.56862745; }
+.voice-prompt-enabled .curio-voice-button { overflow: visible; background: transparent; box-shadow: none; }
+.voice-prompt-visual { display: block; position: absolute; inset: 0; border-radius: 50%; background: var(--bg-default); box-shadow: 0 1.976px 10.008px rgba(0,0,0,.25); transform-origin: 50% 50%; pointer-events: none; }
+.voice-prompt-halo { position: absolute; left: 28px; top: 28px; width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 0 14px 9px #B9DC3A; opacity: 0; pointer-events: none; }
+.voice-prompt-star { position: absolute; overflow: visible; opacity: 0; transform: scale(0); transform-origin: center; pointer-events: none; z-index: 2; }
+.voice-prompt-star-1 { left: 103.4475px; top: 3.6975px; width: 14.025px; height: 14.025px; }
+.voice-prompt-star-2 { left: 131.46px; top: 36.8475px; width: 11.475px; height: 11.475px; }
+.voice-prompt-star-3 { left: 20.9025px; top: 26.6475px; width: 12.75px; height: 12.75px; }
+.voice-prompting .voice-prompt-visual { animation: voice-prompt-hop 3000ms linear infinite; }
+.voice-prompting .voice-prompt-star-1 { animation: voice-prompt-spark-1 3000ms linear infinite; }
+.voice-prompting .voice-prompt-star-2 { animation: voice-prompt-spark-2 3000ms linear infinite; }
+.voice-prompting .voice-prompt-star-3 { animation: voice-prompt-spark-3 3000ms linear infinite; }
+@keyframes voice-prompt-hop {
+  0% { transform: none; animation-timing-function: linear; }
+  2.0666667% { transform: scale(1.08,.9); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  7.8% { transform: translateY(-16.575px) scale(.96,1.06); animation-timing-function: cubic-bezier(.55,0,1,.45); }
+  12.4666667% { transform: scale(1.07,.92); animation-timing-function: cubic-bezier(.25,.8,.25,1); }
+  14.9% { transform: scale(.98,1.03); animation-timing-function: cubic-bezier(.25,.8,.25,1); }
+  17.3333333%,100% { transform: none; }
+}
+@keyframes voice-prompt-spark-1 {
+  0%,6.6666667% { opacity: 0; transform: scale(0); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  13.3333333% { opacity: 1; transform: scale(1.1) rotate(20deg); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  24%,100% { opacity: 0; transform: translate(5.7375px,-9.945px) scale(0) rotate(60deg); }
+}
+@keyframes voice-prompt-spark-2 {
+  0%,8% { opacity: 0; transform: scale(0); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  14.6666667% { opacity: 1; transform: scale(1.1) rotate(20deg); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  25.3333333%,100% { opacity: 0; transform: translate(10.77375px,-3.9525px) scale(0) rotate(60deg); }
+}
+@keyframes voice-prompt-spark-3 {
+  0%,9.3333333% { opacity: 0; transform: scale(0); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  16% { opacity: 1; transform: scale(1.1) rotate(20deg); animation-timing-function: cubic-bezier(.22,1,.36,1); }
+  26.6666667%,100% { opacity: 0; transform: translate(-9.945px,-5.7375px) scale(0) rotate(60deg); }
+}
+@media(prefers-reduced-motion: reduce) {
+  .voice-prompting .voice-prompt-visual { animation: none; }
+  .voice-prompting .voice-prompt-star { transform: none; animation: voice-prompt-calm-star 3000ms linear infinite; }
+  .voice-prompting .voice-prompt-halo { animation: voice-prompt-calm-halo 3000ms linear infinite; }
+  @keyframes voice-prompt-calm-star { 0%,20%,100% { opacity: 0; } 10% { opacity: 1; } }
+  @keyframes voice-prompt-calm-halo { 0%,20%,100% { opacity: 0; } 10% { opacity: .4; } }
+}

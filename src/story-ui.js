@@ -1,3 +1,4 @@
+import {attachVoiceButtonPrompt} from './voice-button-prompt.js';
 import { animateNewBubbles } from './bubble-motion.js';
 import { attachStoryReveal } from './story-reveal.js';
 import { createStoryProgress } from './story-progress.js';
@@ -48,6 +49,7 @@ export function renderStoryIPad(target,story,name,actions){
     const type=node('button','story-type-instead','Type instead');type.type='button';type.onclick=()=>{if(!target.storyPresentation?.micEnabled)return;actions.typeInstead();input.hidden=false;transcript.hidden=true;input.focus();};area.prepend(type);
   }
   const replay=node('button','story-voice-retry','Play voiceover');replay.type='button';replay.onclick=()=>target.storyPresentation?.status==='generation-error'?actions.retryScene?.():actions.replayVoice();target.append(replay);
+  target.storyVoicePrompt=attachVoiceButtonPrompt(target,voice);
   target.storyActions=actions;updateStorySpeech(target,story,actions.speechState?.()||{});updateStoryPresentation(target,story,actions.presentation?.()||{});
 }
 
@@ -59,6 +61,7 @@ export function updateStoryPresentation(target,story,presentation={}){
   const transcript=target.querySelector('.story-answer:not(textarea)'),input=target.querySelector('.story-answer-input');
   if(busy){transcript.hidden=true;input.hidden=true;}else if(input.hidden)transcript.hidden=false;
   voice.button.disabled=!presentation.micEnabled;
+  target.storyVoicePrompt?.update(step.kind==='question'&&presentation.micEnabled&&presentation.readComplete&&story.mic==='idle');
   const next=target.querySelector('.story-answer-controls .curio-next');next.hidden=!presentation.showArrow;next.disabled=!presentation.canAdvance;
   const type=target.querySelector('.story-type-instead');if(type){type.hidden=busy;type.disabled=!presentation.micEnabled;}
   const status=target.querySelector('.story-speech-status'),retry=target.querySelector('.story-voice-retry');
@@ -78,7 +81,7 @@ export function updateStorySpeech(target,story,{draft=null,message=''}={}){
   for(const field of [input,transcript])field.style.fontSize=text.length>180?'40px':text.length>90?'48px':'56px';
   target.querySelector('.story-speech-status').textContent=message;
   const reveal=getStoryStep(story.step)?.kind==='reveal',voice=target.storyVoice;
-  voice.setState(reveal?'idle':story.mic);voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Start listening');
+  voice.setState(reveal?'idle':story.mic);voice.button.setAttribute('aria-label',story.mic==='listening'?'Stop listening':'Press to speak');
   const type=target.querySelector('.story-type-instead');if(type)type.textContent=input.hidden?'Type instead':'Edit your answer';
   if(target.storyActions)updateStoryPresentation(target,story,target.storyActions.presentation());
 }

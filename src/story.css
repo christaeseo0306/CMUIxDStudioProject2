@@ -1,3 +1,4 @@
+@import './voice-button-prompt.css';
 @import url('./story-progress.css');
 .story-ipad { color: #1d1d1b; }
 .story-ipad-crayon-border { position: absolute; left: 0; top: -30px; width: 1180px; height: auto; pointer-events: none; user-select: none; }
@@ -69,7 +70,7 @@
 .story-path-progress[data-compact="true"] .story-progress-fill img { width: 510px; }
 .story-building-ipad .story-answer { left: 252px; top: 340px; width: 639px; height: 150px; font: 400 56px/.92 var(--font-story); }
 .story-building-ipad .story-answer-controls { display: block; left: 350px; top: 490px; width: 480px; height: 250.9804px; }
-.story-building-ipad .story-answer-controls > .curio-voice { position: absolute; left: 114.5098px; top: 0; transform: scale(1.56862745); transform-origin: top left; }
+.story-building-ipad .story-answer-controls > .curio-voice { position: absolute; left: 120.5px; top: -2px; transform: scale(1.56862745); transform-origin: top left; }
 .story-building-ipad .story-answer-controls > .curio-next { position: absolute; left: 367.0588px; top: 69.0196px; transform: scale(1.56862745); transform-origin: top left; }
 .story-building-ipad .curio-voice-button:disabled { opacity: .35; }
 .story-building-ipad .story-type-instead { left: -167px; top: 94px; }

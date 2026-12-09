@@ -139,3 +139,9 @@ The progress bar now follows four explicit question groups: **The beginning → 
 ## TV question answer guidance timing
 
 The TV's “please answer using mic” text and bouncing down arrow appear together after the current question's actual saved voiceover completes. They stay hidden during loading, blocked playback, narration, replay, and the next question's entrance. When narration is explicitly muted, the guidance appears once the question text starts, since no recording will play. The paired iPad microphone continues to use its existing narration completion gate. Verified during actual paired browser playback, before and after the recording's end.
+
+## Voice button: Hop + Sparkles
+
+On story questions, the available mic invites input after three seconds without interaction following actual question narration completion. Its watercolor circle, mic and shadow crouch, rise 26 frame pixels, land and rebound over 520 ms, followed by rest until the next 3,000 ms loop. Three supplied-path stars peak at 400/440/480 ms and disappear by 800 ms. The Next arrow and progress bar stay fixed.
+
+Only a visual child animates; the native 163.1 px mic hit target stays at rest, with the accessible label “Press to speak.” Touch, typing, recording, narration, overlays, navigation and backgrounding stop the cue. Repeated playback/session updates do not reset the idle clock. Reduced motion uses opacity-only stars and a lime halo, with no hop. There is no sound. The supplied spec is saved in `voice-button-hop-sparkles-spec.md`.
