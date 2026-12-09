@@ -26,13 +26,13 @@ test('continuation pauses after actual completion, never queues twice, and cance
  continuation.update('scene-b',true,()=>advances++);const pending=timers.get(id);timers.delete(id);pending.fn();assert.equal(advances,1);
  continuation.update('scene-c',true,()=>advances++);continuation.cancel();assert.equal(timers.size,0);
 });
-test('scene continuation requires both image completion and narration; the final scene waits for opening the book',()=>{
+test('scene continuation requires both image completion and narration; the final scene automatically creates the book',()=>{
  const story=revealStoryScene(enterStoryStep(newStory(),'story-setting'));
  const generating=storyControlState(story,{imageGenerating:true});assert.equal(generating.busy,true);assert.equal(generating.micEnabled,false);assert.equal(generating.showArrow,false);
  assert.equal(storyControlState(story,{readComplete:true,revealComplete:false}).autoAdvance,false);
  assert.equal(storyControlState(story,{readComplete:false,revealComplete:true}).autoAdvance,false);
  assert.equal(storyControlState(story,{readComplete:true,revealComplete:true}).autoAdvance,true);
- const end=revealStoryScene(enterStoryStep(story,'story-ending'));const state=storyControlState(end,{readComplete:true,revealComplete:true});assert.equal(state.autoAdvance,false);assert.equal(state.canAdvance,true);assert.equal(state.showArrow,true);
+ const end=revealStoryScene(enterStoryStep(story,'story-ending'));const state=storyControlState(end,{readComplete:true,revealComplete:true});assert.equal(state.autoAdvance,true);assert.equal(state.canAdvance,true);assert.equal(state.showArrow,false);
 });
 test('controller cannot start speech or fill a scripted answer before the narration gate opens',()=>{
  let ready=false,starts=0;const controller=new StoryController({storage:{getItem:()=>null,setItem(){}},name:()=> 'Kylie',onChange(){},onNavigate(){},canListen:()=>ready,speechFactory:()=>({start(){starts++;},stop(){},cancel(){}})});
@@ -46,7 +46,7 @@ test('waiting screen covers question narration and image generation, then return
  const ready=storyControlState(question,{readComplete:true});assert.equal(ready.busy,false);assert.equal(ready.micEnabled,true);assert.equal(ready.showArrow,true);assert.equal(ready.canAdvance,false);
  const scene=enterStoryStep(question,'story-setting');const drawing=storyControlState(scene,{imageGenerating:true,readComplete:true,revealComplete:true});assert.equal(drawing.busy,true);assert.equal(drawing.waitingKind,'image');assert.equal(drawing.micEnabled,false);assert.equal(drawing.showArrow,false);assert.equal(drawing.autoAdvance,false);
  const caption=storyControlState(scene,{readComplete:false,revealComplete:true});assert.equal(caption.busy,true);assert.equal(caption.waitingKind,'story');
- const end=enterStoryStep(question,'story-ending');const finished=storyControlState(end,{readComplete:true,revealComplete:true});assert.equal(finished.busy,false);assert.equal(finished.canAdvance,true);assert.equal(finished.showArrow,true);
+ const end=enterStoryStep(question,'story-ending');const finished=storyControlState(end,{readComplete:true,revealComplete:true});assert.equal(finished.busy,true);assert.equal(finished.canAdvance,true);assert.equal(finished.showArrow,false);
 });
 
 test('a completed image can continue automatically while the iPad keeps its waiting artwork on screen',()=>{
@@ -64,4 +64,15 @@ test('adventure introduction advances to the first question only after actual na
  update();t.mock.timers.tick(10000);assert.deepEqual(destinations,[]);assert.equal(gate.finish({key:'old-voice'}),false);update();t.mock.timers.tick(1000);assert.deepEqual(destinations,[]);
  gate.finish({key:'intro-voice'});const state=storyControlState(controller.value,{readComplete:gate.complete});assert.equal(state.showArrow,false);assert.equal(state.micEnabled,false);assert.equal(state.busy,true);update();update();
  t.mock.timers.tick(799);assert.deepEqual(destinations,[]);t.mock.timers.tick(1);assert.deepEqual(destinations,['story-see']);t.mock.timers.tick(3000);assert.equal(destinations.length,1);continuation.cancel();controller.leave();
+});
+
+test('the final scene automatically creates exactly one book after both narration and image finish',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});let flags={readComplete:false,revealComplete:false};
+ const controller=new StoryController({storage:{getItem:()=>null,setItem(){}},name:()=> 'Kylie',onChange(){},onNavigate(){},canProceed:()=>storyControlState(controller.value,flags).canAdvance});
+ controller.enter('story-ending');controller.reveal();const continuation=new StoryContinuation();
+ const update=()=>continuation.update('ending',!controller.value.book&&storyControlState(controller.value,flags).autoAdvance,()=>controller.next());
+ update();t.mock.timers.tick(1000);assert.equal(controller.value.book,null);
+ flags.readComplete=true;update();t.mock.timers.tick(1000);assert.equal(controller.value.book,null);
+ flags.revealComplete=true;update();update();t.mock.timers.tick(799);assert.equal(controller.value.book,null);t.mock.timers.tick(1);
+ const book=controller.value.book;assert.equal(book.page,0);update();t.mock.timers.tick(2000);assert.equal(controller.value.book,book);controller.leave();
 });

@@ -72,8 +72,10 @@ test('each book page uses its own turn cue while sharing the prepared story reco
 });
 
 
-test('name confirmation does not repeat the instruction to enter a name',()=>{
-  assert.equal(voiceoverCue({screen:'name-filled',name:'Kylie'}),null);
+test('name confirmation has its own saved named and neutral voiceover',()=>{
+  assert.equal(voiceoverCue({screen:'name-filled',name:'Kylie'}).id,'name-filled');
+  assert.equal(voiceoverCue({screen:'name-filled',name:'Milo'}).id,'name-filled-neutral');
+  assert.match(voiceoverAssets.clips['name-filled'].text,/Is that right/);
   assert.equal(voiceoverCue({screen:'name',name:'Kylie'}).id,'name');
 });
 

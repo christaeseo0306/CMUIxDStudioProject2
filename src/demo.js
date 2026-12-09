@@ -6,7 +6,7 @@ import {StoryMusic,musicTrackFor} from './background-music.js';
 import { RoutedVoiceover } from './routed-voiceover.js';
 import { voiceoverCue } from './voiceover-script.js';
 import { voiceoverAssets } from './voiceover-assets.js';
-import { paintDrawing } from './crayon-brush.js';
+import { paintDrawing,createDrawingStroke } from './crayon-brush.js';
 import { createButton, createNextButton, createInputField, createCuriousBubble, createTVAttention, imageAsset } from './components.js';
 import { figmaAssets } from './figma-assets.js';
 import { CameraController } from './camera.js';
@@ -200,12 +200,23 @@ const sampleVectors = [
   ['04bab.svg',777.689,403.593],['2a991.svg',782.775,417.902],['fdaee.svg',363.917,398.149],['f5287.svg',366.037,404.799],
   ['a21d0.svg',515.885,660.185],['c7ee4.svg',532.276,657.25],['c5969.svg',603.29,679.071],['c10cc.svg',620.847,669.589],['eff48.svg',537.763,651.411]
 ];
-function addSampleStrokes(parent=screen){ const sample=layer(0,0,1180,820,parent,'sample-strokes');for(const [f,x,y]of sampleVectors)art(f,x-1.767,y-1.767,undefined,undefined,sample);return sample; }
-const colors={pencil:'#44413a',purple:'#b951d4',yellow:'#ffca00',orange:'#ff8200',red:'#f32d37'};
-function paint(canvas,extra=currentStroke){paintDrawing(canvas,state.strokes,extra);}
+let sampleBasePromise,sampleBase;
+function sampleDrawing(){
+  if(sampleBasePromise)return sampleBasePromise;
+  sampleBasePromise=Promise.all(sampleVectors.map(async([file,x,y])=>{
+    const image=new Image();image.src=new URL(`../assets/figma/${file}`,import.meta.url).href;await image.decode();return {image,x,y,meta:figmaAssets[file]};
+  })).then(parts=>{
+    const canvas=document.createElement('canvas');canvas.width=2020;canvas.height=1030;
+    const ctx=canvas.getContext('2d');ctx.scale(2,2);
+    for(const {image,x,y,meta}of parts)ctx.drawImage(image,x-1.767,y-1.767-235,meta.width,meta.height);
+    sampleBase=canvas;return canvas;
+  }).catch(error=>{sampleBasePromise=null;throw error;});return sampleBasePromise;
+}
+const colors={purple:'#b951d4',yellow:'#ffca00',orange:'#ff8200',red:'#f32d37'};
+function paint(canvas,extra=currentStroke){paintDrawing(canvas,state.strokes,extra,state.sample?sampleBase:null);}
 function drawingTool(tool,y,{file='45d65.png',cropLeft,width=307}={}){
   const selected=state.tool===tool;const x=selected?968:1071;
-  const b=el('button','drawing-tool');b.type='button';b.setAttribute('aria-label',tool==='pencil'?'Pencil':`${tool} crayon`);b.setAttribute('aria-pressed',String(selected));pos(b,x,y);b.style.width=`${width}px`;
+  const b=el('button','drawing-tool');b.type='button';b.setAttribute('aria-label',tool==='pencil'?'Eraser':`${tool} crayon`);b.setAttribute('aria-pressed',String(selected));pos(b,x,y);b.style.width=`${width}px`;
   const rotation=el('span','tool-rotation');const crop=el('span',`tool-crop${tool==='pencil'?' pencil-crop':tool==='purple'?' purple-crop':''}`);
   const img=imageAsset(file,figmaAssets[file].width,figmaAssets[file].height);if(cropLeft!==undefined)img.style.left=cropLeft;crop.append(img);rotation.append(crop);b.append(rotation);screen.append(b);
   b.addEventListener('click',()=>{state.tool=tool;for(const node of screen.querySelectorAll('.drawing-tool')){const active=node===b;const wasActive=node.getAttribute('aria-pressed')==='true';if(active!==wasActive)node.dataset.selectionMotion=active?'selected':'unselected';node.setAttribute('aria-pressed',String(active));node.style.left=active?'968px':'1071px';}});
@@ -216,19 +227,20 @@ function drawScreen(){
   const paper=el('div','paper-background');const rotated=el('div','paper-rotated');rotated.append(imageAsset('c7fca.png',figmaAssets['c7fca.png'].width,figmaAssets['c7fca.png'].height));paper.append(rotated);screen.append(paper);
   const holes=el('div','paper-holes');for(let i=0;i<26;i++)holes.append(el('span'));screen.append(holes);
   cupPhoto(state.sample?358:364,284,387.672,323.345);
-  let sample=state.sample?addSampleStrokes():null;
-  const canvas=el('canvas');canvas.id='drawing-canvas';canvas.width=2020;canvas.height=1030;canvas.setAttribute('aria-label','Draw a face, arms, legs, or decorations on your cup');screen.append(canvas);paint(canvas,null);
+  const drawingScreen=screen;
+  const loadSample=()=>sampleDrawing().then(()=>{if(drawingScreen.isConnected)paint(canvas);}).catch(()=>announce('Sample drawing could not load. Please try again.'));
+  const canvas=el('canvas');canvas.id='drawing-canvas';canvas.width=2020;canvas.height=1030;canvas.setAttribute('aria-label','Draw a face, arms, legs, or decorations on your cup');screen.append(canvas);paint(canvas,null);if(state.sample)loadSample();
   const tray=el('div','tool-tray');screen.append(tray);
   drawingTool('pencil',255,{file:'2190b.png',width:274});drawingTool('purple',342,{file:'6ab1d.png'});
   drawingTool('yellow',422,{cropLeft:'-379.38%'});drawingTool('orange',502,{cropLeft:'-281.08%'});drawingTool('red',582,{cropLeft:'-179.38%'});
   const history=(label,file,x,action)=>{const b=textButton('',x,138,action,'history-button');b.setAttribute('aria-label',label);b.append(imageAsset(file,28,28));return b;};
-  const back=history('Undo','d87b0.svg',1022,()=>{if(state.strokes.length)state.redo.push(state.strokes.pop());else if(state.sample){state.sample=false;state.redo.push({sample:true});sample?.remove();sample=null;}save();paint(canvas,null);update();});
-  const forward=history('Redo','0488a.svg',1098,()=>{const entry=state.redo.pop();if(entry?.sample){state.sample=true;sample=addSampleStrokes();screen.insertBefore(sample,canvas);}else if(entry)state.strokes.push(entry);save();paint(canvas,null);update();});
+  const back=history('Undo','d87b0.svg',1022,()=>{if(state.strokes.length)state.redo.push(state.strokes.pop());else if(state.sample){state.sample=false;state.redo.push({sample:true});}save();paint(canvas,null);update();});
+  const forward=history('Redo','0488a.svg',1098,()=>{const entry=state.redo.pop();if(entry?.sample){state.sample=true;loadSample();}else if(entry)state.strokes.push(entry);save();paint(canvas,null);update();});
   const done=next(1079.2,700,{disabled:!state.sample&&!state.strokes.length,onClick:transformDrawing});
   const update=()=>{done.disabled=!state.sample&&!state.strokes.length;back.disabled=!state.strokes.length&&!state.sample;forward.disabled=!state.redo.length;const filled=state.sample||state.strokes.length;screen.dataset.nodeId=filled?'388:4496':'388:4315';};
   update();
   const point=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*1010/r.width,y:(e.clientY-r.top)*515/r.height};};
-  const start=e=>{if(e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);currentStroke={color:colors[state.tool],brush:state.tool==='pencil'?'pencil':'crayon',width:state.tool==='pencil'?3.5:8,points:[point(e)]};state.redo=[];paint(canvas);};
+  const start=e=>{if(e.button!==0)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);currentStroke=createDrawingStroke(state.tool,colors[state.tool],point(e));state.redo=[];paint(canvas);};
   const move=e=>{if(!currentStroke)return;currentStroke.points.push(point(e));paint(canvas);};
   const end=()=>{if(!currentStroke)return;state.strokes.push(currentStroke);currentStroke=null;save();update();};
   canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);
@@ -274,7 +286,7 @@ function render(){
   $('#scripted-answer').hidden=getStoryStep(state.screen)?.kind!=='question';
   $('#reveal-scene').hidden=getStoryStep(state.screen)?.kind!=='reveal'||story.value.tvMode==='scene';
   watchStoryReveal();followNarration();
-  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{presentation:storyPresentation,replayVoice:replayCurioVoice,retryScene:()=>story.replayReveal(),start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage}),book:{next:()=>story.turnBook(1),previous:()=>story.turnBook(-1),reopen:()=>story.reopenBook(),replayVoice:replayCurioVoice,narration:bookVoiceState}});animateNewBubbles(screen,previousScreen);announce(getStoryStep(state.screen).label);syncSoon();return;}
+  if(getStoryStep(state.screen)){renderStoryIPad(screen,story.value,state.name||'Kylie',{presentation:storyPresentation,replayVoice:replayCurioVoice,retryScene:()=>story.replayReveal(),start:()=>go('story-intro'),voice:()=>{narration.stop();story.listen();},next:()=>story.next(),refresh:render,canContinueReveal:revealCanContinue,previousQuestion:()=>story.previousQuestion(),editAnswer:text=>story.editAnswer(text),commitAnswer:()=>story.commitAnswer(),typeInstead:()=>{narration.stop();story.typeInstead();},speechState:()=>({draft:story.draft,message:story.speechMessage}),book:{next:()=>story.turnBook(1),previous:()=>story.turnBook(-1),reopen:()=>story.reopenBook(),replayVoice:replayCurioVoice,narration:bookVoiceState}});animateNewBubbles(screen,previousScreen);announce(getStoryStep(state.screen).label);syncSoon();return;}
   switch(state.screen){
     case 'demo-home':
       logo();homeIndicator();button('iPad Screen',249,564,'medium','primary',()=>go('home'));
@@ -321,7 +333,7 @@ function render(){
       field.input.value=state.name;field.next.disabled=!state.name.trim();field.input.addEventListener('input',()=>{state.name=field.input.value;save();screen.dataset.nodeId=state.name.trim()?'388:4906':'388:4862';});screen.append(field.element);break;
     }
     case 'name-filled':{
-      hero();bubble(`What a nice name, ${state.name||'Kylie'}, is it?`,140,80,'long','a6586.svg');
+      hero();bubble(`What a nice name, ${state.name||'Kylie'}! Is that right?`,140,80,'long','a6586.svg');
       button('Keep looking',191,651,'large','secondary',()=>go('name'));
       button('Yes, this one!',617,651,'large','primary',()=>go('send'));break;
     }
@@ -408,7 +420,7 @@ async function characterImage(){
     ctx.save();ctx.translate(590.184,443.219);ctx.rotate(17.61*Math.PI/180);ctx.drawImage(image,-450.344/2,-413.56/2,450.344*.9988,413.56*.9989);ctx.restore();
   }else{
     const photo=await load(state.photo||new URL('../assets/figma/fd8cb.png',import.meta.url).href);ctx.drawImage(photo,state.sample?358:364,284,387.672,323.345);
-    if(state.sample){for(const [file,x,y]of sampleVectors){const image=await load(new URL(`../assets/figma/${file}`,import.meta.url).href);const m=figmaAssets[file];ctx.drawImage(image,x-1.767,y-1.767,m.width,m.height);}}
+    if(state.sample)await sampleDrawing();
     const strokes=document.createElement('canvas');strokes.width=2020;strokes.height=1030;paint(strokes,null);ctx.drawImage(strokes,0,235,1010,515);
   }
   characterCache=canvas.toDataURL('image/png');

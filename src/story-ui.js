@@ -49,7 +49,9 @@ export function renderStoryIPad(target,story,name,actions){
   const progress=createStoryProgress({stage:storyProgressStage(story),motion:true,compact:true});target.storyProgress=progress;target.append(progress.element);
   const question=step.kind==='question'?step:actions.previousQuestion?.();
   const transcript=node('p','story-answer');transcript.setAttribute('aria-label','Live transcript');transcript.setAttribute('aria-live','off');
-  const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=3;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.addEventListener('input',()=>actions.editAnswer(input.value));
+  const input=node('textarea','story-answer story-answer-input');input.hidden=true;input.maxLength=300;input.rows=3;input.placeholder='Type your answer…';input.setAttribute('aria-label','Your answer');input.enterKeyHint='done';input.addEventListener('input',()=>actions.editAnswer(input.value));
+  input.addEventListener('blur',()=>actions.commitAnswer?.());
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();input.blur();}});
   target.append(transcript,input);target.dataset.questionId=question?.id||'';
   const waiting=node('div','story-tv-status'),illustration=node('div','story-monitor-illustration');waiting.dataset.nodeId='660:6156';
   illustration.setAttribute('aria-hidden','true');

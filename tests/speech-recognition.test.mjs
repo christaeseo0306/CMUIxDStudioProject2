@@ -120,3 +120,11 @@ test('stop, navigation and hiding the app cancel a queued startup retry; normal 
  speech.start();latest().end();visible=false;count=Recognition.instances.length;t.mock.timers.tick(1000);assert.equal(Recognition.instances.length,count);
  visible=true;speech.start();now=2000;latest().end();count=Recognition.instances.length;t.mock.timers.tick(1000);assert.equal(Recognition.instances.length,count);assert.deepEqual(ends,['','']);speech.cancel();
 });
+
+ test('a successful final spoken answer proceeds automatically; silence, errors and earlier questions do not',()=>{
+  const {value,navigation}=controller();value.enter('story-result');value.listen();latest().result(['She jumps for joy',true]);latest().end();assert.deepEqual(navigation,['story-ending']);
+  const bad=controller();bad.value.enter('story-result');bad.value.listen();latest().error('network');assert.deepEqual(bad.navigation,[]);
+  bad.value.listen();bad.value.listen();latest().end();assert.deepEqual(bad.navigation,[]);
+  bad.value.enter('story-boat');bad.value.listen();latest().result(['To the top',true]);latest().end();assert.deepEqual(bad.navigation,[]);
+  bad.value.enter('story-result');bad.value.editAnswer('She jumps');assert.deepEqual(bad.navigation,[]);bad.value.commitAnswer();assert.deepEqual(bad.navigation,['story-ending']);value.leave();bad.value.leave();
+ });

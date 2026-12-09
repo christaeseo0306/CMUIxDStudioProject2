@@ -78,6 +78,7 @@ export function animateBookTurn(previous,next,direction){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return {destroy(){}};
   const old=previous?.querySelector('.book-sheet'),incoming=next.querySelector('.book-sheet');if(!old||!incoming)return {destroy(){}};
   if(previous.dataset.bookPage==='0'&&direction===1)return openCover(previous,next,old,incoming);
+  if(next.dataset.bookPage==='0'&&direction===-1)return closeCover(previous,next,old,incoming);
   const leaf=old.cloneNode(true);leaf.setAttribute('aria-hidden','true');leaf.classList.add('book-turning-leaf');next.append(leaf);
   next.classList.add(direction===1?'book-turn-forward':'book-turn-back');
   let timer;const cleanup=()=>{clearTimeout(timer);leaf.remove();next.classList.remove('book-turn-forward','book-turn-back');};
@@ -107,6 +108,34 @@ function openCover(previous,next,old,incoming){
     if(destroyed)return;next.classList.remove('book-cover-resizing');next.classList.add('book-turn-forward');next.dataset.bookTurnPhase='turning';
     for(const edge of wrap.querySelectorAll('.book-resize-edge'))edge.hidden=true;
     leaf.addEventListener('animationend',cleanup,{once:true});timer=setTimeout(cleanup,850);
+  }).catch(()=>{});
+  return {destroy:cleanup};
+}
+
+// Shrink the visible spread first; close the cover only after its size has settled.
+function closeCover(previous,next,old,incoming){
+  const stage=previous.getBoundingClientRect(),scale=stage.width/1920;
+  if(!scale)return {destroy(){}};
+  const r=old.getBoundingClientRect();
+  const from={x:(r.left-stage.left)/scale,y:(r.top-stage.top)/scale,w:r.width/scale,h:r.height/scale};
+  const to={x:334.902,y:243.002,w:1293.622,h:753.702};
+  const wrap=node('div','book-cover-resize'),page=old.cloneNode(true),cover=incoming.cloneNode(true);
+  wrap.setAttribute('aria-hidden','true');page.classList.add('book-closing-page');cover.classList.add('book-closing-cover');
+  Object.assign(wrap.style,{left:`${from.x}px`,top:`${from.y}px`,width:`${from.w}px`,height:`${from.h}px`});
+  Object.assign(page.style,{left:'0',top:'0',width:`${from.w}px`,height:`${from.h}px`});
+  wrap.append(page);next.append(wrap);next.classList.add('book-cover-closing');next.dataset.bookTurnPhase='resizing';
+  const animations=[];let destroyed=false;
+  const cleanup=()=>{if(destroyed)return;destroyed=true;for(const a of animations)a.cancel();wrap.remove();next.classList.remove('book-cover-closing');next.dataset.bookTurnPhase='complete';};
+  const resize=wrap.animate([{transform:'none'},{transform:`translate(${to.x-from.x}px,${to.y-from.y}px) scale(${to.w/from.w},${to.h/from.h})`}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});animations.push(resize);
+  resize.finished.then(()=>{
+    if(destroyed)return;
+    // Rebase at the final size without changing the visible page bounds.
+    Object.assign(wrap.style,{left:`${to.x}px`,top:`${to.y}px`,width:`${to.w}px`,height:`${to.h}px`});resize.cancel();
+    page.style.transform=`scale(${to.w/from.w},${to.h/from.h})`;page.style.transformOrigin='0 0';
+    Object.assign(cover.style,{left:'0',top:'0',width:`${to.w}px`,height:`${to.h}px`});wrap.append(cover);next.dataset.bookTurnPhase='closing';
+    const fold=cover.animate([{transform:'rotateY(-105deg)',filter:'brightness(.8)'},{transform:'rotateY(0)',filter:'brightness(1)'}],{duration:720,easing:'cubic-bezier(.35,.05,.25,1)',fill:'both'});
+    animations.push(fold,page.animate([{opacity:1},{opacity:1,offset:.65},{opacity:0}],{duration:720,fill:'both'}));
+    fold.finished.then(cleanup).catch(()=>{});
   }).catch(()=>{});
   return {destroy:cleanup};
 }

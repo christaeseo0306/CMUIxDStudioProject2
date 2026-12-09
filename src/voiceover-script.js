@@ -15,6 +15,7 @@ const setup = {
   draw: 'Add eyes, a smile, a hat.',
   reveal: 'Say hi to your hero!',
   name: 'Let’s give it a name!',
+  'name-filled': 'What a nice name, Kylie! Is that right?',
   send: 'Swipe Kylie up to the TV screen.',
   'story-choice': 'Kylie is ready. How do you want to start your story?',
   'book-celebration': 'Congratulations! You’ve made it! You’ve made Kylie’s story!',
@@ -30,13 +31,11 @@ export const voiceoverLines = [
 ];
 export const neutralVoiceoverText = text => text.replaceAll('Kylie’s','your hero’s').replaceAll("Kylie's","your hero's").replaceAll('Kylie','your hero');
 export function voiceoverVariants(){
-  return voiceoverLines.flatMap(line=>line.text.includes('Kylie')?[line,{id:`${line.id}-neutral`,text:neutralVoiceoverText(line.text)}]:[line]);
+  return voiceoverLines.flatMap(line=>line.text.includes('Kylie')?[line,{id:`${line.id}-neutral`,text:line.id==='name-filled'?'What a nice name! Is that right?':neutralVoiceoverText(line.text)}]:[line]);
 }
 export function voiceoverCue({screen,name='',story}){
   if(screen==='detected')return {key:'camera',id:'camera'};
   if(screen==='drawn')screen='draw';
-  // Confirmation is visual: don't repeat the instruction to enter a name.
-  if(screen==='name-filled')return null;
   const step=storySteps.find(step=>step.id===screen);
   const book=step?.id==='story-ending'?story?.book:null;
   const id=book?bookVoiceoverIds[book.page]:step?.kind==='reveal'?(story?.tvMode==='scene'?(step.voice||`scene-${step.scene}`):'look-tv'):screen;

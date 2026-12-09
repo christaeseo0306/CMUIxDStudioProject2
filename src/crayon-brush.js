@@ -16,8 +16,13 @@ function texture(ctx,color){
   if(!tile){tile=document.createElement('canvas');tile.width=tile.height=128;const context=tile.getContext('2d');const pixels=context.createImageData(128,128);pixels.data.set(crayonGrain(color));context.putImageData(pixels,0,0);tiles.set(color,tile);}
   const pattern=ctx.createPattern(tile,'repeat');cache.set(color,pattern);return pattern;
 }
-export function paintDrawing(canvas,strokes,extra){
-  const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,1010,515);
+export function createDrawingStroke(tool,color,point){
+  const erase=tool==='pencil';
+  return {color:erase?'#000000':color,brush:erase?'eraser':'crayon',erase,width:erase?28:8,points:[point]};
+}
+export function paintDrawing(canvas,strokes,extra,base){
+  const ctx=canvas.getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,1010,515);ctx.globalCompositeOperation='source-over';
+  if(base)ctx.drawImage(base,0,0,1010,515);
   for(const stroke of [...strokes,...(extra?[extra]:[])]){
     if(!stroke.points?.length)continue;
     const crayon=!stroke.erase&&(stroke.brush==='crayon'||!stroke.brush&&stroke.width>4);

@@ -21,10 +21,10 @@ test('leaving during glow cancels all later swap, sound and navigation callbacks
  const timeline=createGlowUpTimeline({onBeat:beat=>beats.push(beat),onComplete:()=>complete++});timeline.play();t.mock.timers.tick(500);timeline.cancel();t.mock.timers.tick(5000);
  assert.equal(beats.includes('glow'),true);assert.equal(beats.includes('swap'),false);assert.equal(beats.includes('pop'),false);assert.equal(complete,0);
 });
-function soundSetup(){
+function soundSetup(options={}){
  let now=1000;const sources=[];
  const context={currentTime:10,state:'suspended',destination:{},resume:async()=>{context.state='running';},decodeAudioData:async()=>({duration:1}),createGain:()=>({gain:{value:1},connect(){},disconnect(){}}),createBufferSource(){const source={connect(){},disconnect(){},start(at){this.at=at;},stop(){this.stopped=true;}};sources.push(source);return source;},close(){this.state='closed';}};
- const sound=new GlowUpSound({createContext:()=>context,fetchAudio:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}),now:()=>now});
+ const sound=new GlowUpSound({createContext:()=>context,fetchAudio:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}),now:()=>now,...options});
  return {sound,sources,context,setNow:value=>{now=value;}};
 }
 test('the supplied pop is scheduled on the audio clock at tap + 1835 ms, with no duplicate on repeated snapshots',async()=>{
@@ -45,4 +45,10 @@ test('cancelling an effect while its audio decodes prevents it starting later',a
  const unlock=setup.sound.unlock();await new Promise(resolve=>setImmediate(resolve));
  const pending=setup.sound.follow({id:'tap',startedAt:1000});setup.sound.cancel();decoded({duration:1});await unlock;await pending;
  assert.equal(setup.sources.length,0);setup.sound.destroy();
+});
+
+test('TV arrival plays the same pop immediately, once per handoff, and respects mute and navigation',async()=>{
+ const {sound,sources}=soundSetup({delay:0});await sound.unlock();await sound.follow({id:'arrival-1',startedAt:1000});assert.equal(sources[0].at,10);assert.equal(sound.gain.gain.value,.5);
+ await sound.follow({id:'arrival-1',startedAt:1000});assert.equal(sources.length,1);sound.follow(null);assert.equal(sources[0].stopped,true);
+ sound.setEnabled(false);await sound.follow({id:'arrival-2',startedAt:1000});assert.equal(sources.length,1);sound.destroy();
 });

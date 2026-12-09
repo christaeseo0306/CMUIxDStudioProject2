@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Book return motion checks</title>
+<link rel="stylesheet" href="../../src/tokens.css"><link rel="stylesheet" href="../../src/components.css"><link rel="stylesheet" href="../../src/story.css"><link rel="stylesheet" href="../../src/book.css">
+<style>body{background:#fffdf8;font-family:sans-serif}#stage{position:relative;width:1920px;height:1080px;transform:scale(.55);transform-origin:top left}.book-tv{position:absolute;width:1920px;height:1080px;inset:0}button{padding:8px;margin:5px}#result{white-space:pre-wrap}</style>
+<button id="open">Open cover</button><button id="close">Return to cover</button><button id="resize">Inspect halfway through shrink</button><button id="inspect">Inspect motion</button><button id="resume">Resume motion</button><button id="cancel">Cancel motion</button>
+<output id="result"></output><div id="stage"></div>
+<script type="module">
+import {renderBookTV,animateBookTurn} from '../../src/book-ui.js';
+import {createBook,turnBook} from '../../src/book-flow.js';
+let book=turnBook(createBook(),1),frame=renderBookTV({book},'Kylie'),motion;
+const stage=document.querySelector('#stage'),result=document.querySelector('#result');stage.append(frame);
+function turn(direction){motion?.destroy();const nextBook=turnBook(book,direction);if(nextBook===book)return;book=nextBook;const next=renderBookTV({book},'Kylie');motion=animateBookTurn(frame,next,direction);stage.replaceChildren(next);frame=next;inspect();}
+function inspect(){const wrap=frame.querySelector('.book-cover-resize');const r=wrap?.getBoundingClientRect();result.textContent=JSON.stringify({page:book.page,phase:frame.dataset.bookTurnPhase||'rest',cover:!!frame.querySelector('.book-closing-cover'),wrapWidth:r?.width,wrapHeight:r?.height,progressBars:frame.querySelectorAll('.story-path-progress').length,animations:document.getAnimations().length});}
+document.querySelector('#open').onclick=()=>turn(1);document.querySelector('#close').onclick=()=>turn(-1);
+document.querySelector('#resize').onclick=()=>{if(book.page===0){book=turnBook(book,1);frame=renderBookTV({book},'Kylie');stage.replaceChildren(frame);}turn(-1);for(const a of document.getAnimations()){a.pause();a.currentTime=230;}inspect();};
+document.querySelector('#resume').onclick=()=>{for(const a of document.getAnimations())a.play();};document.querySelector('#inspect').onclick=inspect;document.querySelector('#cancel').onclick=()=>{motion?.destroy();inspect();};inspect();
+</script></html>

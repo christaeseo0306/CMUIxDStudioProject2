@@ -66,6 +66,11 @@ export class StoryController {
     this.draft=null;this.value.answers[this.value.step]=answer.slice(0,300);this.value.mic='idle';
     this.speechMessage=error||(!spoken?'I didn’t hear any words. Tap the microphone and try again.':answer.length>300?'Answer limit reached (300 characters). Review or edit your answer.':'Review your answer, then tap Next.');
     this.changed();
+    if(!error&&spoken)this.commitAnswer();
+  }
+  commitAnswer(){
+    const lastQuestion=storySteps.findLast(step=>step.kind==='question');
+    if(this.value.step===lastQuestion.id&&this.value.mic==='idle'&&this.value.answers[lastQuestion.id]?.trim())this.next();
   }
   editAnswer(text){
     if(this.value.mic!=='idle')return;

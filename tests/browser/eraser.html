@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Eraser pixel checks</title><body><button id="run">Run eraser checks</button><output id="result"></output><canvas width="2020" height="1030" style="width:1010px;height:515px;background:#fffdf8"></canvas>
+<script type="module">
+import {paintDrawing,createDrawingStroke} from '../../src/crayon-brush.js';
+const canvas=document.querySelector('canvas'),result=document.querySelector('#result');
+document.querySelector('#run').onclick=()=>{
+ const base=document.createElement('canvas');base.width=2020;base.height=1030;const ctx=base.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(100,100,100,100);
+ const alpha=(x,y)=>canvas.getContext('2d').getImageData(x*2,y*2,1,1).data[3];
+ const eraser=createDrawingStroke('pencil',null,{x:75,y:75});paintDrawing(canvas,[eraser],null,base);const cleared=alpha(75,75)===0,nearby=alpha(52,52)>0;
+ paintDrawing(canvas,[],null,base);const undo=alpha(75,75)>0;paintDrawing(canvas,[eraser],null,base);const redo=alpha(75,75)===0;
+ const ink={color:'#f00',brush:'pencil',width:4,points:[{x:75,y:75}]};paintDrawing(canvas,[eraser,ink],null,base);const drawsAfterErase=alpha(75,75)>0;
+ result.textContent=JSON.stringify({cleared,nearby,undo,redo,drawsAfterErase});
+};
+</script></body></html>
