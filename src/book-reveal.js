@@ -1,11 +1,12 @@
 import { imageAsset,createDownArrow } from './components.js';
 
+export const BOOK_REVEAL_LANDING_AT = 2410;
 export const BOOK_REVEAL_DURATION = 11070;
 export const BOOK_REVEAL_CONGRATS_AT = 3310;
 export const BOOK_REVEAL_CALM_DURATION = 1000;
 const EASE={out:'cubic-bezier(.2,.8,.2,1)',in:'cubic-bezier(.5,0,.75,0)',fall:'cubic-bezier(.55,0,1,.45)'};
 const COLORS=['#9BC53D','#F28C28','#E4468A','#7F8FD8','#F5D547','#5FC3B8'];
-const beats=[[600,'exit'],[1050,'shadow'],[1950,'drop'],[2410,'landing'],[3310,'congrats'],[9510,'congrats-out'],[9770,'title'],[10070,'title-burst'],[10570,'hint'],[11070,'done']];
+const beats=[[600,'exit'],[1050,'shadow'],[1950,'drop'],[BOOK_REVEAL_LANDING_AT,'landing'],[3310,'congrats'],[9510,'congrats-out'],[9770,'title'],[10070,'title-burst'],[10570,'hint'],[11070,'done']];
 
 // One clock for both the visible beats and completion, including clean mid-run replay.
 export function createBookRevealTimeline({onBeat,onDone=()=>{},clock=globalThis,calm=false}){

@@ -1,9 +1,9 @@
 // The provided one-second cue is decoded once and scheduled on the audio clock.
 // No sound is queued for a later unlock: reloading or enabling audio must not replay it.
 export class GlowUpSound {
-  constructor({createContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),fetchAudio=(...args)=>fetch(...args),now=()=>Date.now(),level=.5,delay=1835}={}){Object.assign(this,{createContext,fetchAudio,now,level,delay,enabled:true,visible:true,key:'',generation:0});}
+  constructor({url=new URL('../assets/sounds/confetti-pop.wav',import.meta.url).href,createContext=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),fetchAudio=(...args)=>fetch(...args),now=()=>Date.now(),level=.5,delay=1835}={}){Object.assign(this,{url,createContext,fetchAudio,now,level,delay,enabled:true,visible:true,key:'',generation:0});}
   prepare(){
-    this.bytes ||= this.fetchAudio(new URL('../assets/sounds/confetti-pop.wav',import.meta.url).href).then(response=>{if(!response.ok)throw Error('Missing pop cue');return response.arrayBuffer();});
+    this.bytes ||= this.fetchAudio(this.url).then(response=>{if(!response.ok)throw Error('Missing sound cue');return response.arrayBuffer();});
     this.bytes.catch(()=>{this.bytes=null;});return this.bytes;
   }
   async unlock(){

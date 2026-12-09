@@ -27,3 +27,5 @@ if (!(await stat(resolve(root,'assets/sounds/confetti-pop.wav'))).size) throw Er
 for(const name of ['curio-tv-question','curio-tv-image'])for(const ext of ['.gif','-still.png'])if(!(await stat(resolve(root,'assets/animations',name+ext))).size)throw Error(`Missing waiting animation: ${name+ext}`);
 
 if(!(await stat(resolve(root,'assets/icons/keyboard.svg'))).size)throw Error('Missing answer keyboard icon');
+
+if(!(await stat(resolve(root,'assets/sounds/book-landing-yay.mp3'))).size)throw Error('Missing supplied book landing cheer');

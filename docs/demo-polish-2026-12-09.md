@@ -7,3 +7,5 @@
 - TV character arrival plays the existing confetti-pop.wav once, at half gain, at the first touchdown (756 ms after the actual entrance animation starts). Reduced motion plays it immediately because there is no flight. Repeated snapshots, later sound activation, mute, hidden tabs, and navigation cannot replay the old effect. The drawing transformation keeps its original 1,835 ms sound beat.
 
 Verification: 99 automated tests; real canvas pixel checks for erase/undo/redo/redraw; drawing-screen erasing; book shrink/close/cancellation in browser; final typed answer through automatic book creation; confirmation cue and saved audio loading. Physical iPad and HDMI output still require a device rehearsal.
+
+The supplied children’s Yay clip (`assets/sounds/book-landing-yay.mp3`) starts on the book creation timeline’s landing beat at 2,410 ms. It plays on the TV when paired, or locally when unpaired, using the existing audio activation and mute rules. It does not replay on ordinary cover returns or on a settled/refresh-restored reveal. Reduced motion has no falling/landing beat and no cheer.

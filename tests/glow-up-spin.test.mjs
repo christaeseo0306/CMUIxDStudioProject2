@@ -67,3 +67,11 @@ test('arrival sound is anchored to the actual hero animation start, and the star
  hero.dispatchEvent(event('tv-character-enter'));hero.dispatchEvent(event('tv-character-enter'));assert.equal(starts,1);
  const still=renderTVHandoffArrival('Kylie',{animate:false,onArrivalStart:()=>starts++});still.children.find(child=>child.className?.includes('tv-handoff-character')).dispatchEvent(event('tv-character-enter'));assert.equal(starts,1);
 });
+
+test('book landing uses the supplied cheer asset at the impact, and local playback schedules the same beat',async()=>{
+ const requested=[],url='book-landing-yay.mp3';
+ const tv=soundSetup({url,delay:0,fetchAudio:async value=>{requested.push(value);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(8)};}});
+ await tv.sound.unlock();await tv.sound.follow({id:'book-1',startedAt:1000});assert.deepEqual(requested,[url]);assert.equal(tv.sources[0].at,10);
+ await tv.sound.follow({id:'book-1',startedAt:1000});assert.equal(tv.sources.length,1);tv.sound.destroy();
+ const local=soundSetup({url,delay:2410});await local.sound.unlock();await local.sound.follow({id:'book-2',startedAt:1000});assert.equal(local.sources[0].at,12.41);local.sound.cancel();assert.equal(local.sources[0].stopped,true);local.sound.destroy();
+});
