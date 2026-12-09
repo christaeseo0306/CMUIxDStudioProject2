@@ -12,7 +12,7 @@ export class StoryController {
       if(getStoryStep(this.value.step)?.kind==='reveal'&&this.value.tvMode==='scene')this.value.revealId=crypto.randomUUID();
     }
     this.draft=null;this.speechMessage='';
-    this.speech=speechFactory({onTranscript:result=>this.transcript(result.text),onEnd:text=>this.finishSpeech(text),onError:(message,text)=>this.finishSpeech(text,message)});
+    this.speech=speechFactory({onState:state=>{if(this.value.mic==='listening'){this.speechMessage=state==='starting'?'Starting microphone…':'Listening… tap the mic when you’re done.';this.changed('transcript');}},onTranscript:result=>this.transcript(result.text),onEnd:text=>this.finishSpeech(text),onError:(message,text)=>this.finishSpeech(text,message)});
   }
   cancel(){clearTimeout(this.timer);this.generation=(this.generation||0)+1;this.speech.cancel();}
   save(){try{this.storage.setItem('curio-story-demo',JSON.stringify(this.value));}catch{}}
@@ -48,7 +48,7 @@ export class StoryController {
   listen(){
     if(getStoryStep(this.value.step)?.kind!=='question'||this.value.mic==='loading'||this.value.mic==='idle'&&!this.canListen())return;
     if(this.value.mic==='listening'){this.value.mic='loading';this.speechMessage='Finishing…';this.changed();this.speech.stop();return;}
-    this.cancel();this.previousAnswer=(this.value.answers[this.value.step]||'').trim();this.prefix=this.scriptedSpeech?'':this.previousAnswer;this.draft=this.prefix;this.speechMessage='Listening… tap the mic when you’re done.';this.value.mic='listening';this.changed();this.speech.start();
+    this.cancel();this.previousAnswer=(this.value.answers[this.value.step]||'').trim();this.prefix=this.scriptedSpeech?'':this.previousAnswer;this.draft=this.prefix;this.speechMessage='Starting microphone…';this.value.mic='listening';this.changed();this.speech.start();
   }
   transcript(text){
     if(!['listening','loading'].includes(this.value.mic))return;

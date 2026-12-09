@@ -72,7 +72,7 @@ The shared onboarding controls also include a textured back arrow at the bottom 
 
 Name entry now opens Figma `486:10247`: “What a nice name, [name], is it?” with Keep looking and Yes, this one! Keep looking preserves the name for editing; Yes proceeds to swipe-up. This visual confirmation does not replay the old name-entry voiceover.
 
-The TV remains on “Waiting for [name] to come up” until the iPad departure finishes. Arrival uses Figma `548:6038`, including its original bottom celebration artwork, cup, and Curious bubble: “[name] is ready for an adventure!” The iPad uses the dimmed “Look at your TV!” popup from `548:6043`. There is no automatic advance: Next on the iPad continues to story choice.
+The TV remains on “Waiting for [name] to come up” until the iPad departure finishes. Arrival uses Figma `548:6038`, including its original bottom celebration artwork, cup, and Curious bubble: “[name] is ready for an adventure!” The iPad uses the dimmed “Look at your TV!” popup from `548:6043`. The iPad popup has no Next button or readiness tooltip. After a 3-second arrival pause, both screens continue to story choice automatically.
 
 While the TV plays the book creation motion, the iPad shows the same Curious popup from `548:6129`, with underlying book controls inert. The actual TV completion signal removes the popup, then existing narration completion unlocks the forward control. No book thumbnail is added to the iPad. The Figma status bar and placeholder share/navigation notes are not web UI.
 
@@ -93,3 +93,9 @@ The latest Figma `Curio / TV Idle` frame (`653:4331`) uses its two original SVG 
 ## Unified iPad background
 
 Every iPad screen uses the cream canvas `#FFFDF8`, including both launch screens, onboarding, character setup, story building, and book controls. The surrounding viewport uses the same cream so differing screen proportions do not leave gray bars. Paper punch holes expose that cream canvas. White interactive surfaces, illustration textures and the camera feed retain their own appearance. TV styling is unchanged.
+
+## iPad microphone startup recovery
+
+Mic and keyboard taps do not unlock audio playback. Local background music pauses immediately before speech recognition starts and remains paused until capture finishes; paired iPad gestures never prime local media. The button distinguishes “Starting microphone…” from the browser’s actual listening signal. One empty service end within the first 1.5 seconds retries once after 250 ms. Further empty ends, permission/network failures, manual stop, navigation and visibility changes do not restart capture. Naturally ended recognizers are detached without a redundant abort.
+
+Synthetic recognition and music-routing regression tests cover these paths. Actual iPad Safari permissions and speech-service behavior still require a physical-device retest.

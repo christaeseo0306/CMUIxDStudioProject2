@@ -87,12 +87,13 @@ test('WOZ also maps a natural speech stop, and rerecording starts with fresh liv
   value.listen();assert.equal(value.draft,'');latest().result(['she is here']);assert.equal(value.draft,'she is here');latest().end();
   assert.equal(value.value.answers['story-why'],'The rain was pouring so much');
 });
-test('WOZ silence and microphone errors never fill a preset answer',()=>{
-  const {value}=controller({scriptedSpeech:true});value.listen();latest().end();
+test('WOZ silence and microphone errors never fill a preset answer',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {value}=controller({scriptedSpeech:true});value.listen();latest().end();assert.equal(value.value.mic,'listening');t.mock.timers.tick(250);latest().end();
   assert.equal(value.value.answers['story-see'],'');assert.match(value.speechMessage,/didn’t hear/);assert.equal(nextStoryStep(value.value),'story-see');
   value.listen();latest().error('not-allowed');assert.equal(value.value.answers['story-see'],'');assert.match(value.speechMessage,/blocked/);
   value.listen();latest().result(['partial words']);latest().error('network');assert.equal(value.value.answers['story-see'],'partial words');assert.match(value.speechMessage,/connection/);
-  value.editAnswer('Keep this answer');value.listen();latest().end();assert.equal(value.value.answers['story-see'],'Keep this answer');
+  value.editAnswer('Keep this answer');value.listen();latest().end();t.mock.timers.tick(250);latest().end();assert.equal(value.value.answers['story-see'],'Keep this answer');
 });
 test('WOZ Type instead preserves the live draft and typing stays editable; canceled speech cannot fill another question',()=>{
   const {value}=controller({scriptedSpeech:true});value.listen();const engine=latest();engine.result(['she']);const late=engine.onend;
@@ -100,4 +101,22 @@ test('WOZ Type instead preserves the live draft and typing stays editable; cance
   assert.equal(value.value.answers['story-see'],'My own typed answer');
   value.listen();latest().result(['unrelated']);const afterNavigation=latest().onend;
   value.enter('story-why');afterNavigation();assert.equal(value.value.answers['story-why'],undefined);assert.equal(value.value.answers['story-see'],'My own typed answer');
+});
+
+test('an empty service end during startup gets one bounded retry, without ending the child’s turn or accepting stale callbacks',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const ends=[],updates=[];const speech=new LiveSpeechRecognition({Recognition,onEnd:text=>ends.push(text),onTranscript:r=>updates.push(r.text)});speech.start();const first=latest(),staleResult=first.onresult,staleEnd=first.onend;first.end();
+ assert.deepEqual(ends,[]);t.mock.timers.tick(249);assert.equal(latest(),first);t.mock.timers.tick(1);const second=latest();assert.notEqual(second,first);assert.equal(second.started,true);
+ staleResult({results:[Object.assign([{transcript:'wrong'}],{isFinal:true})]});staleEnd();assert.deepEqual(updates,[]);assert.deepEqual(ends,[]);
+ second.result(['she is floating',true]);second.end();assert.deepEqual(ends,['she is floating']);assert.equal(second.aborted,undefined);speech.cancel();
+});
+test('empty startup retry never loops and permission failures are not retried',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const ends=[],errors=[];const speech=new LiveSpeechRecognition({Recognition,onEnd:text=>ends.push(text),onError:error=>errors.push(error)});speech.start();latest().end();t.mock.timers.tick(250);latest().end();const count=Recognition.instances.length;t.mock.timers.tick(5000);assert.equal(Recognition.instances.length,count);assert.deepEqual(ends,['']);
+ speech.start();latest().error('not-allowed');const afterError=Recognition.instances.length;t.mock.timers.tick(5000);assert.equal(Recognition.instances.length,afterError);assert.match(errors.at(-1),/blocked/);speech.cancel();
+});
+test('stop, navigation and hiding the app cancel a queued startup retry; normal silence is not restarted',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});let visible=true,now=0;const ends=[];const speech=new LiveSpeechRecognition({Recognition,onEnd:text=>ends.push(text),isVisible:()=>visible,now:()=>now});
+ speech.start();latest().end();speech.stop();let count=Recognition.instances.length;t.mock.timers.tick(1000);assert.equal(Recognition.instances.length,count);assert.deepEqual(ends,['']);
+ speech.start();latest().end();speech.cancel();count=Recognition.instances.length;t.mock.timers.tick(1000);assert.equal(Recognition.instances.length,count);
+ speech.start();latest().end();visible=false;count=Recognition.instances.length;t.mock.timers.tick(1000);assert.equal(Recognition.instances.length,count);
+ visible=true;speech.start();now=2000;latest().end();count=Recognition.instances.length;t.mock.timers.tick(1000);assert.equal(Recognition.instances.length,count);assert.deepEqual(ends,['','']);speech.cancel();
 });

@@ -53,7 +53,7 @@ const narration=new RoutedVoiceover({enabled:voiceoverEnabled,onCommand:()=>{upd
   const messages={ready:'Ready',loading:'Loading Curio’s voice…',playing:'Curio is speaking',muted:'Curio’s voice is off',blocked:narration.remote?'Click Enable TV sound on the laptop':'Tap anywhere to enable Curio’s voice',missing:'Voiceover has not been generated for this screen',error:'Voiceover could not play. Tap Replay to try again.'};
   $('#curio-voice-status').textContent=messages[status]||'';refreshBookVoice();refreshStoryControls();
 }});
-function updateMusic(){music.setTrack(musicTrackFor(state.screen,story.value));music.setOutputEnabled(!narration.remote);music.setDucking('microphone',story.value.mic!=='idle');}
+function updateMusic(){music.setMicrophoneActive(story.value.mic!=='idle');music.setTrack(musicTrackFor(state.screen,story.value));music.setOutputEnabled(!narration.remote);music.setDucking('microphone',story.value.mic!=='idle');}
 function followNarration(){
   updateMusic();
   if(story.value.book&&getStoryStep(state.screen)){
@@ -117,6 +117,7 @@ try {
   if (saved) { state.name = typeof saved.name === 'string' ? saved.name.slice(0,24) : ''; state.sample = saved.sample === true; state.strokes = Array.isArray(saved.strokes) ? saved.strokes : []; state.photo=typeof saved.photo==='string'&&saved.photo.startsWith('data:image/jpeg;base64,')?saved.photo:null; }
 } catch { /* The demo also works without session storage. */ }
 const HANDOFF_LAUNCH_MS=820;
+const HANDOFF_HOLD_MS=3000;
 let screenTimer, sendTimer, currentStroke;
 let cleanupDrawing = () => {};
 const stage = $('#stage');
@@ -133,7 +134,7 @@ function art(file,x,y,width,height,parent=screen,style={}) {
 function layer(x,y,width,height,parent=screen,className='scene-layer') { const n=el('div',className); pos(n,x,y); n.style.width=`${width}px`; n.style.height=`${height}px`; parent.append(n); return n; }
 let screen;
 const onboardingControls=el('div','onboarding-controls');onboardingControls.hidden=true;
-const story=new StoryController({scriptedSpeech:true,canAdvanceBook:()=>bookVoiceState().complete,canProceed:()=>canAdvanceStory(),canListen:()=>storyPresentation().micEnabled,name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
+const story=new StoryController({scriptedSpeech:true,canAdvanceBook:()=>bookVoiceState().complete,canProceed:()=>canAdvanceStory(),canListen:()=>storyPresentation().micEnabled,name:()=>state.name||'Kylie',onNavigate:id=>go(id),onChange:kind=>{if(getStoryStep(state.screen)){if(kind==='transcript'){updateMusic();updateStorySpeech(screen,story.value,{draft:story.draft,message:story.speechMessage});$('#next-screen').disabled=!canAdvanceStory();return;}render();syncSoon(true);}}});
 function button(label,x,y,size='large',variant='primary',action=advance) {
   const b=createButton({label,size,variant,onClick:action}); b.classList.add('scene-button'); pos(b,x,y); screen.append(b); return b;
 }
@@ -251,9 +252,11 @@ function sendCharacter(){
     // Keep the local event and paired TV in step with the completed launch.
     window.dispatchEvent(new CustomEvent('curio:character-handoff',{detail:{name:state.name,source:'ipad',sample:state.sample,strokes:structuredClone(state.strokes)}}));
     state.phase='arrived';syncSoon(true);screen.classList.add('handoff-arrived');screen.dataset.nodeId='548:6043';
-    const cover=createTVAttention({onNext:()=>{if(state.phase==='arrived')go('story-choice');}});
-    screen.append(cover);$('#next-screen').disabled=false;cover.querySelector('button').focus({preventScroll:true});
-    announce('Look at your TV! Press Next on the iPad when you’re ready.');
+    screen.append(createTVAttention());
+    announce('Look at your TV!');
+    sendTimer=setTimeout(()=>{
+      if(state.screen==='send'&&state.phase==='arrived')go('story-choice');
+    },HANDOFF_HOLD_MS);
   },duration);
 }
 function render(){
@@ -490,7 +493,12 @@ document.addEventListener('visibilitychange',()=>{glowSound.setVisible(!document
 const voiceToggle=$('#curio-voice-toggle');voiceToggle.textContent=`Curio voice: ${voiceoverEnabled?'On':'Off'}`;voiceToggle.setAttribute('aria-pressed',String(voiceoverEnabled));
 voiceToggle.addEventListener('click',()=>setCurioVoice(!voiceoverEnabled));
 $('#curio-voice-replay').addEventListener('click',replayCurioVoice);
-document.addEventListener('pointerdown',()=>{glowSound.unlock();music.unlock();narration.unlock();},{capture:true});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){glowSound.unlock();music.unlock();narration.unlock();}},{capture:true});
+function unlockLocalAudio(event){
+  // A mic tap must not resume media playback while Safari is opening capture.
+  if(narration.remote||story.value.mic!=='idle'||event.target.closest?.('.curio-voice-button,.story-keyboard-button'))return;
+  glowSound.unlock();music.unlock();narration.unlock();
+}
+document.addEventListener('pointerdown',unlockLocalAudio,{capture:true});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')unlockLocalAudio(e);},{capture:true});
 if(new URLSearchParams(location.search).has('sampleArt'))story.setSampleArtwork(new URLSearchParams(location.search).get('sampleArt')==='1');
 const initial=location.hash.slice(1);go(frames.some(f=>f[0]===initial)?initial:'demo-home',{sample:initial==='drawn',resume:true});

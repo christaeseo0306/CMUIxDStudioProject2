@@ -2,17 +2,18 @@
 <link rel="stylesheet" href="../../src/tokens.css"><link rel="stylesheet" href="../../src/components.css"><link rel="stylesheet" href="../../src/story.css">
 <style>body{font-family:var(--font-body);background:#efeee9}button{margin:4px;padding:10px}.fixture-wrap{width:708px;height:492px}#fixture-stage{position:relative;width:1180px;height:820px;transform:scale(.6);transform-origin:top left;background:#fffdf8}.screen{position:absolute;inset:0}#fixture-status{padding:8px}</style>
 <p>Test fixture: synthetic recognition events, no microphone access. This file is excluded from the published build.</p>
-<button id="partial">Emit interim: she</button><button id="revised">Emit revised: she was playing</button><button id="finish">Finish recognition</button><button id="blocked">Simulate blocked microphone</button><button id="next-question">Next question</button>
-<p id="fixture-status" role="status"></p><div class="fixture-wrap"><div id="fixture-stage"></div></div>
+<button id="startup-end">Simulate immediate empty end</button><button id="partial">Emit interim: she</button><button id="revised">Emit revised: she was playing</button><button id="finish">Finish recognition</button><button id="blocked">Simulate blocked microphone</button><button id="next-question">Next question</button>
+<p>Recognition attempts: <output id="start-count">0</output></p><p id="fixture-status" role="status"></p><div class="fixture-wrap"><div id="fixture-stage"></div></div>
 <script type="module">
+import { storyControlState } from '../../src/story-presentation.js';
 import { StoryController } from '../../src/story-controller.js';
 import { LiveSpeechRecognition } from '../../src/speech-recognition.js';
 import { renderStoryIPad,updateStorySpeech } from '../../src/story-ui.js';
-let engine,screen;
-class Recognition {constructor(){engine=this;}start(){}stop(){this.onend?.();}abort(){}result(text){this.onresult?.({results:[Object.assign([{transcript:text}],{isFinal:false})]});}}
+let engine,screen,starts=0;
+class Recognition {constructor(){engine=this;}start(){starts++;this.onstart?.();document.querySelector('#start-count').textContent=String(starts);}stop(){this.onend?.();}abort(){}result(text){this.onresult?.({results:[Object.assign([{transcript:text}],{isFinal:false})]});}}
 const speechState=()=>({draft:story.draft,message:story.speechMessage});
 const story=new StoryController({storage:{getItem:()=>null,setItem:()=>{}},name:()=> 'Kylie',onChange:kind=>{if(kind==='transcript')updateStorySpeech(screen,story.value,speechState());else render();document.querySelector('#fixture-status').textContent=`${story.value.mic}: ${story.draft??story.value.answers[story.value.step]??''}`;},onNavigate:id=>{story.enter(id);render();},speechFactory:callbacks=>new LiveSpeechRecognition({...callbacks,Recognition})});
-function render(){screen=document.createElement('section');screen.className='screen';document.querySelector('#fixture-stage').replaceChildren(screen);renderStoryIPad(screen,story.value,'Kylie',{voice:()=>story.listen(),next:()=>story.next(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>story.typeInstead(),speechState,previousQuestion:()=>story.previousQuestion()});}
+function render(){screen=document.createElement('section');screen.className='screen';document.querySelector('#fixture-stage').replaceChildren(screen);renderStoryIPad(screen,story.value,'Kylie',{presentation:()=>storyControlState(story.value,{readComplete:true}),voice:()=>story.listen(),next:()=>story.next(),editAnswer:text=>story.editAnswer(text),typeInstead:()=>story.typeInstead(),speechState,previousQuestion:()=>story.previousQuestion()});}
 story.enter('story-see');render();
-document.querySelector('#partial').onclick=()=>engine?.result('she');document.querySelector('#revised').onclick=()=>engine?.result('she was playing');document.querySelector('#finish').onclick=()=>engine?.onend?.();document.querySelector('#blocked').onclick=()=>engine?.onerror?.({error:'not-allowed'});document.querySelector('#next-question').onclick=()=>{story.enter('story-why');render();};
+document.querySelector('#startup-end').onclick=()=>engine?.onend?.();document.querySelector('#partial').onclick=()=>engine?.result('she');document.querySelector('#revised').onclick=()=>engine?.result('she was playing');document.querySelector('#finish').onclick=()=>engine?.onend?.();document.querySelector('#blocked').onclick=()=>engine?.onerror?.({error:'not-allowed'});document.querySelector('#next-question').onclick=()=>{story.enter('story-why');render();};
 </script></html>

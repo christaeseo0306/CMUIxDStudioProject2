@@ -32,3 +32,9 @@ test('the story choice crossfades to option 2, keeps voice ducking, and stops bo
  music.setDucking('voice',false);assert.equal(players[1].gain.gain.value,MUSIC_LEVEL);
  music.setTrack(musicTrackFor('story-ending'));for(const p of players){assert.equal(p.gain.gain.value,0);[...p.timers.values()].forEach(fn=>fn());assert.equal(p.audio.paused,true);}
 });
+
+test('opening the microphone pauses local media immediately, and input gestures cannot restart it until capture ends',async()=>{
+ const {music,audio,gain}=setup();music.setActive(true);await music.unlock();const plays=audio.plays;music.setCaptureActive(true);assert.equal(audio.paused,true);assert.equal(gain.gain.value,0);
+ await music.unlock();music.setDucking('microphone',true);assert.equal(audio.plays,plays);assert.equal(audio.paused,true);music.setCaptureActive(false);assert.equal(audio.paused,false);music.destroy();
+ const paired=setup();paired.music.setOutputEnabled(false);await paired.music.unlock();assert.equal(paired.audio.plays,undefined);assert.equal(paired.music.context,undefined);paired.music.destroy();
+});

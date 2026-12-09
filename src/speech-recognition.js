@@ -9,20 +9,35 @@ const messages={
 
 // The browser owns microphone permission and its speech service. Curio creates no audio files.
 export class LiveSpeechRecognition {
-  constructor({Recognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition,onTranscript=()=>{},onEnd=()=>{},onError=()=>{}}={}){
-    this.Recognition=Recognition;this.onTranscript=onTranscript;this.onEnd=onEnd;this.onError=onError;this.run=0;
+  constructor({Recognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition,onTranscript=()=>{},onEnd=()=>{},onError=()=>{},onState=()=>{},clock=globalThis,now=()=>Date.now(),isVisible=()=>!globalThis.document?.hidden,retryEmptyStart=true}={}){
+    Object.assign(this,{Recognition,onTranscript,onEnd,onError,onState,clock,now,isVisible,retryEmptyStart,run:0});
+  }
+  release(){
+    const recognition=this.recognition;this.recognition=null;
+    if(recognition)recognition.onresult=recognition.onerror=recognition.onend=recognition.onstart=recognition.onaudiostart=null;
+    return recognition;
+  }
+  finish(error,{ended=false}={}){
+    const text=this.text||'';
+    // Detach naturally ended services without another abort; stale callbacks
+    // must never affect the next recognition attempt.
+    if(ended)this.release();this.cancel();error?this.onError(error,text):this.onEnd(text);
   }
   start(){
-    this.cancel();
+    this.cancel();this.text='';this.stopping=false;this.retries=0;this.startedAt=this.now();
     if(!this.Recognition){this.onError('Live speech recognition is unavailable in this browser. Open this page in Safari on iPad or Chrome on your laptop, or type your answer.');return;}
-    const run=this.run;let recognition;
+    this.begin(this.run);
+  }
+  begin(run){
+    if(run!==this.run)return;
+    let recognition;
     try{recognition=new this.Recognition();}catch{this.onError('Speech recognition could not start. Please try again or type your answer.');return;}
-    this.recognition=recognition;this.text='';
+    this.recognition=recognition;
+    const current=()=>run===this.run&&this.recognition===recognition;
     recognition.lang='en-US';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
+    recognition.onstart=recognition.onaudiostart=()=>{if(current())this.onState('listening');};
     recognition.onresult=event=>{
-      if(run!==this.run)return;
-      // The result list contains earlier final segments and replaceable interim hypotheses.
-      // Rebuild it on every event so “she” -> “she was” never becomes “she she was”.
+      if(!current())return;
       const final=[],interim=[];
       for(const result of Array.from(event.results)){const text=result[0]?.transcript?.trim();if(text)(result.isFinal?final:interim).push(text);}
       const finalText=final.join(' '),interimText=interim.join(' ');
@@ -30,23 +45,32 @@ export class LiveSpeechRecognition {
       this.onTranscript({text:this.text,finalText,interimText});
     };
     recognition.onerror=event=>{
-      if(run!==this.run)return;
+      if(!current())return;
       const text=this.text;this.cancel();
       this.onError(messages[event.error]||'Speech recognition stopped. Tap the microphone to try again.',text);
     };
-    recognition.onend=()=>{if(run!==this.run)return;const text=this.text;this.cancel();this.onEnd(text);};
+    recognition.onend=()=>{
+      if(!current())return;
+      if(this.retryEmptyStart&&!this.stopping&&!this.text.trim()&&!this.retries&&this.now()-this.startedAt<1500){
+        this.release();this.retries++;this.onState('starting');
+        this.retryTimer=this.clock.setTimeout(()=>{this.retryTimer=null;if(run!==this.run)return;if(!this.isVisible()){this.cancel();return;}this.begin(run);},250);
+        return;
+      }
+      this.finish(undefined,{ended:true});
+    };
+    this.onState('starting');
     try{recognition.start();}catch{this.cancel();this.onError('Speech recognition could not start. Check microphone access and try again.');}
   }
   stop(){
-    const recognition=this.recognition;if(!recognition)return;
+    if(this.stopping)return;this.stopping=true;
+    this.clock.clearTimeout(this.retryTimer);this.retryTimer=null;
+    const recognition=this.recognition;if(!recognition){this.finish();return;}
     const run=this.run;
-    // Some browsers do not deliver end promptly after stop. Preserve the latest hypothesis.
-    this.stopTimer=setTimeout(()=>{if(run!==this.run)return;const text=this.text;this.cancel();this.onEnd(text);},3000);
-    try{recognition.stop();}catch{const text=this.text;this.cancel();this.onEnd(text);}
+    this.stopTimer=this.clock.setTimeout(()=>{if(run===this.run)this.finish();},3000);
+    try{recognition.stop();}catch{this.finish();}
   }
   cancel(){
-    ++this.run;clearTimeout(this.stopTimer);
-    const recognition=this.recognition;this.recognition=null;
-    if(recognition){recognition.onresult=recognition.onerror=recognition.onend=null;try{recognition.abort();}catch{}}
+    ++this.run;this.clock.clearTimeout(this.stopTimer);this.clock.clearTimeout(this.retryTimer);this.stopTimer=this.retryTimer=null;
+    const recognition=this.release();if(recognition)try{recognition.abort();}catch{}
   }
 }
